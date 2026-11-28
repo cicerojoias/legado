@@ -112,7 +112,7 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   // Alianças
   {
     pergunta: 'Preço de aliança / tem catálogo?',
-    resposta: `O preço depende do peso e da largura. Pode dizer: par em ouro 16k a partir de R$1.000 (modelo: ${LOJA.modelosAlianca.ouro16k}) e em prata 990 a partir de R$300 (modelo: ${LOJA.modelosAlianca.prata990}). Outros modelos em ${LOJA.portfolio}, ou o cliente pode mandar print de qualquer modelo para orçarmos.`,
+    resposta: `O preço depende do peso e da largura. Par em ouro 16k a partir de R$1.000 (modelo: ${LOJA.modelosAlianca.ouro16k}) e em prata 990 a partir de R$300 (modelo: ${LOJA.modelosAlianca.prata990}). Outros modelos em ${LOJA.portfolio}, ou o cliente pode mandar print de qualquer modelo para orçarmos.`,
   },
   { pergunta: 'Tem aliança pronta?', resposta: 'Não, fabricamos sob encomenda; na loja temos amostras.' },
   { pergunta: 'Como pago a encomenda?', resposta: 'Uma entrada para iniciar; o restante no cartão em até 10x sem juros, ou à vista (dinheiro ou Pix) com desconto. Boleto não.' },
