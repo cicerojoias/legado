@@ -2,22 +2,21 @@
 
 > Levantado em 27/11/2026 no banco (só leitura): 532 conversas com resposta humana (mar–nov/2026).
 > Método: ~175 conversas lidas por inteiro + busca por palavra-chave nas respostas do atendente nas demais. Números entre parênteses = conversas que citam o assunto (aproximado, por palavra-chave).
-> Status: **aguardando aprovação do Richard**. Nada aqui foi para a IA ainda.
+> Status: decisões D1–D12 **aprovadas em 28/11**; perguntas 1–30 aguardando aprovação. Nada aqui foi para a IA ainda.
 
-## A. Propostas para confirmar (as respostas divergiram ao longo dos meses)
-Proposta = resposta mais recente e mais frequente. Responder só o que mudar (ex.: "D3 = 8x").
-- **D1. Lojas:** só Santa Rita. Última menção à loja de João Pessoa aberta: 07/07; em 13/08: "não estamos mais na Galeria Jardim". *(a IA e o menu ainda citam JP)*
-- **D2. Horário:** seg a sex 9h–17h; sábado 9h–16h; não fecha pro almoço; feriado: confirmar antes. *(out–nov; antes houve 8h30 e sábado até 17h)*
-- **D3. Parcelamento:** até 10x sem juros no cartão (mais dito desde jul; também 8x). Boleto não.
+## A. Decisões (aprovadas pelo Richard em 28/11/2026)
+- **D1. Lojas:** só Santa Rita. A loja de João Pessoa (Galeria Jardim) fechou entre jul e ago/2026.
+- **D2. Horário:** seg a sex 9h–17h; sábado 9h–16h; não fecha pro almoço; feriado: confirmar antes.
+- **D3. Parcelamento:** até 10x sem juros no cartão. Boleto não.
 - **D4. Desconto:** "à vista (dinheiro ou Pix) tem desconto", sem dizer percentual.
-- **D5. Prazo das alianças:** até 7 dias úteis; sob medida/peça especial: até 15 dias.
-- **D6. Prazo do banho:** "em média 7 dias, pode variar com a demanda" (respostas de 3 a 15 dias).
-- **D7. Catálogo:** o Drive 1jCl… (o mais enviado) + o site cicerojoias.com/portfolio.
-- **D8. Garantia do banho em anéis/alianças:** segue a do nível (6 meses/1 ano). *(em 28/10 foi dito "não damos garantia em anéis e alianças" — confirmar)*
-- **D9. Preços de conserto:** a IA pode dizer "a partir de": solda R$15 (prata/folheado) e R$20 (ouro 18k); ajuste de tamanho R$30–50; pilha a partir de R$20. Valor final só após ver a peça.
-- **D10. Aliança:** pode dizer "par em ouro 16k a partir de R$1.000 e em prata a partir de R$300" (repetido de ago a nov).
-- **D11. Banho em aço inox:** "depende, precisa de foto" (às vezes adere, às vezes não).
-- **D12. Busca e entrega (R$20):** não oferecer; só humano combina caso a caso.
+- **D5. Prazo das alianças:** em média 7 dias úteis; sob medida/peça especial: em média 15 dias. Os dois são médios e podem ser mais curtos ou mais longos conforme a demanda.
+- **D6. Prazo do banho:** 15 dias, podendo entregar antes conforme a urgência do cliente e a nossa demanda.
+- **D7. Catálogo:** só o site cicerojoias.com/portfolio (o link do Drive não se usa mais).
+- **D8. Garantia do banho em anéis/alianças:** tem, conforme o nível (6 meses/1 ano). Sempre explicar: anel fica em contato e atrito constante, e a garantia não cobre mau uso, desgaste natural nem arranhões. Usamos sempre a melhor qualidade possível, mas sem cuidado nenhum banho segura.
+- **D9. Preços de conserto ("a partir de"):** solda comum R$15 (prata/folheado) e R$20 (ouro, corrente fina; corrente mais grossa leva mais solda e custa mais); pilha de relógio a partir de R$20. Valor final só com foto avaliada pelo atendente. *(ajuste de tamanho R$30–50: não confirmado → a IA não informa valor)*
+- **D10. Aliança:** pode dizer "par em ouro 16k a partir de R$1.000 e em prata a partir de R$300" e mostrar os modelos desse preço. *Pendente: a loja vai indicar quais modelos (link ou foto) a IA envia.*
+- **D11. Banho em aço inox:** fazemos; como todo material, depende da foto pra orçar e confirmar.
+- **D12. Busca e entrega:** depende de alguns fatores; a IA não oferece, só humano combina.
 
 ## B. Perguntas frequentes e resposta proposta
 
@@ -31,17 +30,17 @@ Proposta = resposta mais recente e mais frequente. Responder só o que mudar (ex
 ### Banho de ouro (≈150)
 6. **Diferença entre os níveis?** — Básico 5 milésimos (sem garantia), Intermediário 10 milésimos (6 meses), Avançado 20 milésimos (1 ano). Os três ficam com a mesma cor do ouro 18k; muda a espessura e a durabilidade.
 7. **Quanto custa?** — Depende da peça; mandar foto de perto (de preferência na mão, pra ter noção do tamanho). Respondemos com os 3 valores.
-8. **Faz banho em…?** — Sim (com foto): prata, folheado, bijuteria, Rommanel/Pandora, moeda antiga, armação de óculos, medalhas. Não: relógios (no momento), peças douradas de fábrica (relógio/pulseira), tungstênio, titânio; alguns materiais não aceitam banho.
+8. **Faz banho em…?** — Sim (com foto): prata, folheado, bijuteria, Rommanel/Pandora, aço inox, moeda antiga, armação de óculos, medalhas. Não: relógios (no momento), peças douradas de fábrica (relógio/pulseira), tungstênio, titânio; alguns materiais não aceitam banho.
 9. **Faz banho de prata / ródio / ouro branco / níquel?** — Não, só banho de ouro amarelo.
 10. **Tem polimento?** — Sim, incluso, feito antes do banho.
-11. **O que a garantia cobre?** — Só defeito de aplicação; não cobre mau uso, riscos, atrito constante nem desgaste natural.
+11. **O que a garantia cobre?** — Só defeito de aplicação; não cobre mau uso, arranhões, atrito constante nem desgaste natural (em anel e aliança, explicar conforme D8).
 12. **O básico é pior?** — Mesmo processo e qualidade; só tem menos camada e exige mais cuidado no uso.
 13. **Tem catálogo de banho?** — Não; os três níveis ficam iguais. Mais detalhes: cicerojoias.com/servicos/banho-de-ouro.
 
 ### Consertos (≈40 + ajuste de tamanho ≈45)
 14. **Vocês consertam…?** — Joias de ouro, prata, folheado e Rommanel; relógios (pilha, vidro, pulseira, fecho); óculos (perna, armação, plaqueta, parafuso). Mandar foto pra orçar.
 15. **Solda: quanto e quando fica pronto?** — Conforme D9 (prata/folheado R$15 por ponto; ouro 18k R$20). Geralmente na hora ou no mesmo dia, conforme o movimento.
-16. **Aumentar/diminuir aliança ou anel?** — Fazemos (conforme D9: R$30–50); precisa trazer pra medir o dedo; costuma sair no mesmo dia. Peça banhada: fica uma pequena marca da solda e retocamos o banho. Aço: não alteramos tamanho.
+16. **Aumentar/diminuir aliança ou anel?** — Fazemos (valor só na loja, ver D9); precisa trazer pra medir o dedo; costuma sair no mesmo dia. Peça banhada: fica uma pequena marca da solda e retocamos o banho. Aço: não alteramos tamanho.
 17. **Troca de pilha?** — Fazemos na hora; cobra só a pilha (conforme D9: R$20–30 conforme o modelo); pilha com 1 ano de garantia.
 18. **Repor pedra?** — Fazemos; trazer ou mandar foto pra ver se temos no tamanho exato.
 
