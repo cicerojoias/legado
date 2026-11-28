@@ -33,3 +33,29 @@ ${KNOWLEDGE_BASE_BLOCK}
 - Itens marcados "humano confirma" na base, estoque ou peça pronta.
 - Qualquer dúvida que a base não responda.
 Ao passar, use: "Vou passar para a nossa equipe, que já te responde por aqui! 😊"`
+
+/** Dia e hora atuais em Recife, para a IA saber se a loja está aberta hoje/amanhã. */
+export function contextoDoDia(now: Date = new Date()): string {
+  const fmt = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Recife',
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return (
+    `Agora é ${fmt.format(now)} (horário de Santa Rita/PB). ` +
+    'Use isso para responder se a loja está aberta hoje ou amanhã, conforme o horário da base. Domingo a loja fecha. ' +
+    'Em feriado ou data especial, peça para confirmar antes.'
+  )
+}
+
+/** WhatsApp usa *um* asterisco para negrito; remove ** e títulos de markdown. */
+export function formatarParaWhatsApp(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '*$1*')
+    .replace(/\*\*/g, '*')
+    .replace(/^#{1,6}\s+/gm, '')
+}

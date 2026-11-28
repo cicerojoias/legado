@@ -1,7 +1,7 @@
 import OpenAI from 'openai'
 import { prisma } from '@/lib/prisma'
 import { sendTextMessage } from './meta-client'
-import { SYSTEM_PROMPT } from './ai-prompt'
+import { SYSTEM_PROMPT, contextoDoDia, formatarParaWhatsApp } from './ai-prompt'
 import { MENU_RESPONSE_TEMPLATES } from './menu-templates'
 
 // ─── Validação antecipada da OpenAI key (fix #9) ────────────────────────────
@@ -136,7 +136,7 @@ function pickPendingMessages(history: TextMessageRow[], cutoffAt: Date | null) {
 }
 
 function normalizeSegment(text: string) {
-  return text.replace(/\s+/g, ' ').trim()
+  return formatarParaWhatsApp(text).replace(/\s+/g, ' ').trim()
 }
 
 function splitLongSegment(text: string) {
@@ -201,12 +201,17 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
 
   const completion = await openaiClient.chat.completions.create({
     model: 'gpt-4o-mini',
-    messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+    messages: [
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: contextoDoDia() },
+      ...messages,
+    ],
     max_tokens: maxOutputTokens,
     temperature: 0.7,
   })
 
-  const reply = completion.choices[0]?.message?.content?.trim() ?? null
+  const raw = completion.choices[0]?.message?.content?.trim()
+  const reply = raw ? formatarParaWhatsApp(raw) : null
   const actualOutputTokens = completion.usage?.completion_tokens ?? maxOutputTokens
   const actualInputTokens = completion.usage?.prompt_tokens ?? inputTokens
 
@@ -239,6 +244,7 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
     model: 'gpt-4o-mini',
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: contextoDoDia() },
       { role: 'system', content: CATCH_UP_STYLE_PROMPT },
       { role: 'system', content: CATCH_UP_JSON_PROMPT },
       ...messages,

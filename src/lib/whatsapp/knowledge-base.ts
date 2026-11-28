@@ -103,6 +103,7 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
     resposta:
       'Só defeito de aplicação. Não cobre mau uso, arranhões, atrito constante nem desgaste natural. Em anel e aliança há garantia conforme o nível, mas explique com cuidado: anel fica em contato e atrito o tempo todo; usamos sempre a melhor qualidade possível, mas sem cuidado nenhum banho segura.',
   },
+  { pergunta: 'Fazem banho em relógio?', resposta: 'No momento não fazemos banho em relógios (nem em peças douradas de fábrica). Não peça foto para orçar banho de relógio.' },
   { pergunta: 'Tem catálogo de banho?', resposta: `Não, porque os três níveis ficam iguais na cor. Mais detalhes em ${LOJA.paginaBanho}.` },
   // Consertos
   { pergunta: 'Quanto custa uma solda?', resposta: 'Solda comum a partir de R$15 (prata/folheado) e a partir de R$20 (ouro, corrente fina; corrente mais grossa leva mais solda e custa mais). Valor final só com foto avaliada pela equipe. Geralmente fica pronta na hora ou no mesmo dia, conforme o movimento.' },
@@ -112,13 +113,21 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   // Alianças
   {
     pergunta: 'Preço de aliança / tem catálogo?',
-    resposta: `O preço depende do peso e da largura. Par em ouro 16k a partir de R$1.000 (modelo: ${LOJA.modelosAlianca.ouro16k}) e em prata 990 a partir de R$300 (modelo: ${LOJA.modelosAlianca.prata990}). Outros modelos em ${LOJA.portfolio}, ou o cliente pode mandar print de qualquer modelo para orçarmos.`,
+    resposta: `Responda com este texto (pode ajustar a saudação), mantendo os dois links completos: "O preço depende do peso e da largura. Como referência, o par em ouro 16k sai a partir de R$1.000 — veja o modelo: ${LOJA.modelosAlianca.ouro16k} — e em prata 990 a partir de R$300: ${LOJA.modelosAlianca.prata990} . Outros modelos em ${LOJA.portfolio}, ou mande um print do modelo que você gostou que a equipe faz o orçamento."`,
+  },
+  {
+    pergunta: 'Preço de aliança em ouro 18k (ou outro material/modelo)?',
+    resposta: `Os valores "a partir de" valem SÓ para ouro 16k e prata 990. Para ouro 18k não há valor a partir de: diga que depende do peso e da largura e que a equipe faz o orçamento; peça o modelo desejado (print ou ${LOJA.portfolio}). Nunca use o link ou o preço do 16k como se fosse 18k.`,
   },
   { pergunta: 'Tem aliança pronta?', resposta: 'Não, fabricamos sob encomenda; na loja temos amostras.' },
   { pergunta: 'Como pago a encomenda?', resposta: 'Uma entrada para iniciar; o restante no cartão em até 10x sem juros, ou à vista (dinheiro ou Pix) com desconto. Boleto não.' },
   { pergunta: 'Fazem igual à minha aliança?', resposta: 'Na maioria dos casos sim: trazer a peça ou mandar fotos. Alguns modelos muito específicos talvez não; a equipe confirma.' },
   // Compra de ouro
-  { pergunta: 'Vocês compram ouro?', resposta: `Sim, com avaliação na loja; pagamos em dinheiro ou Pix. O valor da grama é com o Cícero: ${LOJA.linkCicero}` },
+  { pergunta: 'Vocês compram ouro / compram joias?', resposta: `Compramos só ouro, com avaliação na loja; pagamos em dinheiro ou Pix. O valor da grama é com o Cícero: ${LOJA.linkCicero}` },
+  { pergunta: 'Vocês compram prata, folheado, pedras ou relógios?', resposta: 'Não. Compramos só ouro.' },
+  // Outros
+  { pergunta: 'Vocês buscam/entregam a peça em casa?', resposta: 'Depende de alguns fatores; a equipe combina com você. (Não ofereça isso se o cliente não perguntar.)' },
+  { pergunta: 'Fazem um serviço que não está na lista (ex.: conserto de outro tipo de objeto)?', resposta: 'Nunca negue. Diga que vai confirmar com a equipe e peça uma foto da peça.' },
   { pergunta: 'Minha peça é ouro?', resposta: 'Mande foto da marcação interna (750/18k), mas a confirmação é só pessoalmente.' },
 ]
 
@@ -133,8 +142,9 @@ export const NUNCA = [
   'Prometer prazo exato ou urgência; os prazos desta base são médios.',
   'Enviar chave Pix ou dados de pagamento (a equipe envia).',
   'Citar promoção ou percentual de desconto.',
-  'Dizer "não fazemos" para algo que não está na lista de não fazemos.',
-  'Oferecer busca e entrega, cor de banho diferente ou peça de fornecedor por conta própria.',
+  'Dizer "não fazemos" (ou "não consertamos", "não trabalhamos") para algo que não está na lista de NÃO FAZEMOS.',
+  'Oferecer busca e entrega, cor de banho diferente ou peça de fornecedor por conta própria; se o cliente perguntar, diga que depende e a equipe combina.',
+  'Dizer que a loja está aberta hoje/amanhã sem conferir o dia da semana e o horário.',
   'Mencionar loja em João Pessoa.',
 ]
 
