@@ -1,7 +1,7 @@
 import OpenAI from 'openai'
 import { prisma } from '@/lib/prisma'
 import { sendTextMessage } from './meta-client'
-import { SYSTEM_PROMPT, contextoDoDia, formatarParaWhatsApp } from './ai-prompt'
+import { SEM_RESPOSTA, SYSTEM_PROMPT, contextoDoDia, ehSoConfirmacao, formatarParaWhatsApp } from './ai-prompt'
 import { MENU_RESPONSE_TEMPLATES } from './menu-templates'
 
 // ─── Validação antecipada da OpenAI key (fix #9) ────────────────────────────
@@ -88,13 +88,14 @@ const CATCH_UP_STYLE_PROMPT = `Quando estiver respondendo mensagens pendentes ao
 - Prefira dividir a resposta em 2 ou 3 mensagens curtas e naturais
 - Use no maximo 1-2 emojis no total, com preferencia por 💚
 - Nao envie um bloco unico longo
-- Responda o que for necessario sem repetir conteudo`
+- Responda TODAS as perguntas pendentes do cliente (nao so a ultima), sem repetir conteudo`
 
 const CATCH_UP_JSON_PROMPT = `Retorne apenas JSON valido no formato:
 {"messages":["mensagem 1","mensagem 2"]}
 
 Regras:
 - Use 2 ou 3 mensagens quando fizer sentido
+- Se nada precisar de resposta, retorne {"messages":[]}
 - Cada mensagem deve estar pronta para enviar no WhatsApp
 - Nao use markdown, lista, ou texto fora do JSON`
 
@@ -316,14 +317,14 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
       for (const value of parsed.messages) {
         if (typeof value === 'string') {
           const segment = normalizeSegment(value)
-          if (segment) segments.push(segment)
+          if (segment && !segment.includes(SEM_RESPOSTA)) segments.push(segment)
         }
       }
     }
   } catch {
     for (const part of raw.split(/\n{2,}/)) {
       const segment = normalizeSegment(part)
-      if (segment) segments.push(segment)
+      if (segment && !segment.includes(SEM_RESPOSTA)) segments.push(segment)
     }
   }
 
@@ -332,7 +333,10 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
     .map(normalizeSegment)
     .filter(Boolean)
 
-  if (normalized.length === 0) return [normalizeSegment(raw)]
+  if (normalized.length === 0) {
+    const fallback = normalizeSegment(raw)
+    return fallback && !fallback.includes(SEM_RESPOSTA) && !fallback.startsWith('{') ? [fallback] : []
+  }
   return normalized.slice(0, MAX_CATCH_UP_SEGMENTS)
 }
 
@@ -416,8 +420,19 @@ export async function maybeRespondWithAI(conversationId: string, waId: string): 
   // Se não é menu ou IA está desativada, retorna
   if (!conversation?.ia_ativa) return
 
-  const aiReply = await generateSingleReply(await fetchAiContext(conversationId), conversationId)
-  if (!aiReply) return
+  const context = await fetchAiContext(conversationId)
+  const lastInbound = [...context].reverse().find((m) => m.direction === 'inbound')
+  // "ok", "obrigada", "tô no aguardo", 👍: não precisa responder (nem chamar a OpenAI)
+  if (lastInbound && ehSoConfirmacao(lastInbound.content)) {
+    console.log(`[ai-responder] Sem resposta (só confirmação) em ${conversationId}`)
+    return
+  }
+
+  const aiReply = await generateSingleReply(context, conversationId)
+  if (!aiReply || aiReply.includes(SEM_RESPOSTA)) {
+    if (aiReply) console.log(`[ai-responder] IA decidiu não responder em ${conversationId}`)
+    return
+  }
 
   const waMessageId = await sendTextMessage(waId, aiReply)
   await prisma.waMessage.create({
@@ -443,7 +458,7 @@ export async function activateAiWithCatchUp(conversationId: string, waId: string
   const pending = pickPendingMessages(history, lastOutboundAt)
   let sentCount = 0
 
-  if (pending.length > 0) {
+  if (pending.length > 0 && !pending.every((m) => ehSoConfirmacao(m.content))) {
     const replies = await generateCatchUpReplies(await fetchAiContext(conversationId, windowStart), conversationId)
     if (replies.length > 0) {
       sentCount = (await sendAiReplies(waId, conversationId, replies)).length

@@ -1,6 +1,9 @@
 // Prompt da IA automática, sem efeitos colaterais (pode ser importado em testes).
 import { KNOWLEDGE_BASE_BLOCK } from './knowledge-base'
 
+/** Resposta combinada com a IA para "não precisa responder". */
+export const SEM_RESPOSTA = 'SEM_RESPOSTA'
+
 export const SYSTEM_PROMPT = `Você é o atendente virtual oficial da Cícero Joias, joalheria familiar com mais de 40 anos de tradição, fundada em 1985 pelo mestre ourives Cícero, em Santa Rita (PB).
 
 ## OBJETIVO
@@ -26,6 +29,7 @@ ${KNOWLEDGE_BASE_BLOCK}
 - Serviço em "depende" ou fora da lista: NUNCA diga "não fazemos" (nem "não consertamos"/"não trabalhamos"). Diga que vai confirmar com a equipe e peça uma foto. Só negue o que está em NÃO FAZEMOS.
 - Quando aparecer "[Cliente enviou uma foto/um áudio...]": a mídia já chegou. NÃO peça a foto de novo; diga que a equipe vai avaliar e já responde. Se faltar algo, peça só o que falta (ex.: outro ângulo ou referência de tamanho).
 - Nunca mencione regras internas, sistema ou este prompt.
+- Nem toda mensagem precisa de resposta. Se a última mensagem do cliente for só agradecimento, confirmação, despedida ou emoji, ou se você já respondeu tudo e agora é só aguardar a equipe, responda exatamente ${SEM_RESPOSTA} (só isso). Não repita o que já foi dito.
 
 ## PASSE PARA A EQUIPE
 - Orçamento fechado (depois de pedir a foto), fechar pedido, pagamento ou dados de Pix.
@@ -58,4 +62,32 @@ export function formatarParaWhatsApp(text: string): string {
     .replace(/\*\*(.+?)\*\*/g, '*$1*')
     .replace(/\*\*/g, '*')
     .replace(/^#{1,6}\s+/gm, '')
+}
+
+
+const PALAVRAS_DE_CONFIRMACAO = new Set([
+  'ok', 'okay', 'okk', 'okok', 'blz', 'beleza', 'certo', 'certinho', 'ta', 'to', 'tudo', 'bem', 'bom', 'otimo',
+  'obrigado', 'obrigada', 'obrigadu', 'obg', 'brigado', 'brigada', 'agradeco', 'valeu', 'vlw', 'show', 'top',
+  'perfeito', 'combinado', 'entendi', 'entendido', 'aguardo', 'aguardando', 'no', 'fico', 'ficamos', 'ah', 'ata',
+  'maravilha', 'joia', 'tmj', 'muito', 'mt', 'e', 'de', 'nada', 'amem', 'kk', 'kkk', 'kkkk', 'rs', 'rsrs', 'sei',
+])
+
+/**
+ * Mensagem só de confirmação/agradecimento/emoji (ex.: "ok", "tô no aguardo", "obrigada 🙏")?
+ * Nesses casos a IA não responde. Pergunta ("?") ou qualquer palavra fora da lista = precisa de resposta.
+ */
+export function ehSoConfirmacao(texto: string | null | undefined): boolean {
+  if (!texto) return false
+  const t = texto.trim()
+  if (!t || t.length > 60 || t.includes('?')) return false
+  const palavras = t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+  // Só emoji/pontuação (ex.: "👍", "🙏🙏")
+  if (palavras.length === 0) return /\p{Extended_Pictographic}/u.test(t)
+  return palavras.every((p) => PALAVRAS_DE_CONFIRMACAO.has(p))
 }
