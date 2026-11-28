@@ -18,7 +18,7 @@
 
 ## Método
 1. **Ler as conversas** (export anônimo fora do repo) e levantar perguntas frequentes, com a resposta humana real, frequência e data. — *feito em 27/11: 532 conversas → `docs/ATENDENTE-IA-FAQ.md`*
-2. **Aprovação** do Richard item a item (ok / corrige / nunca dizer). — *D1–D12 aprovadas em 28/11; 30 perguntas em aprovação; pendente: modelos de aliança da D10*
+2. **Aprovação** do Richard item a item (ok / corrige / nunca dizer). — *D1–D12 aprovadas em 28/11; 30 perguntas aprovadas em 28/11; pendente: modelos de aliança da D10*
 3. **Base única de conhecimento** no código alimentando IA, menu e rascunho (fim das contradições). O `LEGADO_atendimento.md` (ainda com endereço/horário de JP) é fundido nela ou aposentado.
 4. **Teste** com perguntas reais antigas × resposta humana antes de ligar a IA em mais conversas.
 

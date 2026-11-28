@@ -21,7 +21,7 @@
 
 ### Melhorias, análises e otimização
 - **[PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md)** - Aprimorar a IA do WhatsApp com as dúvidas frequentes reais (em andamento)
-- **[ATENDENTE-IA-FAQ.md](./ATENDENTE-IA-FAQ.md)** - Rascunho das perguntas frequentes e respostas para a IA (aguardando aprovação)
+- **[ATENDENTE-IA-FAQ.md](./ATENDENTE-IA-FAQ.md)** - Rascunho das perguntas frequentes e respostas para a IA (aprovado em 28/11; falta só a D10)
 - **[PLANO-LOJA-USUARIOS.md](./PLANO-LOJA-USUARIOS.md)** - Conclusão da unificação dos usuários em Santa Rita.
 - **[PLANO-COMPRAS-PARCELADAS.md](./PLANO-COMPRAS-PARCELADAS.md)** - Compras no cartão e parcelas (só ADMIN+): regras fechadas, implementado nas v0.19.0 e v0.19.1 (aba "A pagar" em Lançamentos, cadastro dentro do Registrar, botão de cartão e aviso em Hoje)
 - **[melhorias.md](./melhorias.md)** - Registro de melhorias implementadas
