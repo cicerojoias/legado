@@ -23,6 +23,9 @@ const MAX_CONTEXT_MESSAGES = 20
 const MAX_CATCH_UP_SEGMENTS = 3
 const CATCH_UP_REPLY_GAP_MIN_MS = 1800
 const CATCH_UP_REPLY_GAP_JITTER_MS = 1200
+// Modelo leve e temperatura baixa: segue melhor as regras da base (teste de 28/11/2026)
+const AI_MODEL = 'gpt-4o-mini'
+const AI_TEMPERATURE = 0.3
 const WELCOME_MENU_WINDOW_MS = 48 * 60 * 60 * 1000 // 48h para resposta de menu
 
 // ─── Budget de tokens (fix #3) ──────────────────────────────────────────────
@@ -109,6 +112,43 @@ type CatchUpPreview = {
 
 function buildWindowStart() {
   return new Date(Date.now() - WINDOW_MS)
+}
+
+// A IA não vê mídia; avisamos no contexto que ela chegou, para não pedir a foto de novo.
+const MEDIA_LABEL: Record<string, string> = {
+  image: 'uma foto',
+  audio: 'um áudio',
+  video: 'um vídeo',
+  document: 'um documento',
+  sticker: 'uma figurinha',
+}
+
+function describeForAi(message: TextMessageRow & { type: string }): string | null {
+  if (message.type === 'text') return message.content
+  const label = MEDIA_LABEL[message.type]
+  if (!label) return null
+  const who = message.direction === 'inbound' ? 'Cliente enviou' : 'Nós enviamos'
+  const caption =
+    message.content && !/^\[.*\]$/.test(message.content.trim()) ? ` com a legenda "${message.content}"` : ''
+  return `[${who} ${label}${caption}. Você não consegue ver; a equipe avalia.]`
+}
+
+/** Histórico para a IA: texto + aviso de mídia, em ordem cronológica. */
+async function fetchAiContext(conversationId: string, since?: Date): Promise<TextMessageRow[]> {
+  const rows = await prisma.waMessage.findMany({
+    where: {
+      conversation_id: conversationId,
+      type: { in: ['text', ...Object.keys(MEDIA_LABEL)] },
+      ...(since ? { timestamp: { gte: since } } : {}),
+    },
+    orderBy: { timestamp: 'desc' },
+    take: MAX_CONTEXT_MESSAGES,
+    select: { id: true, direction: true, content: true, timestamp: true, sent_by: true, type: true },
+  })
+  return rows
+    .reverse()
+    .map((row) => ({ ...row, content: describeForAi(row) }))
+    .filter((row) => row.content)
 }
 
 function toChatMessages(history: TextMessageRow[]): OpenAI.Chat.ChatCompletionMessageParam[] {
@@ -200,14 +240,14 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
   }
 
   const completion = await openaiClient.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'system', content: contextoDoDia() },
       ...messages,
     ],
     max_tokens: maxOutputTokens,
-    temperature: 0.7,
+    temperature: AI_TEMPERATURE,
   })
 
   const raw = completion.choices[0]?.message?.content?.trim()
@@ -241,7 +281,7 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
   }
 
   const completion = await openaiClient.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: AI_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'system', content: contextoDoDia() },
@@ -250,7 +290,7 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
       ...messages,
     ],
     max_tokens: maxOutputTokens,
-    temperature: 0.7,
+    temperature: AI_TEMPERATURE,
   })
 
   const raw = completion.choices[0]?.message?.content?.trim()
@@ -373,7 +413,7 @@ export async function maybeRespondWithAI(conversationId: string, waId: string): 
   // Se não é menu ou IA está desativada, retorna
   if (!conversation?.ia_ativa) return
 
-  const aiReply = await generateSingleReply(history.reverse(), conversationId)
+  const aiReply = await generateSingleReply(await fetchAiContext(conversationId), conversationId)
   if (!aiReply) return
 
   const waMessageId = await sendTextMessage(waId, aiReply)
@@ -401,7 +441,7 @@ export async function activateAiWithCatchUp(conversationId: string, waId: string
   let sentCount = 0
 
   if (pending.length > 0) {
-    const replies = await generateCatchUpReplies(history, conversationId)
+    const replies = await generateCatchUpReplies(await fetchAiContext(conversationId, windowStart), conversationId)
     if (replies.length > 0) {
       sentCount = (await sendAiReplies(waId, conversationId, replies)).length
     }
