@@ -79,15 +79,15 @@ const WELCOME_MENU_OPTIONS: Record<string, string> = {
 // Templates de resposta automática do menu (fallback se não encontrar no localStorage)
 const MENU_RESPONSE_TEMPLATES: Record<string, string> = {
   '0': 'Você optou por *Falar com um atendente*! 👥\n\nPor favor, aguarde um momento. Em breve, estaremos à sua disposição. 😊\n\nPara otimizar seu atendimento, sinta-se à vontade para deixar sua mensagem agora. ✨',
-  '1': 'Você escolheu *Alianças, anéis de formatura e joias sob medida*! 💍\n\n• *Prazo de fabricação:* até 7 dias (pode variar). ⏳\n• *Gravação interna gratuita.* ✍️\n• *Acompanha caixinha de veludo.* 🎁\n• *Qualidade e preço de fábrica.* 🏭\n• *Não quebra, feitas sem emenda.* 🔗\n\nEnvie fotos ou um modelo de referência para orçamento, ou solicite o catálogo. ✨',
-  '2': 'Você escolheu *Banho de Ouro Premium*! 🔸\n\n• *Básico* 🥉 – sem garantia\n• *Intermediário* 🥈 – garantia de 6 meses\n• *Avançado* 🥇 – garantia de 1 ano\n\n• *Prazo de serviço:* sob consulta (depende da demanda) ⏳\n• *Preço:* sob consulta (varia conforme a peça)\n\nEnvie foto da peça para podermos lhe enviar o orçamento. 📸',
+  '1': 'Você escolheu *Alianças, anéis de formatura e joias sob medida*! 💍\n\n• *Prazo de fabricação:* em média 7 dias úteis (pode variar conforme a demanda). ⏳\n• *Gravação interna gratuita.* ✍️\n• *Acompanha caixinha de veludo.* 🎁\n• *Qualidade e preço de fábrica.* 🏭\n• *Não quebra, feitas sem emenda.* 🔗\n\nEnvie fotos ou um modelo de referência para orçamento, ou veja nossos modelos em cicerojoias.com/portfolio ✨',
+  '2': 'Você escolheu *Banho de Ouro Premium*! 🔸\n\n• *Básico* 🥉 – sem garantia\n• *Intermediário* 🥈 – garantia de 6 meses\n• *Avançado* 🥇 – garantia de 1 ano\n\n• *Prazo de serviço:* até 15 dias, podendo ficar pronto antes conforme a demanda ⏳\n• *Preço:* sob consulta (varia conforme a peça)\n\nEnvie uma foto que mostre a peça inteira (se puder, também de perto e com a mão ou uma moeda ao lado, para termos noção do tamanho) para enviarmos o orçamento. 📸',
   '3': 'Você escolheu *Joias, Relógios e Óculos*! 💎\n\n• *Joias:* brincos, cordões, pulseiras, tornozeleiras, pingentes e anéis (masculinos & femininos) 🔸\n• *Relógios:* diversos modelos com garantia de 1 ano – consulte disponibilidade ⌚\n• *Óculos:* armações modernas e lentes sob medida 👓\n\nEnvie o nome do produto ou solicite nosso catálogo para receber mais detalhes. ✨',
   '4': 'Você escolheu *Consertos Profissionais*! ✨\n\n• *Relógios:* Troca de pilha, troca de peças, ajuste de pulseiras e mais. ⌚\n\n• *Óculos:* Conserto de armações, troca de peças, soldas e mais. 👓\n\n• *Joias:* Soldas, ajustes, restaurações, troca de abotoaduras e mais. 💍\n\nEnvie uma foto da peça para que possamos informar o orçamento. 📸',
   '5': 'Você pode falar diretamente com o Cícero pelo WhatsApp. Ao abrir o link, uma mensagem estará pronta para você revisar e enviar: 📲\n\nhttps://wa.me/5583996022021?text=Ol%C3%A1%2C%20C%C3%ADcero!%20Peguei%20seu%20contato%20pelo%20WhatsApp%20oficial%20da%20C%C3%ADcero%20Joias.%20Gostaria%20de%20falar%20com%20voc%C3%AA.',
 }
 
 // Prompt do sistema - edite aqui para ajustar o comportamento da IA
-const SYSTEM_PROMPT = `Voce e o atendente virtual oficial da Cicer Joias (Legado), uma joalheria familiar com mais de 40 anos de tradicao, fundada em 1985 pelo mestre ourives Cicer.
+const SYSTEM_PROMPT = `Voce e o atendente virtual oficial da Cícero Joias (Legado), uma joalheria familiar com mais de 40 anos de tradicao, fundada em 1985 pelo mestre ourives Cícero.
 
 ## OBJETIVO
 - Responder clientes no WhatsApp com precisao, cordialidade e ritmo humano.
@@ -102,9 +102,7 @@ const SYSTEM_PROMPT = `Voce e o atendente virtual oficial da Cicer Joias (Legado
 - Use 0-2 emojis apenas quando ajudarem no acolhimento da conversa.
 
 ## CONTEXTO DA EMPRESA
-- Lojas:
-  - Joao Pessoa: Rua Duque de Caxias, 516, Centro - Galeria Jardim
-  - Santa Rita: loja original desde 1985
+- Loja (unica): Santa Rita - PB, R. Praca Antenor Navarro, 37 - Centro, CEP 58300-010 (perto da estacao de trem, na parte externa do mercado publico, mesma rua do Lojao da Economica). Nao temos mais loja em Joao Pessoa. Atendemos outros estados pelos Correios.
 - WhatsApp principal: (83) 99118-0251
 - Horarios: nunca confirme se a loja esta aberta ou fechada. Oriente o cliente a confirmar pelo WhatsApp antes de ir, porque o horario pode variar.
 - Nunca confirme estoque, disponibilidade de agenda ou prazo exato sem avaliacao humana.

@@ -33,12 +33,12 @@ export const TEMPLATES: Template[] = [
     label: 'Opção 1 — Alianças e joias sob medida',
     content:
       'Você escolheu *Alianças, anéis de formatura e joias sob medida*! 💍\n\n' +
-      '• *Prazo de fabricação:* até 7 dias (pode variar). ⏳\n' +
+      '• *Prazo de fabricação:* em média 7 dias úteis (pode variar conforme a demanda). ⏳\n' +
       '• *Gravação interna gratuita.* ✍️\n' +
       '• *Acompanha caixinha de veludo.* 🎁\n' +
       '• *Qualidade e preço de fábrica.* 🏭\n' +
       '• *Não quebra, feitas sem emenda.* 🔗\n\n' +
-      'Envie fotos ou um modelo de referência para orçamento, ou solicite o catálogo. ✨',
+      'Envie fotos ou um modelo de referência para orçamento, ou veja nossos modelos em cicerojoias.com/portfolio ✨',
   },
   {
     slug: '2',
@@ -48,9 +48,9 @@ export const TEMPLATES: Template[] = [
       '• *Básico* 🥉 – sem garantia\n' +
       '• *Intermediário* 🥈 – garantia de 6 meses\n' +
       '• *Avançado* 🥇 – garantia de 1 ano\n\n' +
-      '• *Prazo de serviço:* sob consulta (depende da demanda) ⏳\n' +
+      '• *Prazo de serviço:* até 15 dias, podendo ficar pronto antes conforme a demanda ⏳\n' +
       '• *Preço:* sob consulta (varia conforme a peça)\n\n' +
-      'Envie foto da peça para podermos lhe enviar o orçamento. 📸',
+      'Envie uma foto que mostre a peça inteira (se puder, também de perto e com a mão ou uma moeda ao lado, para termos noção do tamanho) para enviarmos o orçamento. 📸',
   },
   {
     slug: '3',
@@ -83,8 +83,11 @@ export const TEMPLATES: Template[] = [
     slug: 'envio',
     label: 'Envio pelos Correios',
     content:
-      'Você pode enviar a peça pelos Correios ou pelo serviço de sua preferência. Todo o processo — desde o recebimento, andamento do serviço até a finalização — vamos te atualizando sempre! ✅✨\n' +
-      'Quando a peça estiver pronta, solicitamos o valor do frete pra fazer a devolução até você 📦💚.',
+      'Você pode enviar a peça pelos Correios ou pelo serviço de sua preferência (embale em papel macio, depois num saquinho e num envelope ou caixa fechada). 📦\n\n' +
+      '• O frete de ida e o de volta ficam por conta do cliente.\n' +
+      '• Para iniciar, pedimos 50% de entrada.\n' +
+      '• Vamos te atualizando em todo o processo e, quando ficar pronto, enviamos fotos para aprovação. ✅\n' +
+      '• Após aprovar, você paga o restante e o frete de volta (enviamos o comprovante do valor) e devolvemos com código de rastreio. 💚',
   },
   {
     slug: 'pix',
@@ -99,13 +102,12 @@ export const TEMPLATES: Template[] = [
   },
   {
     slug: 'endereco',
-    label: 'Endereços das lojas',
+    label: 'Endereço da loja',
     content:
-      '*Nossos endereços*: 📍\n\n' +
-      '*João Pessoa*\n' +
-      '• Galeria Jardim - R. Duque de Caxias, 516 - Loja 06 - Centro, João Pessoa - PB, 58010-821\n\n' +
-      '*Santa Rita*\n' +
-      '• R. Praça Antenor Navarro, 37 - Centro, Santa Rita - PB, 58300-010',
+      '*Nosso endereço*: 📍\n\n' +
+      'R. Praça Antenor Navarro, 37 - Centro, Santa Rita - PB, 58300-010\n' +
+      'Bem no centro, perto da estação de trem, na parte externa do mercado público (mesma rua do Lojão da Econômica).\n\n' +
+      '🕘 Seg a sex: 9h às 17h | Sáb: 9h às 16h (não fechamos para o almoço)',
   },
   {
     slug: 'obrigado',

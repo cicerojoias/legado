@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.19.6', data: '28/11/2026', resumo: 'WAB: resposta pronta /endereco só com a loja de Santa Rita (com ponto de referência e horário); /envio com o passo a passo dos Correios; menu com prazos atualizados (alianças em média 7 dias úteis, banho até 15 dias) e link do site /portfolio. IA: nome Cícero corrigido e loja de João Pessoa removida.' },
     { versao: '0.19.5', data: '23/11/2026', resumo: 'Usuários: Santa Rita é a única loja no cadastro, no vínculo de contas e na edição. A escolha de loja saiu do Perfil.' },
     { versao: '0.19.4', data: '12/11/2026', resumo: 'WAB: a resposta automática do menu de boas-vindas (opções 0 a 5) agora vale por 48 horas, e não só 5 minutos. Vale enquanto o menu ainda não foi respondido: "oi?" seguido de "5" funciona; números no meio da conversa (quantidade, tamanho ou depois de já ter escolhido) não disparam.' },
     { versao: '0.19.1', data: '12/11/2026', resumo: 'Compras no cartão (admin): o cadastro agora fica dentro do Registrar (Saída → Crédito parcelado), com parcelas, primeiro vencimento e cartão. Na tela Hoje, um botão redondo com ícone de cartão, acima do fechamento do dia, leva direto para A pagar.' },
