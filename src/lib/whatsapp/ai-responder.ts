@@ -23,11 +23,11 @@ const MAX_CONTEXT_MESSAGES = 20
 const MAX_CATCH_UP_SEGMENTS = 3
 const CATCH_UP_REPLY_GAP_MIN_MS = 1800
 const CATCH_UP_REPLY_GAP_JITTER_MS = 1200
-// Modelo leve escolhido no teste de 28/11/2026 (37 perguntas reais): gpt-5-mini com raciocínio mínimo
-// errou menos que o gpt-4o-mini (dia da semana, links). Não aceita temperature; o limite de saída
-// inclui o raciocínio, por isso é maior que o tamanho real da resposta.
-const AI_MODEL = 'gpt-5-mini'
-const AI_REASONING_EFFORT = 'minimal' as const
+// Modelo leve: gpt-6-luna sem raciocínio extra. No teste de 28/11/2026 (40 perguntas reais e situações
+// críticas) acertou 40/40, ~R$0,002 por resposta. Substituiu o gpt-5-mini, que a OpenAI desliga em 11/12/2026.
+// Não usa temperature; o limite de saída inclui o raciocínio, por isso é maior que a resposta real.
+const AI_MODEL = 'gpt-6-luna'
+const AI_REASONING_EFFORT = 'none' as const
 const AI_MAX_COMPLETION_TOKENS = 2000
 const WELCOME_MENU_WINDOW_MS = 48 * 60 * 60 * 1000 // 48h para resposta de menu
 

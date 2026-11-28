@@ -45,13 +45,14 @@ export async function POST(req: NextRequest) {
     }
 
     const completion = await openai.chat.completions.create({
-      model: 'gpt-4o',
+      // gpt-6-luna: substituto indicado pela OpenAI para o gpt-4o (desligado em 14/01/2027); bem mais barato
+      model: 'gpt-6-luna',
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: fullPrompt },
       ],
-      max_tokens: 400,
-      temperature: 0.7,
+      max_completion_tokens: 2000,
+      reasoning_effort: 'none',
     })
 
     const generated = completion.choices[0]?.message?.content?.trim() ?? ''
