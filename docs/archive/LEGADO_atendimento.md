@@ -1,3 +1,5 @@
+> **Arquivado em 28/11/2026.** Desatualizado (ainda cita a loja de João Pessoa e prazos antigos). A fonte oficial do atendimento agora é `src/lib/whatsapp/knowledge-base.ts` (aprovação registrada em `docs/ATENDENTE-IA-FAQ.md`). As seções "Situações recorrentes" e "Modelos de mensagem" ainda não foram revisadas e podem entrar numa próxima rodada de aprovação.
+
 # LEGADO — Atendimento Cícero Joias
 > Documento base para o assistente de IA de atendimento.
 > Alimentado com dados reais de conversas com clientes.

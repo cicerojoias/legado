@@ -2,7 +2,7 @@
 
 > Levantado em 27/11/2026 no banco (só leitura): 532 conversas com resposta humana (mar–nov/2026).
 > Método: ~175 conversas lidas por inteiro + busca por palavra-chave nas respostas do atendente nas demais. Números entre parênteses = conversas que citam o assunto (aproximado, por palavra-chave).
-> Status: decisões D1–D12 **aprovadas em 28/11**; perguntas 1–30 **aprovadas em 28/11** (com correções). Nada aqui foi para a IA ainda.
+> Status: decisões D1–D12 **aprovadas em 28/11**; perguntas 1–30 **aprovadas em 28/11** (com correções). Em 28/11 foi para o código: **fonte oficial = `src/lib/whatsapp/knowledge-base.ts`** (dados da loja em `loja-info.ts`, menu em `menu-templates.ts`). Para mudar o que a IA sabe, editar lá e anotar aqui.
 
 ## A. Decisões (aprovadas pelo Richard em 28/11/2026)
 - **D1. Lojas:** só Santa Rita. A loja de João Pessoa (Galeria Jardim) fechou entre jul e ago/2026.

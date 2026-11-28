@@ -3,7 +3,6 @@
 ## 📖 Documentação Ativa
 
 ### Arquitetura e Design
-- **[LEGADO_atendimento.md](./LEGADO_atendimento.md)** - Documento de atendimento e regras de negócio
 - **[LEGADO_soul.md](./LEGADO_soul.md)** - Alma e princípios do projeto
 - **[LEGADO_roadmap.md](./LEGADO_roadmap.md)** - Roadmap e direções futuras
 
@@ -46,6 +45,9 @@ Documentos históricos e de implementação que foram movidos para referência f
 - `DIAGNOSTICO_REALTIME_WAB.md` - Diagnóstico realtime WAB
 - `CORRECAO_STATUS_LEITURA_WHATSAPP.md` - Correção status leitura
 - `REALTIME_QUICK_START.md` - Quick start realtime
+
+### Atendimento
+- `LEGADO_atendimento.md` - Regras de atendimento antigas (substituídas pela base de conhecimento do código em 28/11/2026)
 
 ### Relatórios
 - `WHATSAPP_OPTIMIZATION_REPORT.md` - Relatório de otimização WhatsApp
