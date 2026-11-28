@@ -1,0 +1,27 @@
+# Plano — Aprimorar o atendente de IA do WhatsApp
+
+> Início: 27/11/2026. Objetivo: a IA passar a responder as dúvidas frequentes que hoje respondemos à mão.
+
+## Situação em 27/11/2026
+- **Menu de boas-vindas** (0–5, texto fixo, sem IA): 380 respostas enviadas — é o que mais responde hoje.
+- **IA automática** (`src/lib/whatsapp/ai-responder.ts`, gpt-4o-mini): só responde se ligada na conversa; ligada em **0 de 642** conversas; 23 mensagens livres desde março.
+- **Assistente de rascunho** da Inbox (`src/app/api/whatsapp/generate-chat/route.ts`, gpt-4o): só rascunha.
+- **Conhecimento da IA:** prompt no `ai-responder.ts` + `src/lib/whatsapp/service-policy.ts`. O `docs/LEGADO_atendimento.md` **não** é lido pela IA.
+- A IA só lê mensagens de texto (fotos/áudios ficam de fora).
+
+## Contradições/erros já encontrados
+- Prompt escreve "Cicer Joias" / "ourives Cicer".
+- Prazo do banho: menu "sob consulta" × atendimento.md "14 dias úteis".
+- Garantia: policy "manutenção gratuita 12 meses" × atendimento.md "garantia eterna do ouro".
+- Loja de 1985: prompt diz Santa Rita × soul.md diz João Pessoa.
+- Prompt não tem endereço de Santa Rita, envio pelos Correios nem catálogo.
+
+## Método
+1. **Ler as conversas** (export anônimo fora do repo) e levantar perguntas frequentes, com a resposta humana real, frequência e data. — *feito em 27/11: 532 conversas → `docs/ATENDENTE-IA-FAQ.md`*
+2. **Aprovação** do Richard item a item (ok / corrige / nunca dizer). — *em andamento (12 decisões D1–D12 + 30 perguntas)*
+3. **Base única de conhecimento** no código alimentando IA, menu e rascunho (fim das contradições). O `LEGADO_atendimento.md` (ainda com endereço/horário de JP) é fundido nela ou aposentado.
+4. **Teste** com perguntas reais antigas × resposta humana antes de ligar a IA em mais conversas.
+
+## Regras
+- Dados de clientes ficam fora do repo (rascunho/`Documentos/Cícero Joias`); no repo só perguntas e respostas genéricas aprovadas.
+- Leitura do banco de produção apenas em modo somente leitura.
