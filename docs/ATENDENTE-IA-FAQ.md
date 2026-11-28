@@ -11,7 +11,7 @@
 - **D4. Desconto:** "à vista (dinheiro ou Pix) tem desconto", sem dizer percentual.
 - **D5. Prazo das alianças:** em média 7 dias úteis; sob medida/peça especial: em média 15 dias. Os dois são médios e podem ser mais curtos ou mais longos conforme a demanda.
 - **D6. Prazo do banho:** 15 dias, podendo entregar antes conforme a urgência do cliente e a nossa demanda.
-- **D7. Catálogo:** só o site cicerojoias.com/portfolio (o link do Drive não se usa mais).
+- **D7. Catálogo:** só o site cicerojoias.com/portfolio (o link do Drive não se usa mais). Vale para todas as opções do menu, inclusive a 3 (28/11).
 - **D8. Garantia do banho em anéis/alianças:** tem, conforme o nível (6 meses/1 ano). Sempre explicar: anel fica em contato e atrito constante, e a garantia não cobre mau uso, desgaste natural nem arranhões. Usamos sempre a melhor qualidade possível, mas sem cuidado nenhum banho segura.
 - **D9. Preços de conserto ("a partir de"):** solda comum R$15 (prata/folheado) e R$20 (ouro, corrente fina; corrente mais grossa leva mais solda e custa mais); pilha de relógio a partir de R$20. Valor final só com foto avaliada pelo atendente. *(ajuste de tamanho R$30–50: não confirmado → a IA não informa valor)*
 - **D10. Aliança:** pode dizer "par em ouro 16k a partir de R$1.000 e em prata a partir de R$300" e mostrar os modelos desse preço. Modelos a enviar (aprovados em 28/11): ouro 16k https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-ouro-16k-35mm-abauladas-classicas-0v7t9z · prata 990 https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-prata-990-35mm-abauladas-classicas-xeoysl

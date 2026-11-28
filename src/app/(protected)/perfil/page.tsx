@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.19.8', data: '28/11/2026', resumo: 'WAB: opção 3 do menu (joias, relógios e óculos) mostra o link do portfólio no site no lugar de \"solicite nosso catálogo\".' },
     { versao: '0.19.7', data: '28/11/2026', resumo: 'WAB: base única de conhecimento do atendimento (30 perguntas e 12 decisões aprovadas a partir das conversas reais) usada pela IA, pelo menu, pelas respostas prontas e pelo assistente de rascunho. A IA passa a informar endereço, horário, prazos médios, pagamento e valores a partir de; responde saudação sem encaminhar e não usa ** no WhatsApp. A IA segue desligada até o teste.' },
     { versao: '0.19.6', data: '28/11/2026', resumo: 'WAB: resposta pronta /endereco só com a loja de Santa Rita (com ponto de referência e horário); /envio com o passo a passo dos Correios; menu com prazos atualizados (alianças em média 7 dias úteis, banho até 15 dias) e link do site /portfolio. IA: nome Cícero corrigido e loja de João Pessoa removida.' },
     { versao: '0.19.5', data: '23/11/2026', resumo: 'Usuários: Santa Rita é a única loja no cadastro, no vínculo de contas e na edição. A escolha de loja saiu do Perfil.' },

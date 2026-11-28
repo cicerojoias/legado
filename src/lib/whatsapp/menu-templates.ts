@@ -30,7 +30,7 @@ export const MENU_RESPONSE_TEMPLATES: Record<string, string> = {
     '• *Joias:* brincos, cordões, pulseiras, tornozeleiras, pingentes e anéis (masculinos & femininos) 🔸\n' +
     '• *Relógios:* diversos modelos com garantia de 1 ano – consulte disponibilidade ⌚\n' +
     '• *Óculos:* armações modernas e lentes sob medida 👓\n\n' +
-    'Envie o nome do produto ou solicite nosso catálogo para receber mais detalhes. ✨',
+    `Envie o nome do produto ou veja nosso portfólio em ${LOJA.portfolio} para receber mais detalhes. ✨`,
   '4':
     'Você escolheu *Consertos Profissionais*! ✨\n\n' +
     '• *Relógios:* Troca de pilha, troca de peças, ajuste de pulseiras e mais. ⌚\n\n' +
