@@ -23,9 +23,12 @@ const MAX_CONTEXT_MESSAGES = 20
 const MAX_CATCH_UP_SEGMENTS = 3
 const CATCH_UP_REPLY_GAP_MIN_MS = 1800
 const CATCH_UP_REPLY_GAP_JITTER_MS = 1200
-// Modelo leve e temperatura baixa: segue melhor as regras da base (teste de 28/11/2026)
-const AI_MODEL = 'gpt-4o-mini'
-const AI_TEMPERATURE = 0.3
+// Modelo leve escolhido no teste de 28/11/2026 (37 perguntas reais): gpt-5-mini com raciocínio mínimo
+// errou menos que o gpt-4o-mini (dia da semana, links). Não aceita temperature; o limite de saída
+// inclui o raciocínio, por isso é maior que o tamanho real da resposta.
+const AI_MODEL = 'gpt-5-mini'
+const AI_REASONING_EFFORT = 'minimal' as const
+const AI_MAX_COMPLETION_TOKENS = 2000
 const WELCOME_MENU_WINDOW_MS = 48 * 60 * 60 * 1000 // 48h para resposta de menu
 
 // ─── Budget de tokens (fix #3) ──────────────────────────────────────────────
@@ -246,8 +249,8 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
       { role: 'system', content: contextoDoDia() },
       ...messages,
     ],
-    max_tokens: maxOutputTokens,
-    temperature: AI_TEMPERATURE,
+    max_completion_tokens: AI_MAX_COMPLETION_TOKENS,
+    reasoning_effort: AI_REASONING_EFFORT,
   })
 
   const raw = completion.choices[0]?.message?.content?.trim()
@@ -289,8 +292,8 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
       { role: 'system', content: CATCH_UP_JSON_PROMPT },
       ...messages,
     ],
-    max_tokens: maxOutputTokens,
-    temperature: AI_TEMPERATURE,
+    max_completion_tokens: AI_MAX_COMPLETION_TOKENS,
+    reasoning_effort: AI_REASONING_EFFORT,
   })
 
   const raw = completion.choices[0]?.message?.content?.trim()
