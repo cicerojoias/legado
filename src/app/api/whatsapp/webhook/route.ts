@@ -88,7 +88,7 @@ async function atualizarStatus(waMessageId: string, novo: string): Promise<void>
   const substituiveis = statusSubstituiveis(novo)
   if (!substituiveis) return
 
-  const ESPERAS_MS = [0, 800, 1600, 2500]
+  const ESPERAS_MS = [0, 500, 1000, 2000]
   for (const espera of ESPERAS_MS) {
     if (espera) await new Promise((r) => setTimeout(r, espera))
     const r = await prisma.waMessage.updateMany({
