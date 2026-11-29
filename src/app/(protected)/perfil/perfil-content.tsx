@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import Link from 'next/link';
 import {
     trocarPinAction,
     alterarSenhaAction,
@@ -12,6 +13,7 @@ import {
     atualizarNotificacoesAction,
 } from './actions';
 import {
+    CalendarDays,
     KeyRound,
     LogOut,
     Lock,
@@ -161,6 +163,23 @@ export function PerfilContent({
                                 )}
                             </>
                         )}
+                    </div>
+                )}
+
+                {/* Dias da loja (domingo e feriados) — GERENTE+ */}
+                {canReceiveNotifications && (
+                    <div className="space-y-1">
+                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-1 pb-1">
+                            Loja
+                        </p>
+                        <Link
+                            href="/dias-da-loja"
+                            className="w-full flex items-center gap-3 px-4 py-3 bg-card rounded-xl border text-sm hover:bg-accent/10 transition-colors"
+                        >
+                            <span className="text-muted-foreground"><CalendarDays className="w-4 h-4" /></span>
+                            <span className="flex-1 text-left font-medium">Dias da loja (domingo e feriados)</span>
+                            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        </Link>
                     </div>
                 )}
 

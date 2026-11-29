@@ -89,8 +89,8 @@ export async function updateSession(request: NextRequest) {
         // RBAC: proteger rotas gerenciais por role
         const pathname = request.nextUrl.pathname;
         const isWhatsAppApi = pathname.startsWith('/api/whatsapp/') && !pathname.startsWith('/api/whatsapp/webhook');
-        // GERENTE+: lançamentos, inbox e APIs WhatsApp
-        const isGerenteRoute = pathname.startsWith('/lancamentos') || pathname.startsWith('/inbox') || isWhatsAppApi;
+        // GERENTE+: lançamentos, inbox, dias da loja e APIs WhatsApp
+        const isGerenteRoute = pathname.startsWith('/lancamentos') || pathname.startsWith('/inbox') || pathname.startsWith('/dias-da-loja') || isWhatsAppApi;
         // ADMIN+: relatórios
         const isAdminRoute = pathname.startsWith('/relatorios');
         // SUPER_ADMIN apenas

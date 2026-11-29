@@ -216,6 +216,48 @@ function linhaDoDia(iso: string, marcacoes: MarcacaoDia[]): string {
   }
 }
 
+// ─── Etapa 2: o que a equipe ainda precisa marcar ───────────────────────────
+/** "09:00" → "9h", "12:30" → "12h30" (formato que a agenda da IA usa). */
+export function hhmmParaTexto(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  return m ? `${h}h${pad(m)}` : `${h}h`
+}
+
+/** Domingo e feriado não têm horário normal: marcar "aberto" exige abre e fecha. */
+export function exigeHorarioCompleto(iso: string): boolean {
+  return diaDaSemana(iso) === 0 || nomeDoFeriado(iso) !== null
+}
+
+export type DiaPendente = { data: string; tipo: 'domingo' | 'feriado'; nome: string | null }
+
+/**
+ * Domingos e feriados sem marcação nos próximos `antecedencia` dias (a partir de amanhã, em Recife).
+ * Serve ao cartão do /hoje (2 dias), ao lembrete e à tela de dias (60 dias).
+ * Feriado que cai no domingo conta como feriado.
+ */
+export function diasPendentesDeMarcacao(
+  now: Date,
+  marcacoes: { data: string }[],
+  antecedencia = 2,
+): DiaPendente[] {
+  const hoje = agoraEmRecife(now).iso
+  const marcados = new Set(marcacoes.map((m) => m.data))
+  const pendentes: DiaPendente[] = []
+  for (let i = 1; i <= antecedencia; i++) {
+    const iso = somarDias(hoje, i)
+    if (marcados.has(iso)) continue
+    const nome = nomeDoFeriado(iso)
+    if (nome) pendentes.push({ data: iso, tipo: 'feriado', nome })
+    else if (diaDaSemana(iso) === 0) pendentes.push({ data: iso, tipo: 'domingo', nome: null })
+  }
+  return pendentes
+}
+
+/** Rótulo curto do dia da semana ("domingo", "terça-feira") para telas e avisos. */
+export function nomeDoDiaDaSemana(iso: string): string {
+  return DIAS_SEMANA[diaDaSemana(iso)]
+}
+
 /** Linhas prontas da agenda: hoje + próximos dias (padrão 10 dias contando hoje). */
 export function agendaDosProximosDias(now: Date, marcacoes: MarcacaoDia[] = [], dias = 10): string[] {
   const hoje = agoraEmRecife(now).iso
