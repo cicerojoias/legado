@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.19.13', data: '28/11/2026', resumo: 'WAB: a IA passa a ver as fotos e ouvir os áudios do cliente. Áudio recebido é transcrito na hora (mesmo com a IA desligada) e o texto aparece embaixo do player no Inbox. Pela foto a IA entende o pedido, mas não diz material, quilate nem valor (a equipe avalia). Foto + pergunta em sequência recebem uma resposta só.' },
     { versao: '0.19.12', data: '28/11/2026', resumo: 'WAB: IA automática e assistente de rascunho passam para o gpt-6-luna (modelo leve atual da OpenAI, mais barato; os anteriores gpt-5-mini e gpt-4o serão desligados pela OpenAI). No teste com 40 perguntas reais, acertou todas.' },
     { versao: '0.19.11', data: '28/11/2026', resumo: 'WAB: a IA não responde mais quando o cliente só confirma ou agradece (\"ok\", \"tô no aguardo\", 👍) e pode decidir que não precisa responder; ao ser ativada com mensagens pendentes, responde todas as perguntas.' },
     { versao: '0.19.10', data: '28/11/2026', resumo: 'WAB: IA troca para o gpt-5-mini (modelo leve que errou menos no teste com perguntas reais), sabe quando o cliente mandou foto ou áudio (não pede a foto de novo) e não nega serviço que não está na lista. A IA segue desligada.' },

@@ -101,6 +101,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/lib/whatsapp/loja-info.ts` | Endereço, horário, links (site, modelos de aliança, Cícero) — usado pela base, menu e respostas prontas |
 | `src/lib/whatsapp/menu-templates.ts` | Textos das opções 0–5 do menu e do /endereco (ai-responder e `inbox/_components/templates.ts`) |
 | `src/lib/whatsapp/ai-prompt.ts` | Prompt da IA automática (papel, tom, regras) sem efeitos colaterais, importável em testes |
+| `src/lib/whatsapp/audio-transcriber.ts` | Transcreve áudio recebido (`gpt-transcribe`) e grava no `content` como `[Áudio] Transcrição: …` (formato em `transcricao.ts`); a IA vê as 2 últimas fotos do cliente direto da Meta |
 
 ### UI Conventions
 - **Color system:** Background `#F7F5F0` (creme), Primary `#184434` (dark green), Accent `#C79A34` (gold). ENTRADA = emerald, SAIDA = rose.

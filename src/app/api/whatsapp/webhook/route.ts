@@ -11,6 +11,7 @@ import { dispatchPushForConversation } from '@/lib/whatsapp/push-dispatcher'
 import { incrementUnreadForConversation } from '@/lib/whatsapp/unread-manager'
 import { sendTextMessage } from '@/lib/whatsapp/meta-client'
 import { maybeRespondWithAI } from '@/lib/whatsapp/ai-responder'
+import { transcribeInboundAudio } from '@/lib/whatsapp/audio-transcriber'
 import { persistMediaToR2 } from '@/lib/whatsapp/media-uploader'
 
 const WELCOME_WINDOW_MS = 7 * 24 * 60 * 60 * 1000 // 7 dias
@@ -310,12 +311,17 @@ export async function POST(req: NextRequest) {
               console.error('[webhook] welcome message error:', err)
             }
 
-            // Dispara IA para mensagens de texto (após ack ao Meta — não bloqueia)
-            if (msg.type === 'text') {
-              after(() =>
-                maybeRespondWithAI(waConversation.id, waId)
+            // Dispara IA para texto, foto e áudio (após ack ao Meta — não bloqueia).
+            // Áudio é transcrito antes (mesmo com a IA desligada, para a equipe ler no Inbox).
+            if (msg.type === 'text' || msg.type === 'image' || msg.type === 'audio') {
+              const trigger = { type: msg.type, waMessageId: msg.id }
+              after(async () => {
+                if (msg.type === 'audio' && mediaId) {
+                  await transcribeInboundAudio(msg.id, mediaId, mimeType)
+                }
+                await maybeRespondWithAI(waConversation.id, waId, trigger)
                   .catch((err) => console.error('[webhook] ai-responder error:', err))
-              )
+              })
             }
 
             // E. Incrementa unread count DENTRO da transação principal (antes do after)

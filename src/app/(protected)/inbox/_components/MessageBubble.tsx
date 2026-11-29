@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { cn, parseMessageTimestamp } from '@/lib/utils'
 import { useSelectionState, useSelectionActions } from './SelectionContext'
 import { AudioPlayer } from './AudioPlayer'
+import { transcricaoDoAudio } from '@/lib/whatsapp/transcricao'
 
 // Tipo local para evitar erro de exportação do Prisma Client
 interface WaMessage {
@@ -315,10 +316,20 @@ function MediaBody({ message, isOutbound }: { message: WaMessage; isOutbound: bo
 
   // ── Áudio ────────────────────────────────────────────────────────────────
   if (type === 'audio' || mimeType?.startsWith('audio/')) {
-    return mediaUrl ? (
-      <AudioPlayer src={mediaUrl} isOutbound={isOutbound} />
-    ) : (
-      <span className="italic text-muted-foreground text-xs">[Áudio indisponível]</span>
+    const transcricao = transcricaoDoAudio(content)
+    return (
+      <div>
+        {mediaUrl ? (
+          <AudioPlayer src={mediaUrl} isOutbound={isOutbound} />
+        ) : (
+          <span className="italic text-muted-foreground text-xs">[Áudio indisponível]</span>
+        )}
+        {transcricao && (
+          <p className="mt-1 max-w-[280px] text-xs italic opacity-80 whitespace-pre-wrap break-words">
+            📝 {transcricao}
+          </p>
+        )}
+      </div>
     )
   }
 

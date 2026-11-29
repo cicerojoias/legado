@@ -1,8 +1,9 @@
 import OpenAI from 'openai'
 import { prisma } from '@/lib/prisma'
-import { sendTextMessage } from './meta-client'
+import { downloadMediaBuffer, sendTextMessage } from './meta-client'
 import { SEM_RESPOSTA, SYSTEM_PROMPT, contextoDoDia, ehSoConfirmacao, formatarParaWhatsApp } from './ai-prompt'
 import { MENU_RESPONSE_TEMPLATES } from './menu-templates'
+import { transcricaoDoAudio } from './transcricao'
 
 // ─── Validação antecipada da OpenAI key (fix #9) ────────────────────────────
 // Erro imediato se ausente — evita queries Prisma rodarem antes de descobrir
@@ -30,6 +31,12 @@ const AI_MODEL = 'gpt-6-luna'
 const AI_REASONING_EFFORT = 'none' as const
 const AI_MAX_COMPLETION_TOKENS = 2000
 const WELCOME_MENU_WINDOW_MS = 48 * 60 * 60 * 1000 // 48h para resposta de menu
+// Fotos: a IA vê só as últimas do cliente (depois da última resposta humana), em resolução baixa.
+const MAX_AI_IMAGES = 2
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024
+const ESTIMATED_TOKENS_PER_IMAGE = 600
+// Cliente costuma mandar "foto + quanto fica?" em sequência: espera e só responde a mais nova.
+const REPLY_DEBOUNCE_MS = 6000
 
 // ─── Budget de tokens (fix #3) ──────────────────────────────────────────────
 // Evita gasto ilimitado: cada conversa tem um teto de tokens por hora
@@ -105,7 +112,11 @@ type TextMessageRow = {
   content: string | null
   timestamp: Date
   sent_by: string | null
+  /** data URL da foto do cliente, quando a IA deve vê-la */
+  imageDataUrl?: string
 }
+
+type ContextRow = TextMessageRow & { type: string; mediaId: string | null; mimeType: string | null }
 
 type CatchUpPreview = {
   pendingCount: number
@@ -118,7 +129,7 @@ function buildWindowStart() {
   return new Date(Date.now() - WINDOW_MS)
 }
 
-// A IA não vê mídia; avisamos no contexto que ela chegou, para não pedir a foto de novo.
+// Mídia no contexto: foto do cliente vai como imagem (as últimas); o resto vira aviso, para não pedir de novo.
 const MEDIA_LABEL: Record<string, string> = {
   image: 'uma foto',
   audio: 'um áudio',
@@ -127,19 +138,39 @@ const MEDIA_LABEL: Record<string, string> = {
   sticker: 'uma figurinha',
 }
 
-function describeForAi(message: TextMessageRow & { type: string }): string | null {
+function legendaDe(content: string | null) {
+  return content && !/^\[.*\]$/.test(content.trim()) ? ` com a legenda "${content}"` : ''
+}
+
+function describeForAi(message: ContextRow, imagemVisivel = false): string | null {
   if (message.type === 'text') return message.content
   const label = MEDIA_LABEL[message.type]
   if (!label) return null
-  const who = message.direction === 'inbound' ? 'Cliente enviou' : 'Nós enviamos'
-  const caption =
-    message.content && !/^\[.*\]$/.test(message.content.trim()) ? ` com a legenda "${message.content}"` : ''
-  return `[${who} ${label}${caption}. Você não consegue ver; a equipe avalia.]`
+  const inbound = message.direction === 'inbound'
+  if (message.type === 'audio') {
+    const texto = transcricaoDoAudio(message.content)
+    if (texto) return inbound ? `[Áudio do cliente, transcrito: "${texto}"]` : `[Nós enviamos um áudio: "${texto}"]`
+  }
+  if (imagemVisivel) return `[Foto do cliente${legendaDe(message.content)}]`
+  const who = inbound ? 'Cliente enviou' : 'Nós enviamos'
+  return `[${who} ${label}${legendaDe(message.content)}. Você não consegue ver; a equipe avalia.]`
 }
 
-/** Histórico para a IA: texto + aviso de mídia, em ordem cronológica. */
+async function baixarImagem(mediaId: string, mimeType: string | null): Promise<string | null> {
+  try {
+    const buffer = await downloadMediaBuffer(mediaId)
+    if (buffer.length === 0 || buffer.length > MAX_IMAGE_BYTES) return null
+    const mime = (mimeType || 'image/jpeg').split(';')[0].trim()
+    return `data:${mime};base64,${buffer.toString('base64')}`
+  } catch (err) {
+    console.warn(`[ai-responder] não baixou a foto ${mediaId}:`, err)
+    return null
+  }
+}
+
+/** Histórico para a IA em ordem cronológica: texto, áudio transcrito, últimas fotos do cliente e aviso das outras mídias. */
 async function fetchAiContext(conversationId: string, since?: Date): Promise<TextMessageRow[]> {
-  const rows = await prisma.waMessage.findMany({
+  const rows: ContextRow[] = await prisma.waMessage.findMany({
     where: {
       conversation_id: conversationId,
       type: { in: ['text', ...Object.keys(MEDIA_LABEL)] },
@@ -147,21 +178,50 @@ async function fetchAiContext(conversationId: string, since?: Date): Promise<Tex
     },
     orderBy: { timestamp: 'desc' },
     take: MAX_CONTEXT_MESSAGES,
-    select: { id: true, direction: true, content: true, timestamp: true, sent_by: true, type: true },
+    select: {
+      id: true, direction: true, content: true, timestamp: true, sent_by: true, type: true, mediaId: true, mimeType: true,
+    },
   })
+  rows.reverse()
+
+  // Fotos que a IA vai ver: só do cliente, depois da última resposta humana, as mais recentes
+  const lastHumanAt = pickLastHumanOutboundAt(rows)
+  const fotos = rows
+    .filter((r) => r.type === 'image' && r.direction === 'inbound' && r.mediaId && (!lastHumanAt || r.timestamp > lastHumanAt))
+    .slice(-MAX_AI_IMAGES)
+  const imagens = new Map(
+    await Promise.all(fotos.map(async (r) => [r.id, await baixarImagem(r.mediaId!, r.mimeType)] as const))
+  )
+
   return rows
-    .reverse()
-    .map((row) => ({ ...row, content: describeForAi(row) }))
+    .map((row) => {
+      const imageDataUrl = imagens.get(row.id) ?? undefined
+      return { ...row, content: describeForAi(row, Boolean(imageDataUrl)), imageDataUrl }
+    })
     .filter((row) => row.content)
 }
 
 function toChatMessages(history: TextMessageRow[]): OpenAI.Chat.ChatCompletionMessageParam[] {
   return history
     .filter((message) => message.content)
-    .map((message) => ({
-      role: message.direction === 'inbound' ? 'user' : 'assistant',
-      content: message.content!,
-    }))
+    .map((message): OpenAI.Chat.ChatCompletionMessageParam => {
+      if (message.direction !== 'inbound') return { role: 'assistant', content: message.content! }
+      if (!message.imageDataUrl) return { role: 'user', content: message.content! }
+      return {
+        role: 'user',
+        content: [
+          { type: 'text', text: message.content! },
+          { type: 'image_url', image_url: { url: message.imageDataUrl, detail: 'low' } },
+        ],
+      }
+    })
+}
+
+function estimateHistoryTokens(history: TextMessageRow[]) {
+  return history.reduce(
+    (sum, m) => sum + estimateTokens(m.content ?? '') + (m.imageDataUrl ? ESTIMATED_TOKENS_PER_IMAGE : 0),
+    0
+  )
 }
 
 function pickLastHumanOutboundAt(history: TextMessageRow[]) {
@@ -209,11 +269,12 @@ function splitLongSegment(text: string) {
   return [first, second].filter(Boolean)
 }
 
+/** Histórico para contar pendências ao ativar a IA: texto e mídia (quem só mandou foto/áudio também conta). */
 async function fetchRecentTextHistory(conversationId: string, windowStart: Date) {
   return prisma.waMessage.findMany({
     where: {
       conversation_id: conversationId,
-      type: 'text',
+      type: { in: ['text', ...Object.keys(MEDIA_LABEL)] },
       timestamp: { gte: windowStart },
     },
     orderBy: { timestamp: 'asc' },
@@ -233,8 +294,7 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
 
   // Estima tokens de input: system prompt + mensagens de contexto
   const systemTokens = estimateTokens(SYSTEM_PROMPT)
-  const inputText = messages.map((m) => m.content as string).join(' ')
-  const inputTokens = systemTokens + estimateTokens(inputText)
+  const inputTokens = systemTokens + estimateHistoryTokens(history.slice(-MAX_CONTEXT_MESSAGES))
   const maxOutputTokens = 400
 
   // Verifica budget antes de chamar a API
@@ -274,8 +334,7 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
 
   // Estima tokens de input: prompts do sistema + mensagens de contexto
   const systemTokens = estimateTokens(SYSTEM_PROMPT + CATCH_UP_STYLE_PROMPT + CATCH_UP_JSON_PROMPT)
-  const inputText = messages.map((m) => m.content as string).join(' ')
-  const inputTokens = systemTokens + estimateTokens(inputText)
+  const inputTokens = systemTokens + estimateHistoryTokens(history.slice(-MAX_CONTEXT_MESSAGES))
   const maxOutputTokens = 550
 
   // Verifica budget antes de chamar a API
@@ -391,34 +450,60 @@ export async function getAiCatchUpPreview(conversationId: string): Promise<Catch
   }
 }
 
-export async function maybeRespondWithAI(conversationId: string, waId: string): Promise<void> {
+type RespondTrigger = {
+  /** tipo da mensagem que disparou (o menu só vale para texto) */
+  type?: string
+  /** wa_message_id dela: se chegar outra mais nova durante a espera, quem responde é a mais nova */
+  waMessageId?: string
+}
+
+export async function maybeRespondWithAI(
+  conversationId: string,
+  waId: string,
+  trigger: RespondTrigger = {}
+): Promise<void> {
   const conversation = await prisma.waConversation.findUnique({
     where: { id: conversationId },
     select: { ia_ativa: true, welcome_sent_at: true },
   })
 
   // Verifica se é uma resposta de menu automático (funciona mesmo com IA desativada)
-  const history = await prisma.waMessage.findMany({
-    where: { conversation_id: conversationId, type: 'text' },
-    orderBy: { timestamp: 'desc' },
-    take: MAX_CONTEXT_MESSAGES,
-    select: { direction: true, content: true, timestamp: true, sent_by: true, id: true },
-  }) as TextMessageRow[]
+  if ((trigger.type ?? 'text') === 'text') {
+    const history = await prisma.waMessage.findMany({
+      where: { conversation_id: conversationId, type: 'text' },
+      orderBy: { timestamp: 'desc' },
+      take: MAX_CONTEXT_MESSAGES,
+      select: { direction: true, content: true, timestamp: true, sent_by: true, id: true },
+    }) as TextMessageRow[]
 
-  // Tenta processar como resposta de menu primeiro
-  const menuResponse = await tryHandleWelcomeMenu(
-    conversationId,
-    waId,
-    history,
-    conversation?.welcome_sent_at ?? null
-  )
-  if (menuResponse) {
-    console.log(`[ai-responder] Menu automático processado para ${waId}`)
-    return
+    const menuResponse = await tryHandleWelcomeMenu(
+      conversationId,
+      waId,
+      history,
+      conversation?.welcome_sent_at ?? null
+    )
+    if (menuResponse) {
+      console.log(`[ai-responder] Menu automático processado para ${waId}`)
+      return
+    }
   }
 
   // Se não é menu ou IA está desativada, retorna
   if (!conversation?.ia_ativa) return
+
+  if (trigger.waMessageId) {
+    await new Promise((resolve) => setTimeout(resolve, REPLY_DEBOUNCE_MS))
+    const newest = await prisma.waMessage.findFirst({
+      where: { conversation_id: conversationId, direction: 'inbound' },
+      // desempate fixo: mensagens no mesmo segundo apontam para a mesma "mais nova" e só uma responde
+      orderBy: [{ timestamp: 'desc' }, { created_at: 'desc' }, { id: 'desc' }],
+      select: { wa_message_id: true },
+    })
+    if (newest?.wa_message_id && newest.wa_message_id !== trigger.waMessageId) {
+      console.log(`[ai-responder] Chegou mensagem mais nova em ${conversationId}; ela responde`)
+      return
+    }
+  }
 
   const context = await fetchAiContext(conversationId)
   const lastInbound = [...context].reverse().find((m) => m.direction === 'inbound')

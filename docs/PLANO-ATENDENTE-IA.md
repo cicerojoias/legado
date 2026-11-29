@@ -25,6 +25,12 @@
 5. **Piloto** — *28/11: aprovado pelo Richard. Chave da OpenAI na Vercel confirmada (rascunho funciona). A equipe liga a IA em 3 a 5 conversas novas (Inbox → menu da conversa → Ativar IA) e acompanha 2–3 dias; depois leio no banco (só leitura) as respostas com sent_by=ai e trago ajustes. Atenção: com a IA ligada ela responde toda mensagem de texto da conversa, mesmo com humano atendendo — desligar ao assumir.*
    - *28/11 (v0.19.11), após teste do Richard: a IA não responde quando a mensagem é só confirmação/agradecimento/emoji ("ok", "tô no aguardo", 👍 — filtro no código, sem chamar a OpenAI); nos outros casos o modelo pode devolver SEM_RESPOSTA e nada é enviado. Ao ativar com pendências, responde todas as perguntas, não só a última.*
 
+6. **Foto e áudio** — *28/11: aprovado pelo Richard usar a API da OpenAI (transcrição local/VPS descartada: na Vercel não roda Whisper e um servidor custaria mais que a API no nosso volume, ~R$3/mês).*
+   - **Foto:** o gpt-6-luna recebe as até 2 últimas fotos do cliente (depois da última resposta humana), baixadas da Meta na hora, em resolução baixa. Nada é gravado. Regra no prompt: usar a foto só para entender o pedido; nunca afirmar material, quilate, autenticidade, peso ou valor pela foto — valor fechado continua com a equipe.
+   - **Áudio:** transcrito uma vez pelo `gpt-transcribe` (US$0,0045/min) ao chegar, mesmo com a IA desligada; o texto fica no `content` da mensagem (`[Áudio] Transcrição: …`), sem mudar o banco, e aparece embaixo do player no Inbox. A IA lê a transcrição como se fosse texto.
+   - *Teste 28/11 (v0.19.13, ~R$0,15): 3 áudios sintéticos OGG/Opus (voz pt-BR) transcritos sem erro e respondidos certo (horário, solda a partir de R$15, "obrigada" → sem resposta); 4 casos com foto ok, sem afirmar material/quilate/valor; regressão 40/40. Com a primeira regra ("vi que…") a IA chamou alianças na caixinha de "brincos" → regra trocada para só descrever a peça se for óbvio. Resolução `low` bastou (auto custou ~20% mais sem ganho). Falta testar um áudio real do WhatsApp em produção.*
+   - Foto e áudio também disparam a IA (antes só texto). A IA espera alguns segundos e só responde se não chegou mensagem mais nova, para não responder duas vezes a "foto + quanto fica?".
+
 ## Regras
 - Dados de clientes ficam fora do repo (rascunho/`Documentos/Cícero Joias`); no repo só perguntas e respostas genéricas aprovadas.
 - Leitura do banco de produção apenas em modo somente leitura.
