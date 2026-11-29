@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.19.14', data: '28/11/2026', resumo: 'WAB: a IA recebe a agenda da loja dos próximos 10 dias (fuso de Recife) com feriados nacionais, móveis e municipais de Santa Rita, e passa a responder certo se a loja abre amanhã ou no feriado, sem chutar. Nova regra de segurança: a IA não informa quem está na loja, dinheiro, estoque nem rotina. O assistente de rascunho também usa a agenda.' },
     { versao: '0.19.13', data: '28/11/2026', resumo: 'WAB: a IA passa a ver as fotos e ouvir os áudios do cliente. Áudio recebido é transcrito na hora (mesmo com a IA desligada) e o texto aparece embaixo do player no Inbox. Pela foto a IA entende o pedido, mas não diz material, quilate nem valor (a equipe avalia). Foto + pergunta em sequência recebem uma resposta só.' },
     { versao: '0.19.12', data: '28/11/2026', resumo: 'WAB: IA automática e assistente de rascunho passam para o gpt-6-luna (modelo leve atual da OpenAI, mais barato; os anteriores gpt-5-mini e gpt-4o serão desligados pela OpenAI). No teste com 40 perguntas reais, acertou todas.' },
     { versao: '0.19.11', data: '28/11/2026', resumo: 'WAB: a IA não responde mais quando o cliente só confirma ou agradece (\"ok\", \"tô no aguardo\", 👍) e pode decidir que não precisa responder; ao ser ativada com mensagens pendentes, responde todas as perguntas.' },

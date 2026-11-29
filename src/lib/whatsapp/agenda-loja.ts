@@ -1,0 +1,229 @@
+// Agenda da loja para a IA: horário semanal, feriados e marcações da equipe.
+// Puro (sem servidor/banco). Todo cálculo de dia/hora é no fuso de Recife.
+//
+// SEGURANÇA (repositório público): o horário habitual de domingo NUNCA fica no
+// código. Ele vem da variável de ambiente LOJA_HORARIO_DOMINGO (Vercel, sensível),
+// no formato "Xh às Yh". Só a IA usa; não vai para menu, site nem LOJA.horario.
+// Regras completas: docs/PLANO-CALENDARIO-LOJA.md.
+
+const FUSO = 'America/Recife'
+
+/** Dia marcado pela equipe (Etapa 2 lê da tabela; na Etapa 1 a lista vem vazia). */
+export type MarcacaoDia = {
+  /** AAAA-MM-DD */
+  data: string
+  aberto: boolean
+  /** "9h", "12h30"... Se faltar, vale o horário normal do dia. */
+  abre?: string | null
+  fecha?: string | null
+}
+
+type StatusDia =
+  | { tipo: 'aberto_confirmado'; abre: string | null; fecha: string | null; texto: string }
+  | { tipo: 'fechado_confirmado' }
+  | { tipo: 'feriado_fechado'; nome: string }
+  | { tipo: 'domingo_sem_marcacao'; habitual: string | null }
+  | { tipo: 'normal'; abre: string; fecha: string }
+
+// Seg–sex 9h–17h, sáb 9h–16h (índice = dia da semana, 0 = domingo). Domingo fica de fora de propósito.
+const HORARIO_SEMANA: Record<number, { abre: string; fecha: string } | undefined> = {
+  1: { abre: '9h', fecha: '17h' },
+  2: { abre: '9h', fecha: '17h' },
+  3: { abre: '9h', fecha: '17h' },
+  4: { abre: '9h', fecha: '17h' },
+  5: { abre: '9h', fecha: '17h' },
+  6: { abre: '9h', fecha: '16h' },
+}
+
+const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
+
+// ─── Datas (AAAA-MM-DD) ─────────────────────────────────────────────────────
+const pad = (n: number) => String(n).padStart(2, '0')
+
+function isoDe(ano: number, mes: number, dia: number): string {
+  return `${ano}-${pad(mes)}-${pad(dia)}`
+}
+
+function paraUTC(iso: string): Date {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1, d))
+}
+
+function deUTC(d: Date): string {
+  return isoDe(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())
+}
+
+export function somarDias(iso: string, n: number): string {
+  const d = paraUTC(iso)
+  d.setUTCDate(d.getUTCDate() + n)
+  return deUTC(d)
+}
+
+export function diaDaSemana(iso: string): number {
+  return paraUTC(iso).getUTCDay()
+}
+
+/** Dia (AAAA-MM-DD) e hora/minuto de Recife para um instante. */
+export function agoraEmRecife(now: Date): { iso: string; hora: number; minuto: number } {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: FUSO,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const v = (tipo: string) => Number(partes.find((p) => p.type === tipo)?.value)
+  return { iso: isoDe(v('year'), v('month'), v('day')), hora: v('hour'), minuto: v('minute') }
+}
+
+function ddmm(iso: string): string {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+}
+
+// ─── Feriados ───────────────────────────────────────────────────────────────
+/** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher), como AAAA-MM-DD. */
+export function pascoa(ano: number): string {
+  const a = ano % 19
+  const b = Math.floor(ano / 100)
+  const c = ano % 100
+  const d = Math.floor(b / 4)
+  const e = b % 4
+  const f = Math.floor((b + 8) / 25)
+  const g = Math.floor((b - f + 1) / 3)
+  const h = (19 * a + b - d - g + 15) % 30
+  const i = Math.floor(c / 4)
+  const k = c % 4
+  const l = (32 + 2 * e + 2 * i - h - k) % 7
+  const m = Math.floor((a + 11 * h + 22 * l) / 451)
+  const mes = Math.floor((h + l - 7 * m + 114) / 31)
+  const dia = ((h + l - 7 * m + 114) % 31) + 1
+  return isoDe(ano, mes, dia)
+}
+
+// Fixos: nacionais + municipais de Santa Rita (22/05 Santa Rita de Cássia; 08/12 N. Sra. da Conceição).
+const FERIADOS_FIXOS: { mmdd: string; nome: string }[] = [
+  { mmdd: '01-01', nome: 'Confraternização Universal' },
+  { mmdd: '04-21', nome: 'Tiradentes' },
+  { mmdd: '05-01', nome: 'Dia do Trabalho' },
+  { mmdd: '05-22', nome: 'Santa Rita de Cássia (feriado municipal)' },
+  { mmdd: '09-07', nome: 'Independência do Brasil' },
+  { mmdd: '10-12', nome: 'Nossa Senhora Aparecida' },
+  { mmdd: '11-02', nome: 'Finados' },
+  { mmdd: '11-15', nome: 'Proclamação da República' },
+  { mmdd: '11-20', nome: 'Consciência Negra' },
+  { mmdd: '12-08', nome: 'Nossa Senhora da Conceição (feriado municipal)' },
+  { mmdd: '12-25', nome: 'Natal' },
+]
+
+const cacheFeriados = new Map<number, Map<string, string>>()
+
+/** Feriados do ano: data (AAAA-MM-DD) → nome. */
+export function feriadosDoAno(ano: number): Map<string, string> {
+  const guardado = cacheFeriados.get(ano)
+  if (guardado) return guardado
+  const mapa = new Map<string, string>()
+  for (const f of FERIADOS_FIXOS) mapa.set(`${ano}-${f.mmdd}`, f.nome)
+  const p = pascoa(ano)
+  mapa.set(somarDias(p, -48), 'Carnaval (segunda-feira)')
+  mapa.set(somarDias(p, -47), 'Carnaval (terça-feira)')
+  mapa.set(somarDias(p, -2), 'Sexta-feira Santa')
+  mapa.set(somarDias(p, 60), 'Corpus Christi')
+  cacheFeriados.set(ano, mapa)
+  return mapa
+}
+
+export function nomeDoFeriado(iso: string): string | null {
+  return feriadosDoAno(Number(iso.slice(0, 4))).get(iso) ?? null
+}
+
+// ─── Horário de domingo (só por variável de ambiente) ───────────────────────
+/** Ex.: "Xh às Yh". Lida a cada chamada; null se faltar ou não parecer um horário. */
+export function horarioHabitualDomingo(): string | null {
+  const bruto = process.env.LOJA_HORARIO_DOMINGO
+  if (!bruto) return null
+  const limpo = bruto.replace(/[\r\n"`]/g, ' ').trim()
+  if (!limpo || limpo.length > 40 || !/\d/.test(limpo)) return null
+  return limpo
+}
+
+// ─── Status de um dia ───────────────────────────────────────────────────────
+function statusDoDia(iso: string, marcacoes: MarcacaoDia[]): StatusDia {
+  const dow = diaDaSemana(iso)
+  const marcado = marcacoes.find((m) => m.data === iso)
+  if (marcado) {
+    if (!marcado.aberto) return { tipo: 'fechado_confirmado' }
+    const base = HORARIO_SEMANA[dow]
+    const abre = marcado.abre || base?.abre || null
+    const fecha = marcado.fecha || base?.fecha || null
+    if (abre && fecha) return { tipo: 'aberto_confirmado', abre, fecha, texto: `das ${abre} às ${fecha}` }
+    // Domingo/feriado marcado aberto sem horário completo: usa o habitual se existir.
+    const habitual = dow === 0 ? horarioHabitualDomingo() : null
+    return {
+      tipo: 'aberto_confirmado',
+      abre,
+      fecha,
+      texto: habitual ? `das ${habitual}` : 'horário a confirmar com a equipe',
+    }
+  }
+  const feriado = nomeDoFeriado(iso)
+  if (feriado) return { tipo: 'feriado_fechado', nome: feriado }
+  if (dow === 0) return { tipo: 'domingo_sem_marcacao', habitual: horarioHabitualDomingo() }
+  const h = HORARIO_SEMANA[dow]!
+  return { tipo: 'normal', abre: h.abre, fecha: h.fecha }
+}
+
+/**
+ * Próximo dia de funcionamento depois de `iso`: só segunda a sábado, sem feriado e sem
+ * marcação de fechado. Domingo nunca entra (discrição). Null se não achar em 14 dias.
+ */
+export function proximoDiaDeFuncionamento(
+  iso: string,
+  marcacoes: MarcacaoDia[] = [],
+): { iso: string; abre: string } | null {
+  for (let i = 1; i <= 14; i++) {
+    const dia = somarDias(iso, i)
+    if (diaDaSemana(dia) === 0) continue
+    const s = statusDoDia(dia, marcacoes)
+    if (s.tipo === 'normal') return { iso: dia, abre: s.abre }
+    if (s.tipo === 'aberto_confirmado' && s.abre) return { iso: dia, abre: s.abre }
+  }
+  return null
+}
+
+function descreverVolta(iso: string, marcacoes: MarcacaoDia[]): string {
+  const prox = proximoDiaDeFuncionamento(iso, marcacoes)
+  if (!prox) return 'não sabemos quando volta: diga que vai confirmar com a equipe'
+  return `volta ${DIAS_SEMANA[diaDaSemana(prox.iso)]} ${ddmm(prox.iso)} às ${prox.abre}`
+}
+
+function linhaDoDia(iso: string, marcacoes: MarcacaoDia[]): string {
+  const s = statusDoDia(iso, marcacoes)
+  switch (s.tipo) {
+    case 'aberto_confirmado':
+      return `ABERTO ${s.texto} (confirmado pela equipe: responda com certeza)`
+    case 'fechado_confirmado':
+      return `FECHADO (confirmado pela equipe: responda com certeza; ${descreverVolta(iso, marcacoes)})`
+    case 'feriado_fechado':
+      return `FECHADO, feriado: ${s.nome} (${descreverVolta(iso, marcacoes)})`
+    case 'domingo_sem_marcacao':
+      return s.habitual
+        ? `SEM CONFIRMAÇÃO ainda. Normalmente abrimos das ${s.habitual}, mas vou confirmar com a equipe. Só diga isso se o cliente perguntar por este dia; nunca diga que a loja fecha`
+        : 'SEM CONFIRMAÇÃO ainda. Se o cliente perguntar por este dia, diga apenas que vou confirmar com a equipe; nunca diga que a loja fecha'
+    case 'normal':
+      return `aberto das ${s.abre} às ${s.fecha}`
+  }
+}
+
+/** Linhas prontas da agenda: hoje + próximos dias (padrão 10 dias contando hoje). */
+export function agendaDosProximosDias(now: Date, marcacoes: MarcacaoDia[] = [], dias = 10): string[] {
+  const hoje = agoraEmRecife(now).iso
+  const linhas: string[] = []
+  for (let i = 0; i < dias; i++) {
+    const iso = somarDias(hoje, i)
+    const rotulo = i === 0 ? 'hoje, ' : i === 1 ? 'amanhã, ' : ''
+    linhas.push(`- ${rotulo}${DIAS_SEMANA[diaDaSemana(iso)]} ${ddmm(iso)}: ${linhaDoDia(iso, marcacoes)}`)
+  }
+  return linhas
+}

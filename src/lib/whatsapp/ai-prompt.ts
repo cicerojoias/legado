@@ -1,5 +1,6 @@
 // Prompt da IA automática, sem efeitos colaterais (pode ser importado em testes).
 import { KNOWLEDGE_BASE_BLOCK } from './knowledge-base'
+import { agendaDosProximosDias, type MarcacaoDia } from './agenda-loja'
 
 /** Resposta combinada com a IA para "não precisa responder". */
 export const SEM_RESPOSTA = 'SEM_RESPOSTA'
@@ -40,8 +41,12 @@ ${KNOWLEDGE_BASE_BLOCK}
 - Qualquer dúvida que a base não responda.
 Ao passar, use: "Vou passar para a nossa equipe, que já te responde por aqui! 😊"`
 
-/** Dia e hora atuais em Recife, para a IA saber se a loja está aberta hoje/amanhã. */
-export function contextoDoDia(now: Date = new Date()): string {
+/**
+ * Dia, hora e AGENDA DA LOJA dos próximos 10 dias (Recife), para a IA responder
+ * "abre hoje/amanhã/domingo/no feriado?" sem adivinhar. `marcacoes` são os dias
+ * marcados pela equipe (Etapa 2); vazio = só as regras padrão.
+ */
+export function contextoDoDia(now: Date = new Date(), marcacoes: MarcacaoDia[] = []): string {
   const fmt = new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Recife',
     weekday: 'long',
@@ -51,11 +56,20 @@ export function contextoDoDia(now: Date = new Date()): string {
     hour: '2-digit',
     minute: '2-digit',
   })
-  return (
-    `Agora é ${fmt.format(now)} (horário de Santa Rita/PB). ` +
-    'Use isso para responder se a loja está aberta hoje ou amanhã, conforme o horário da base. Domingo a loja fecha. ' +
-    'Em feriado ou data especial, peça para confirmar antes.'
-  )
+  return [
+    `Agora é ${fmt.format(now)} (horário de Santa Rita/PB).`,
+    '',
+    'AGENDA DA LOJA (hoje e próximos 10 dias; é a fonte de verdade para "abre hoje/amanhã/dia tal?"):',
+    ...agendaDosProximosDias(now, marcacoes),
+    '',
+    'COMO USAR A AGENDA:',
+    '- Dia ABERTO ou FECHADO "confirmado pela equipe": responda com certeza, sem "vou confirmar". Ex.: "Abrimos até 12h" / "Neste dia não abriremos; voltamos segunda às 9h".',
+    '- Feriado FECHADO: diga que a loja estará fechada e quando voltamos (a agenda informa).',
+    '- Dia "SEM CONFIRMAÇÃO ainda": use só a frase indicada na linha, e só se o cliente perguntar por esse dia ("abre amanhã?" num sábado conta). Nunca diga que a loja fecha nesse dia.',
+    '- Pergunta geral de horário ("qual o horário?", "até que horas?"): responda só com o horário da base; não cite domingo nem liste a agenda.',
+    '- Dia fora da agenda acima: diga que vai confirmar com a equipe.',
+    '- Nunca diga quem está na loja nem detalhes de rotina; siga a regra NUNCA da base.',
+  ].join('\n')
 }
 
 /** WhatsApp usa *um* asterisco para negrito; remove ** e títulos de markdown. */

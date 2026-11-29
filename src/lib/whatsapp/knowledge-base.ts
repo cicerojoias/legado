@@ -85,7 +85,7 @@ export const SERVICE_POLICY: {
 export const FAQ: { pergunta: string; resposta: string }[] = [
   // Loja e atendimento
   { pergunta: 'Onde fica a loja?', resposta: `${LOJA.endereco}. ${LOJA.referencia} É a nossa única loja (não temos mais loja em João Pessoa).` },
-  { pergunta: 'Está aberto? Qual o horário?', resposta: `${LOJA.horario}. Em feriado ou data especial, peça para confirmar antes.` },
+  { pergunta: 'Está aberto? Qual o horário?', resposta: `${LOJA.horario}. Para um dia específico (hoje, amanhã, feriado, data especial), siga a AGENDA DA LOJA.` },
   { pergunta: 'Precisa agendar?', resposta: 'Não, é só trazer a peça e aguardar.' },
   { pergunta: 'Tem loja em outra cidade?', resposta: 'Só em Santa Rita (PB). Atendemos outros estados pelos Correios.' },
   {
@@ -144,7 +144,9 @@ export const NUNCA = [
   'Citar promoção ou percentual de desconto.',
   'Dizer "não fazemos" (ou "não consertamos", "não trabalhamos") para algo que não está na lista de NÃO FAZEMOS.',
   'Oferecer busca e entrega, cor de banho diferente ou peça de fornecedor por conta própria; se o cliente perguntar, diga que depende e a equipe combina.',
-  'Dizer que a loja está aberta hoje/amanhã sem conferir o dia da semana e o horário.',
+  'Dizer que a loja está aberta ou fechada em um dia sem conferir a AGENDA DA LOJA (dia da semana, feriado e horário).',
+  'Informar quem está ou não está na loja, quantas pessoas trabalham, se há alguém sozinho ou quem abre e fecha. Se perguntarem, diga com gentileza que não passa esse tipo de informação por mensagem e volte ao atendimento.',
+  'Informar quanto dinheiro, ouro ou estoque há na loja, onde ficam guardados ou como é a rotina de abrir, fechar ou ir ao banco. Os serviços (como compra de ouro) podem ser explicados normalmente.',
   'Mencionar loja em João Pessoa.',
 ]
 
@@ -167,7 +169,7 @@ function renderServices(): string {
 export const KNOWLEDGE_BASE_BLOCK = [
   '## LOJA',
   `- Endereço (loja única): ${LOJA.endereco}. ${LOJA.referencia}`,
-  `- Horário: ${LOJA.horario}. Em feriado, confirmar antes.`,
+  `- Horário: ${LOJA.horario}. Para um dia específico (amanhã, feriado), siga a AGENDA DA LOJA.`,
   `- WhatsApp: ${LOJA.whatsapp}. Site e modelos: ${LOJA.portfolio}`,
   '- Não temos mais loja em João Pessoa. Atendemos outros estados pelos Correios.',
   '',

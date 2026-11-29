@@ -293,7 +293,7 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
   if (messages.length === 0) return null
 
   // Estima tokens de input: system prompt + mensagens de contexto
-  const systemTokens = estimateTokens(SYSTEM_PROMPT)
+  const systemTokens = estimateTokens(SYSTEM_PROMPT + contextoDoDia())
   const inputTokens = systemTokens + estimateHistoryTokens(history.slice(-MAX_CONTEXT_MESSAGES))
   const maxOutputTokens = 400
 
@@ -333,7 +333,7 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
   if (messages.length === 0) return []
 
   // Estima tokens de input: prompts do sistema + mensagens de contexto
-  const systemTokens = estimateTokens(SYSTEM_PROMPT + CATCH_UP_STYLE_PROMPT + CATCH_UP_JSON_PROMPT)
+  const systemTokens = estimateTokens(SYSTEM_PROMPT + contextoDoDia() + CATCH_UP_STYLE_PROMPT + CATCH_UP_JSON_PROMPT)
   const inputTokens = systemTokens + estimateHistoryTokens(history.slice(-MAX_CONTEXT_MESSAGES))
   const maxOutputTokens = 550
 
