@@ -7,6 +7,7 @@ import {
   isWebhookProcessed,
   markWebhookProcessed,
 } from '@/lib/whatsapp/webhook-dedup'
+import { statusSubstituiveis } from '@/lib/whatsapp/status-order'
 import { dispatchPushForConversation } from '@/lib/whatsapp/push-dispatcher'
 import { incrementUnreadForConversation } from '@/lib/whatsapp/unread-manager'
 import { sendTextMessage } from '@/lib/whatsapp/meta-client'
@@ -78,6 +79,33 @@ async function trySendWelcomeMessage(
   console.log(`[webhook] Welcome message sent to ${waId}`)
 }
 
+/**
+ * Aplica um status da Meta sem nunca regredir (read não volta a delivered/sent).
+ * Se a mensagem ainda não existe com esse wa_message_id (o status chegou antes de
+ * o envio gravar o ID), tenta de novo por alguns segundos em vez de perder o tique.
+ */
+async function atualizarStatus(waMessageId: string, novo: string): Promise<void> {
+  const substituiveis = statusSubstituiveis(novo)
+  if (!substituiveis) return
+
+  const ESPERAS_MS = [0, 800, 1600, 2500]
+  for (const espera of ESPERAS_MS) {
+    if (espera) await new Promise((r) => setTimeout(r, espera))
+    const r = await prisma.waMessage.updateMany({
+      where: { wa_message_id: waMessageId, status: { in: substituiveis } },
+      data: { status: novo },
+    })
+    if (r.count > 0) return
+    // Existe mas já está no mesmo status ou à frente: nada a fazer
+    const existe = await prisma.waMessage.findUnique({
+      where: { wa_message_id: waMessageId },
+      select: { id: true },
+    })
+    if (existe) return
+  }
+  console.warn('[webhook] Status sem mensagem correspondente após retentativas', { waMessageId, novo })
+}
+
 // GET: Verificação de Webhook (Facebook/Meta exige isso para validar o endpoint)
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -125,7 +153,12 @@ export async function POST(req: NextRequest) {
     // PHASE 2: Deduplication
     // Gerar webhook ID e verificar se já foi processado
     // ──────────────────────────────────────────────────────────────────────
-    const messageIds = value.messages?.map(m => m.id) || []
+    // Status também entram no ID (id + status): antes todos os webhooks de status
+    // da mesma conta tinham o mesmo ID e "entregue"/"lida" eram descartados como duplicados.
+    const messageIds = [
+      ...(value.messages?.map(m => m.id) || []),
+      ...(value.statuses?.map(s => `${s.id}:${s.status}`) || []),
+    ]
     const webhookId = generateWebhookId(entry.id, changes.field, messageIds)
 
     if (isWebhookProcessed(webhookId)) {
@@ -359,11 +392,8 @@ export async function POST(req: NextRequest) {
             })
           }
           // Atualiza status da mensagem outbound no banco local
-          // (sent -> delivered -> read via webhooks da Meta)
-          return prisma.waMessage.updateMany({
-            where: { wa_message_id: status.id },
-            data: { status: status.status },
-          })
+          // (sent -> delivered -> read via webhooks da Meta), só para frente.
+          return atualizarStatus(status.id, status.status)
         })
       )
       
