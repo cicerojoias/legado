@@ -3,6 +3,7 @@ import OpenAI from 'openai'
 import { KNOWLEDGE_BASE_BLOCK } from '@/lib/whatsapp/knowledge-base'
 import { contextoDoDia } from '@/lib/whatsapp/ai-prompt'
 import { createClient } from '@/lib/supabase/server'
+import { carregarMarcacoesIA } from '@/lib/loja/marcacoes-ia'
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
       model: 'gpt-6-luna',
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'system', content: contextoDoDia() },
+        { role: 'system', content: contextoDoDia(new Date(), await carregarMarcacoesIA()) },
         { role: 'user', content: fullPrompt },
       ],
       max_completion_tokens: 2000,

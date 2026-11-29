@@ -2,6 +2,7 @@ import OpenAI from 'openai'
 import { prisma } from '@/lib/prisma'
 import { downloadMediaBuffer, sendTextMessage } from './meta-client'
 import { SEM_RESPOSTA, SYSTEM_PROMPT, contextoDoDia, ehSoConfirmacao, formatarParaWhatsApp } from './ai-prompt'
+import { carregarMarcacoesIA } from '@/lib/loja/marcacoes-ia'
 import { MENU_RESPONSE_TEMPLATES } from './menu-templates'
 import { transcricaoDoAudio } from './transcricao'
 
@@ -292,8 +293,11 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
   const messages = toChatMessages(history.slice(-MAX_CONTEXT_MESSAGES))
   if (messages.length === 0) return null
 
+  // Agenda da loja (com as marcações da equipe) calculada uma vez por resposta
+  const contexto = contextoDoDia(new Date(), await carregarMarcacoesIA())
+
   // Estima tokens de input: system prompt + mensagens de contexto
-  const systemTokens = estimateTokens(SYSTEM_PROMPT + contextoDoDia())
+  const systemTokens = estimateTokens(SYSTEM_PROMPT + contexto)
   const inputTokens = systemTokens + estimateHistoryTokens(history.slice(-MAX_CONTEXT_MESSAGES))
   const maxOutputTokens = 400
 
@@ -307,7 +311,7 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
     model: AI_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'system', content: contextoDoDia() },
+      { role: 'system', content: contexto },
       ...messages,
     ],
     max_completion_tokens: AI_MAX_COMPLETION_TOKENS,
@@ -332,8 +336,11 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
   const messages = toChatMessages(history.slice(-MAX_CONTEXT_MESSAGES))
   if (messages.length === 0) return []
 
+  // Agenda da loja (com as marcações da equipe) calculada uma vez por resposta
+  const contexto = contextoDoDia(new Date(), await carregarMarcacoesIA())
+
   // Estima tokens de input: prompts do sistema + mensagens de contexto
-  const systemTokens = estimateTokens(SYSTEM_PROMPT + contextoDoDia() + CATCH_UP_STYLE_PROMPT + CATCH_UP_JSON_PROMPT)
+  const systemTokens = estimateTokens(SYSTEM_PROMPT + contexto + CATCH_UP_STYLE_PROMPT + CATCH_UP_JSON_PROMPT)
   const inputTokens = systemTokens + estimateHistoryTokens(history.slice(-MAX_CONTEXT_MESSAGES))
   const maxOutputTokens = 550
 
@@ -347,7 +354,7 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
     model: AI_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'system', content: contextoDoDia() },
+      { role: 'system', content: contexto },
       { role: 'system', content: CATCH_UP_STYLE_PROMPT },
       { role: 'system', content: CATCH_UP_JSON_PROMPT },
       ...messages,
