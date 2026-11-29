@@ -253,6 +253,17 @@ export function diasPendentesDeMarcacao(
   return pendentes
 }
 
+/**
+ * Quais pendências já devem virar lembrete no celular hoje (C2: "no sábado"). Vale a véspera; o dia
+ * seguinte a um domingo também entra (feriado na segunda avisa no sábado). Sexta não adianta o domingo.
+ * O cartão do /hoje continua olhando 2 dias.
+ */
+export function diasParaLembrar(now: Date, pendentes: DiaPendente[]): DiaPendente[] {
+  const hoje = agoraEmRecife(now).iso
+  const amanha = somarDias(hoje, 1)
+  return pendentes.filter((p) => p.data === amanha || (diaDaSemana(amanha) === 0 && p.data === somarDias(hoje, 2)))
+}
+
 /** Rótulo curto do dia da semana ("domingo", "terça-feira") para telas e avisos. */
 export function nomeDoDiaDaSemana(iso: string): string {
   return DIAS_SEMANA[diaDaSemana(iso)]

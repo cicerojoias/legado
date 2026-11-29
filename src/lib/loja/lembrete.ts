@@ -9,7 +9,7 @@
 
 import type { PrismaClient } from '@prisma/client';
 import { sendPush } from '@/lib/whatsapp/push-client';
-import { agoraEmRecife, nomeDoDiaDaSemana, type DiaPendente } from '@/lib/whatsapp/agenda-loja';
+import { agoraEmRecife, diasParaLembrar, nomeDoDiaDaSemana, type DiaPendente } from '@/lib/whatsapp/agenda-loja';
 import { pendentesDoCartao, liberarLembrete, reivindicarLembrete } from '@/lib/loja/dias-core';
 
 export const HORA_DO_LEMBRETE = 10;
@@ -50,7 +50,8 @@ export async function dispatchLembreteDiasLoja(db: PrismaClient, now: Date = new
     if (destinos.modo === 'desligado') return vazio('desligado');
     if (agoraEmRecife(now).hora < HORA_DO_LEMBRETE) return vazio('cedo');
 
-    const pendentes = await pendentesDoCartao(db, now);
+    // Só os dias cuja hora de avisar chegou (véspera; antes de segunda, o sábado): não adianta para sexta.
+    const pendentes = diasParaLembrar(now, await pendentesDoCartao(db, now));
     const resultado: ResultadoLembrete = { estado: 'ok', enviados: 0, falhas: 0, dias: [] };
     if (pendentes.length === 0) return resultado;
 
@@ -79,6 +80,7 @@ export async function dispatchLembreteDiasLoja(db: PrismaClient, now: Date = new
                 icon: '/icon-192.png',
                 badge: '/notification-badge-v2.png',
                 type: 'loja-dia',
+                dia: p.data,
                 url: '/hoje',
                 unreadCount: 0,
             };

@@ -96,6 +96,19 @@ type DailySummaryPayload = {
   }
 }
 
+// Lembrete "domingo/feriado vai abrir?" (src/lib/loja/lembrete.ts): uma notificação por dia alvo,
+// fora do empilhamento das conversas do WAB.
+type LojaDiaPayload = {
+  title: string
+  body: string
+  icon: string
+  badge: string
+  type: 'loja-dia'
+  dia: string
+  url: string
+  unreadCount: number
+}
+
 const MAX_STACKED_MESSAGES = 3
 
 // ─── Push handler ─────────────────────────────────────────────────────────────
@@ -105,9 +118,9 @@ const MAX_STACKED_MESSAGES = 3
 self.addEventListener('push', (event) => {
   if (!event.data) return
 
-  let payload: PushPayload | DailySummaryPayload
+  let payload: PushPayload | DailySummaryPayload | LojaDiaPayload
   try {
-    payload = event.data.json() as PushPayload | DailySummaryPayload
+    payload = event.data.json() as PushPayload | DailySummaryPayload | LojaDiaPayload
   } catch {
     return // malformed payload — ignore silently
   }
@@ -137,6 +150,17 @@ self.addEventListener('push', (event) => {
           tag: 'daily-summary',
           renotify: true,
           data: { url: payload.url, type: 'daily-summary' },
+        })
+        return
+      }
+
+      if ('type' in payload && payload.type === 'loja-dia') {
+        await self.registration.showNotification(payload.title, {
+          body: payload.body,
+          icon: payload.icon,
+          badge: payload.badge,
+          tag: `loja-dia-${payload.dia}`,
+          data: { url: payload.url, type: 'loja-dia' },
         })
         return
       }
