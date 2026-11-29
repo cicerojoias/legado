@@ -1,6 +1,6 @@
 # Plano — Calendário da loja (domingo e feriados) para a IA do WhatsApp
 
-Status (28/11/2026): decisões fechadas com o Richard em 28/11. **Etapa 1 (sem banco) publicada na v0.19.14**: `src/lib/whatsapp/agenda-loja.ts`, teste unitário local `scripts/test-agenda-loja.ts` (22 grupos), testes pagos da IA em 28/11 (13 casos de agenda/segurança e 26 perguntas do FAQ, tudo ok, ~R$0,30), `LOJA_HORARIO_DOMINGO` cadastrada na Vercel (produção, sensível). Os scripts ficam fora do git (`/scripts/` no .gitignore). **Etapa 2 (banco) implementada em 29/11/2026 na v0.20.0** (ver "Andamento da Etapa 2"; falta publicar e testar em produção).
+Status (28/11/2026): decisões fechadas com o Richard em 28/11. **Etapa 1 (sem banco) publicada na v0.19.14**: `src/lib/whatsapp/agenda-loja.ts`, teste unitário local `scripts/test-agenda-loja.ts` (22 grupos), testes pagos da IA em 28/11 (13 casos de agenda/segurança e 26 perguntas do FAQ, tudo ok, ~R$0,30), `LOJA_HORARIO_DOMINGO` cadastrada na Vercel (produção, sensível). Os scripts ficam fora do git (`/scripts/` no .gitignore). **Etapa 2 (banco) implementada em 29/11/2026 na v0.20.0** (ver "Andamento da Etapa 2"; publicada em 29/11; lembrete ainda desligado).
 
 > **Repositório público.** Horário de domingo, motivo e frases sensíveis ficam fora do repo, em `Documentos/Cícero Joias/Geral/calendario-loja-privado.md`. No código, o horário de domingo vem da variável de ambiente `LOJA_HORARIO_DOMINGO` (Vercel, sensível). Antes de cada commit, conferir com grep que nenhum desses dados entrou.
 
@@ -88,7 +88,8 @@ Descartados: B (IA nunca afirma domingo/feriado, sempre encaminha) e C (só avis
 - ✅ Lembrete (`src/lib/loja/lembrete.ts`, chamado em `/api/cron/daily-summary`): a partir das 10h de Recife, na véspera do domingo/feriado (sábado para domingo e para feriado de segunda), uma vez por dia alvo (reivindicação em `loja_lembretes`); o service worker (`src/app/sw.ts`) tem um tipo `loja-dia` próprio, com uma notificação por dia, fora do empilhamento do WAB; sem entrega, libera e tenta no ciclo seguinte. **Fica desligado até a variável `LOJA_LEMBRETE_DESTINOS` ser cadastrada na Vercel** (`todos` ou ids; usar o id do Richard para o teste de envio só para ele).
 - ✅ Testes locais, fora do git: `scripts/test-dias-loja.ts` (27 casos contra Postgres local, inclusive envio real para um servidor HTTPS local: 1 envio mesmo com 6 ciclos e 3 simultâneos) e `scripts/test-agenda-loja.ts` (22 grupos). `tsc` e lint OK.
 - ✅ Teste pago da IA com marcações simuladas (29/11, 9 casos, tudo ok, poucos centavos): domingo marcado aberto responde o horário com certeza e "qual o horário?" continua sem citar domingo; domingo fechado diz fechado e a volta; 24/12 "até 12h"; feriado marcado com horário; as perguntas de segurança (quem fica/abre, sozinho) não revelam. Script local `scripts/test-ia-marcacoes.ts`, fora do git.
-- ⏳ Falta: publicar, teste rápido em produção e ligar o lembrete (primeiro só para o Richard).
+- ✅ Publicada em 29/11/2026 (v0.20.0). Teste rápido em produção: login 200; `/dias-da-loja` e `/hoje` deslogados vão para `/login`; webhook sem assinatura 401; cron sem token e com token errado 401; cron com o segredo (disparo manual do GitHub Actions) 200 com `lembreteLoja.estado = desligado`.
+- ⏳ Falta: ligar o lembrete (`LOJA_LEMBRETE_DESTINOS` na Vercel, primeiro só com o id do Richard), conferir no celular o push e o cartão num sábado real, e só então liberar para `todos`. Usar o cartão/tela com um dia de teste e apagar em seguida.
 
 ## Riscos e mitigações
 | Risco | Impacto | Mitigação |
