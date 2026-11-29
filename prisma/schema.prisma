@@ -42,7 +42,8 @@ model User {
   logs                  Log[]
   custos_fixos          CustoFixo[]
   compras_parceladas    CompraParcelada[]
-  push_subscriptions    WaPushSubscription[]
+  dias_loja_marcados    LojaDiaEspecial[]
+  push_subscriptions   WaPushSubscription[]
   conversation_reads    WaConversationRead[]
   assigned_tags         ConversationTag[]     @relation("assigned_tags")
   conversation_notes    WaConversationNote[]  @relation("conversation_note_author")
@@ -141,6 +142,35 @@ model ParcelaCompra {
   @@unique([compra_id, numero])
   @@index([vencimento, lancamento_id, cancelada_at])
   @@map("parcelas_compra")
+}
+
+// ─── Calendário da loja (domingo e feriados) ─────────────────────────────────
+// Dia marcado pela equipe vale sempre; sem marcação, valem as regras padrão da IA.
+// A IA lê só data/aberto/abre/fecha (nunca observacao nem marcado_por).
+// Docs: docs/PLANO-CALENDARIO-LOJA.md
+
+model LojaDiaEspecial {
+  id          String   @id @default(uuid())
+  data        DateTime @unique @db.Date
+  aberto      Boolean
+  abre        String?  // "HH:MM"; vazio = horário normal do dia
+  fecha       String?  // "HH:MM"
+  observacao  String?  // só a equipe vê
+  marcado_por String
+  marcador    User     @relation(fields: [marcado_por], references: [id])
+
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("loja_dias_especiais")
+}
+
+// Uma linha = lembrete já enviado para aquele dia alvo (idempotência do cron).
+model LojaLembrete {
+  data       DateTime @id @db.Date
+  enviado_em DateTime @default(now())
+
+  @@map("loja_lembretes")
 }
 
 model CustoFixo {

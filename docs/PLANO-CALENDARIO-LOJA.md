@@ -20,6 +20,8 @@ Status (28/11/2026): decisões fechadas com o Richard em 28/11. **Etapa 1 (sem b
 | C7 | Segurança: a IA nunca diz quem está na loja, quantas pessoas, se alguém está sozinho, dinheiro/ouro/estoque/cofre, nem rotina de abrir/fechar/banco | confirmado |
 | C8 | Feriados: lista fixa no código (nacionais calculados + municipais 22/05 Santa Rita e 08/12 N. Sra. da Conceição — Lei municipal 890/1998, conforme TRE-PB) + a equipe pode cadastrar dias | confirmado |
 | C9 | Dia cadastrado pela equipe (e resposta do cartão de feriado) pode ser **fechado** ou **horário diferente** (ex.: 24/12 até 12h) | confirmado |
+| C10 | Tela de dias = **rota própria** `/dias-da-loja` (GERENTE+), aberta pelo cartão do domingo e por uma entrada no Perfil; o menu de baixo não muda. `/hoje` só ganha o cartão, e só quando falta resposta (aprovado em 29/11 com telas feitas a partir dos componentes reais) | confirmado |
+| C11 | Estado do lembrete numa **segunda tabela** `loja_lembretes` (chave = data alvo), não em `lembrete_enviado_em` da tabela de dias: o lembrete só dispara quando **não** há marcação, então não existe linha de dia para guardar o estado. O cron "reivindica" a data com `INSERT … ON CONFLICT DO NOTHING` e só envia se inseriu (atômico a cada 5 min) | confirmado (muda a arquitetura abaixo) |
 
 Descartados: B (IA nunca afirma domingo/feriado, sempre encaminha) e C (só aviso, sem lista de exceções).
 
@@ -38,10 +40,13 @@ Descartados: B (IA nunca afirma domingo/feriado, sempre encaminha) e C (só avis
 - **`src/lib/whatsapp/agenda-loja.ts`** (novo, puro, sem servidor): horário semanal estruturado, horário de domingo lido de `process.env.LOJA_HORARIO_DOMINGO` (nunca escrito no código), feriados do ano (fixos + móveis pela Páscoa + municipais) e `agendaDosProximosDias(now, marcacoes = [], dias = 10)` → linhas prontas para o prompt. Tudo no fuso `America/Recife`.
 - **`ai-prompt.ts`**: `contextoDoDia(now, marcacoes)` passa a incluir a AGENDA e as instruções da tabela acima (substitui "Domingo a loja fecha" e "em feriado, confirmar antes").
 - **`knowledge-base.ts`**: regras C7 em `NUNCA`; FAQ de horário remete à agenda (sem citar domingo).
-- **Etapa 2 — tabela `loja_dias_especiais`**: `data DATE UNIQUE`, `aberto BOOLEAN`, `abre TEXT?`, `fecha TEXT?`, `motivo TEXT?`, `marcado_por` (user id), `lembrete_enviado_em TIMESTAMPTZ?`, `created_at/updated_at`. RLS ligado, sem grants para anon/authenticated.
+- **Etapa 2 — tabelas** (RLS ligado, sem grants para anon/authenticated, as duas no mesmo SQL):
+  - `loja_dias_especiais`: `data DATE UNIQUE`, `aberto BOOLEAN`, `abre TEXT?` e `fecha TEXT?` (formato `HH:MM`), `observacao TEXT?` (só a equipe vê), `marcado_por` (user id), `created_at/updated_at`. `CHECK`: fechado ⇒ sem horários; horário no formato `HH:MM`.
+  - `loja_lembretes` (C11): `data DATE PK` (dia alvo do lembrete), `enviado_em TIMESTAMPTZ`.
+  - A IA lê **só** `data, aberto, abre, fecha`; observação e quem marcou nunca vão para o prompt (C7).
 - **Etapa 2 — cartão** em `/hoje` (GERENTE+): aparece quando o próximo domingo/feriado (em até 2 dias) não tem marcação. Botões Sim/Não + horário; mostra quem marcou.
-- **Etapa 2 — tela de dias** (GERENTE+): lista e cadastro de dia fechado/horário diferente; editar/apagar.
-- **Etapa 2 — notificação**: o GitHub Actions já chama `/api/cron/daily-summary` a cada 5 min (`.github/workflows/cron-daily-summary.yml`, POST com `CRON_SECRET`). Nova verificação (rota própria ou na mesma chamada): a partir das 10h de Recife, se o próximo domingo/feriado não tem marcação e o lembrete não foi enviado, manda push para GERENTE+ com `notif_push` (padrão de `push-dispatcher.ts`) e grava `lembrete_enviado_em`.
+- **Etapa 2 — tela de dias** (GERENTE+, rota `/dias-da-loja`, C10): lista e cadastro de dia fechado/horário diferente; editar/apagar. Cartão do domingo usa o "hoje" real de Recife (não o `?date=` navegado), fora do Suspense com chave de data.
+- **Etapa 2 — notificação**: o GitHub Actions já chama `/api/cron/daily-summary` a cada 5 min (`.github/workflows/cron-daily-summary.yml`, POST com `CRON_SECRET`). Nova verificação (rota própria ou na mesma chamada): a partir das 10h de Recife, se o próximo domingo/feriado não tem marcação e o lembrete não foi enviado, manda push para GERENTE+ com `notif_push` (padrão de `push-dispatcher.ts`). Antes de enviar, reivindica o dia em `loja_lembretes` (C11); só envia quem conseguiu inserir.
 
 ## Etapa 1 — sem banco (publicável sozinha)
 1. Criar `agenda-loja.ts` com feriados:
