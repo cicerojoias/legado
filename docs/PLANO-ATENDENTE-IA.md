@@ -30,6 +30,9 @@
    - **Áudio:** transcrito uma vez pelo `gpt-transcribe` (US$0,0045/min) ao chegar, mesmo com a IA desligada; o texto fica no `content` da mensagem (`[Áudio] Transcrição: …`), sem mudar o banco, e aparece embaixo do player no Inbox. A IA lê a transcrição como se fosse texto.
    - *Teste 28/11 (v0.19.13, ~R$0,15): 3 áudios sintéticos OGG/Opus (voz pt-BR) transcritos sem erro e respondidos certo (horário, solda a partir de R$15, "obrigada" → sem resposta); 4 casos com foto ok, sem afirmar material/quilate/valor; regressão 40/40. Com a primeira regra ("vi que…") a IA chamou alianças na caixinha de "brincos" → regra trocada para só descrever a peça se for óbvio. Resolução `low` bastou (auto custou ~20% mais sem ganho). Falta testar um áudio real do WhatsApp em produção.*
    - Foto e áudio também disparam a IA (antes só texto). A IA espera alguns segundos e só responde se não chegou mensagem mais nova, para não responder duas vezes a "foto + quanto fica?".
+   - *Pendente: o Richard mandar um áudio de voz real do celular para o número da loja e conferir a transcrição no Inbox.*
+
+7. **Domingo e feriados** — plano em [PLANO-CALENDARIO-LOJA.md](./PLANO-CALENDARIO-LOJA.md) (28/11: decisões fechadas, nada implementado).
 
 ## Regras
 - Dados de clientes ficam fora do repo (rascunho/`Documentos/Cícero Joias`); no repo só perguntas e respostas genéricas aprovadas.

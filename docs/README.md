@@ -20,6 +20,7 @@
 
 ### Melhorias, análises e otimização
 - **[PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md)** - Aprimorar a IA do WhatsApp com as dúvidas frequentes reais (em andamento)
+- **[PLANO-CALENDARIO-LOJA.md](./PLANO-CALENDARIO-LOJA.md)** - Domingo e feriados para a IA (agenda, cartão do sábado, notificação, segurança): planejado, próximo passo Etapa 1 (sem banco)
 - **[ATENDENTE-IA-FAQ.md](./ATENDENTE-IA-FAQ.md)** - Rascunho das perguntas frequentes e respostas para a IA (aprovado em 28/11)
 - **[PLANO-LOJA-USUARIOS.md](./PLANO-LOJA-USUARIOS.md)** - Conclusão da unificação dos usuários em Santa Rita.
 - **[PLANO-COMPRAS-PARCELADAS.md](./PLANO-COMPRAS-PARCELADAS.md)** - Compras no cartão e parcelas (só ADMIN+): regras fechadas, implementado nas v0.19.0 e v0.19.1 (aba "A pagar" em Lançamentos, cadastro dentro do Registrar, botão de cartão e aviso em Hoje)
