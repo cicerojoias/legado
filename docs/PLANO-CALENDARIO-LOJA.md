@@ -89,7 +89,8 @@ Descartados: B (IA nunca afirma domingo/feriado, sempre encaminha) e C (só avis
 - ✅ Testes locais, fora do git: `scripts/test-dias-loja.ts` (27 casos contra Postgres local, inclusive envio real para um servidor HTTPS local: 1 envio mesmo com 6 ciclos e 3 simultâneos) e `scripts/test-agenda-loja.ts` (22 grupos). `tsc` e lint OK.
 - ✅ Teste pago da IA com marcações simuladas (29/11, 9 casos, tudo ok, poucos centavos): domingo marcado aberto responde o horário com certeza e "qual o horário?" continua sem citar domingo; domingo fechado diz fechado e a volta; 24/12 "até 12h"; feriado marcado com horário; as perguntas de segurança (quem fica/abre, sozinho) não revelam. Script local `scripts/test-ia-marcacoes.ts`, fora do git.
 - ✅ Publicada em 29/11/2026 (v0.20.0). Teste rápido em produção: login 200; `/dias-da-loja` e `/hoje` deslogados vão para `/login`; webhook sem assinatura 401; cron sem token e com token errado 401; cron com o segredo (disparo manual do GitHub Actions) 200 com `lembreteLoja.estado = desligado`.
-- ⏳ Falta: ligar o lembrete (`LOJA_LEMBRETE_DESTINOS` na Vercel, primeiro só com o id do Richard), conferir no celular o push e o cartão num sábado real, e só então liberar para `todos`. Usar o cartão/tela com um dia de teste e apagar em seguida.
+- ✅ Lembrete ligado em 29/11/2026: `LOJA_LEMBRETE_DESTINOS=todos` na Vercel (produção), por decisão do Richard (sem etapa só com ele). Cron manual confirmou `estado: "cedo"` (ligado, antes das 10h). Primeiro envio real: sábado 05/12, 10h de Recife (domingo 06/12 sem marcação); depois 07/12 (feriado 08/12).
+- ⏳ Falta: conferir no celular o push e o cartão no primeiro sábado real. Para desligar: apagar a variável e refazer o deploy.
 
 ## Riscos e mitigações
 | Risco | Impacto | Mitigação |
