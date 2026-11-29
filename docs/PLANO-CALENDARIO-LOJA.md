@@ -1,6 +1,6 @@
 # Plano — Calendário da loja (domingo e feriados) para a IA do WhatsApp
 
-Status (28/11/2026): **planejado, nada implementado.** Decisões fechadas com o Richard em 28/11. Próximo passo: Etapa 1 (sem banco).
+Status (28/11/2026): decisões fechadas com o Richard em 28/11. **Etapa 1 (sem banco) publicada na v0.19.14**: `src/lib/whatsapp/agenda-loja.ts`, teste unitário local `scripts/test-agenda-loja.ts` (22 grupos), testes pagos da IA em 28/11 (13 casos de agenda/segurança e 26 perguntas do FAQ, tudo ok, ~R$0,30), `LOJA_HORARIO_DOMINGO` cadastrada na Vercel (produção, sensível). Os scripts ficam fora do git (`/scripts/` no .gitignore). Etapa 2 (banco) não iniciada.
 
 > **Repositório público.** Horário de domingo, motivo e frases sensíveis ficam fora do repo, em `Documentos/Cícero Joias/Geral/calendario-loja-privado.md`. No código, o horário de domingo vem da variável de ambiente `LOJA_HORARIO_DOMINGO` (Vercel, sensível). Antes de cada commit, conferir com grep que nenhum desses dados entrou.
 

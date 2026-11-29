@@ -32,7 +32,7 @@
    - Foto e áudio também disparam a IA (antes só texto). A IA espera alguns segundos e só responde se não chegou mensagem mais nova, para não responder duas vezes a "foto + quanto fica?".
    - *Pendente: o Richard mandar um áudio de voz real do celular para o número da loja e conferir a transcrição no Inbox.*
 
-7. **Domingo e feriados** — plano em [PLANO-CALENDARIO-LOJA.md](./PLANO-CALENDARIO-LOJA.md) (28/11: decisões fechadas, nada implementado).
+7. **Domingo e feriados** — plano em [PLANO-CALENDARIO-LOJA.md](./PLANO-CALENDARIO-LOJA.md) (28/11: decisões fechadas; Etapa 1 no código, veja o plano).
 
 ## Regras
 - Dados de clientes ficam fora do repo (rascunho/`Documentos/Cícero Joias`); no repo só perguntas e respostas genéricas aprovadas.

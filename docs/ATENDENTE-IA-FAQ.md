@@ -6,7 +6,7 @@
 
 ## A. Decisões (aprovadas pelo Richard em 28/11/2026)
 - **D1. Lojas:** só Santa Rita. A loja de João Pessoa (Galeria Jardim) fechou entre jul e ago/2026.
-- **D2. Horário:** seg a sex 9h–17h; sábado 9h–16h; não fecha pro almoço; feriado: confirmar antes.
+- **D2. Horário:** seg a sex 9h–17h; sábado 9h–16h; não fecha pro almoço; feriados e dias especiais seguem a agenda da loja ([PLANO-CALENDARIO-LOJA.md](./PLANO-CALENDARIO-LOJA.md)).
 - **D3. Parcelamento:** até 10x sem juros no cartão. Boleto não.
 - **D4. Desconto:** "à vista (dinheiro ou Pix) tem desconto", sem dizer percentual.
 - **D5. Prazo das alianças:** em média 7 dias úteis; sob medida/peça especial: em média 15 dias. Os dois são médios e podem ser mais curtos ou mais longos conforme a demanda.
@@ -22,7 +22,7 @@
 
 ### Loja e atendimento
 1. **Onde fica?** (≈30) — R. Praça Antenor Navarro, 37 – Centro, Santa Rita–PB, CEP 58300-010. Bem no centro, perto da estação de trem, na parte externa do mercado público, mesma rua do Lojão da Econômica.
-2. **Está aberto hoje / até que horas?** (≈55, muito comum) — conforme D2; não fecha pro almoço; em feriado/data especial, confirmar antes.
+2. **Está aberto hoje / até que horas?** (≈55, muito comum) — conforme D2; não fecha pro almoço; dia específico (amanhã, feriado) segue a AGENDA DA LOJA enviada à IA.
 3. **Precisa agendar?** — Não, é só trazer e aguardar.
 4. **Tem loja em outra cidade/estado?** — Só Santa Rita (PB). Atendemos outros estados pelos Correios.
 5. **Moro longe, como faço?** — Envia pelos Correios (embalar em papel macio → saquinho → envelope/caixa fechada). O cliente paga os 2 fretes (ida e volta). Paga 50% de entrada; mandamos fotos do resultado; após aprovar, paga o restante e o frete de volta (enviamos o comprovante do valor gasto) e devolvemos com rastreio.
