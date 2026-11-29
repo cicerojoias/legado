@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
+import { dispatchLembreteDiasLoja } from '@/lib/loja/lembrete'
+import { prisma } from '@/lib/prisma'
 
 /**
  * API Route protegida para receber o cron job diário de resumo financeiro.
@@ -18,6 +20,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   }
 
+  // Lembrete "domingo/feriado vai abrir?" (docs/PLANO-CALENDARIO-LOJA.md): roda a cada ciclo, é idempotente
+  // e uma falha aqui não impede o resumo financeiro.
+  let lembrete: Awaited<ReturnType<typeof dispatchLembreteDiasLoja>> | { estado: 'erro' } = { estado: 'erro' }
+  try {
+    lembrete = await dispatchLembreteDiasLoja(prisma)
+  } catch (error) {
+    console.error('[cron/daily-summary] Erro no lembrete dos dias da loja:', error)
+  }
+
   try {
     console.log('[cron/daily-summary] Iniciando verificação do resumo diário')
     const result = await dispatchPushResumoDiario()
@@ -26,6 +37,7 @@ export async function POST(req: NextRequest) {
       success: true,
       message: 'Verificação do resumo diário concluída',
       ...result,
+      lembreteLoja: lembrete,
       timestamp: new Date().toISOString(),
     })
   } catch (error) {
