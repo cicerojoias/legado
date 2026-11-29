@@ -7,6 +7,7 @@ import { LojaHeader } from '@/components/financeiro/loja-header';
 import { HojeContent } from '@/components/financeiro/hoje-content';
 import { LancamentoListSkeleton } from '@/components/financeiro/lancamento-list-skeleton';
 import { AvisoVencimentos } from '@/components/financeiro/aviso-vencimentos';
+import { AvisoDiaLoja } from '@/components/financeiro/aviso-dia-loja';
 import { Loja } from '@prisma/client';
 
 // Use 'force-dynamic' to ensure fresh data, but Suspense + prefetch handles UX
@@ -60,6 +61,13 @@ export default async function HojePage({
             {(dbUser.role === 'ADMIN' || dbUser.role === 'SUPER_ADMIN') && (
                 <Suspense fallback={null}>
                     <AvisoVencimentos lojaAutorizada={dbUser.lojaAutorizada} />
+                </Suspense>
+            )}
+
+            {/* Domingo/feriado sem marcação (GERENTE+): usa o "hoje" real, fora do Suspense com chave de data */}
+            {(dbUser.role === 'GERENTE' || dbUser.role === 'ADMIN' || dbUser.role === 'SUPER_ADMIN') && (
+                <Suspense fallback={null}>
+                    <AvisoDiaLoja />
                 </Suspense>
             )}
 
