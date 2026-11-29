@@ -24,7 +24,7 @@ No test runner is configured. Type-checking with `npx tsc --noEmit` is the verif
 
 ### Route Groups
 - `src/app/(auth)/` — Public auth routes: `/login`, `/pin`, `/setup-pin`, logout action
-- `src/app/(protected)/` — All guarded routes: `/hoje`, `/lancamentos` (GERENTE+; aba "A pagar" de compras no cartão só ADMIN+, checado na página e nas ações), `/inbox` (GERENTE+), `/relatorios` (ADMIN+), `/dashboard` (SUPER_ADMIN), `/custos-fixos` (SUPER_ADMIN), `/usuarios` (SUPER_ADMIN), `/logs` (SUPER_ADMIN), `/perfil`
+- `src/app/(protected)/` — All guarded routes: `/hoje`, `/lancamentos` (GERENTE+; aba "A pagar" de compras no cartão só ADMIN+, checado na página e nas ações), `/inbox` (GERENTE+), `/dias-da-loja` (GERENTE+; domingo e feriados marcados pela equipe), `/relatorios` (ADMIN+), `/dashboard` (SUPER_ADMIN), `/custos-fixos` (SUPER_ADMIN), `/usuarios` (SUPER_ADMIN), `/logs` (SUPER_ADMIN), `/perfil`
 - `src/app/(protected)/layout.tsx` — async Server Component: reads role/lojas via `getPermissoes()` and feeds `PermissoesProvider` (see RBAC)
 - `src/app/layout.tsx` — Root layout with Geist font (`--font-geist-sans`, `preload: false` — see P6 in `docs/PLANO-OTIMIZACAO.md`) and Sonner toaster
 - `src/app/robots.ts` — `Disallow: /` + `noindex` in metadata (internal app)
@@ -55,7 +55,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 ### RBAC
 - Roles: `SUPER_ADMIN` (Richard) | `ADMIN` (Cícero) | `GERENTE` (inbox + lançamentos) | `OPERADOR` (staff)
 - `User.lojaAutorizada`: o cadastro, o vínculo e a edição gravam `SANTA_RITA`. O padrão e a restrição no banco são definidos em `prisma/sql/usuarios-santa-rita.sql`.
-- Proxy handles view-level RBAC: `/lancamentos`, `/inbox` and `/api/whatsapp/*` (except webhook) = GERENTE+; `/relatorios` = ADMIN+; `/dashboard`, `/custos-fixos`, `/usuarios` and `/logs` = SUPER_ADMIN only.
+- Proxy handles view-level RBAC: `/lancamentos`, `/inbox`, `/dias-da-loja` and `/api/whatsapp/*` (except webhook) = GERENTE+; `/relatorios` = ADMIN+; `/dashboard`, `/custos-fixos`, `/usuarios` and `/logs` = SUPER_ADMIN only.
 - UI visibility: `src/lib/permissoes.ts` (`getPermissoes`, React `cache`) reads role/lojas on the server; the protected layout passes it to `PermissoesProvider`; `usePermissions()` just reads the context (no fetch, `isLoading` always false, same output on server and client). Server Actions enforce action-level RBAC by reading `dbUser.role` and `dbUser.lojaAutorizada` from the DB — never from the client.
 
 ### Rate Limiting
@@ -101,6 +101,9 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/lib/whatsapp/loja-info.ts` | Endereço, horário, links (site, modelos de aliança, Cícero) — usado pela base, menu e respostas prontas |
 | `src/lib/whatsapp/menu-templates.ts` | Textos das opções 0–5 do menu e do /endereco (ai-responder e `inbox/_components/templates.ts`) |
 | `src/lib/whatsapp/agenda-loja.ts` | Agenda da loja p/ a IA: horário semanal, feriados (nacionais, móveis, municipais), domingo via env, marcações da equipe; tudo no fuso de Recife. Plano: `docs/PLANO-CALENDARIO-LOJA.md` |
+| `src/lib/loja/dias-core.ts` | Núcleo dos dias da loja (tabelas `loja_dias_especiais` e `loja_lembretes`): marcar/apagar (Serializable + Log), pendências, marcações para a IA (só data/aberto/abre/fecha), reivindicação idempotente do lembrete. Plano: `docs/PLANO-CALENDARIO-LOJA.md` |
+| `src/app/(protected)/dias-da-loja/` | Tela e server actions (GERENTE+, papel lido do banco) para marcar domingo/feriado; cartão em Hoje: `components/financeiro/aviso-dia-loja.tsx` + `cartao-dia-loja.tsx` |
+| `src/lib/loja/lembrete.ts` | Push "domingo/feriado vai abrir?" a partir das 10h de Recife, chamado pelo cron de 5 min (`/api/cron/daily-summary`); uma vez por dia alvo |
 | `src/lib/whatsapp/ai-prompt.ts` | Prompt da IA automática (papel, tom, regras) sem efeitos colaterais, importável em testes |
 | `src/lib/whatsapp/audio-transcriber.ts` | Transcreve áudio recebido (`gpt-transcribe`) e grava no `content` como `[Áudio] Transcrição: …` (formato em `transcricao.ts`); a IA vê as 2 últimas fotos do cliente direto da Meta |
 
@@ -164,6 +167,7 @@ New users must exist in **both** Supabase Auth (`auth.users`) and the app's `pub
 - `WHATSAPP_VERIFY_TOKEN` — token de verificação do webhook
 - `LOJA_HORARIO_DOMINGO` — horário habitual de domingo ("Xh às Yh"), **sensível e só na Vercel/.env.local** (repo público): lido por `agenda-loja.ts`, usado só pela IA. Sem ela a IA diz "vou confirmar com a equipe"
 - `META_APP_SECRET` — segredo do app Meta; o webhook confere a assinatura `X-Hub-Signature-256` com ele (`src/lib/whatsapp/validate-signature.ts`). Sem ele, em produção o webhook recusa tudo (401)
+- `LOJA_LEMBRETE_DESTINOS` — liga o lembrete dos dias da loja: ausente = desligado; `todos` = todo GERENTE+ com push inscrito; ou ids de usuário separados por vírgula (teste)
 - `SUPABASE_SERVICE_ROLE_KEY` — necessária apenas para outbound (download do Storage com bypass de RLS)
 
 ### ADRs

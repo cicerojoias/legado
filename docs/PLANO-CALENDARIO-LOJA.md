@@ -1,6 +1,6 @@
 # Plano — Calendário da loja (domingo e feriados) para a IA do WhatsApp
 
-Status (28/11/2026): decisões fechadas com o Richard em 28/11. **Etapa 1 (sem banco) publicada na v0.19.14**: `src/lib/whatsapp/agenda-loja.ts`, teste unitário local `scripts/test-agenda-loja.ts` (22 grupos), testes pagos da IA em 28/11 (13 casos de agenda/segurança e 26 perguntas do FAQ, tudo ok, ~R$0,30), `LOJA_HORARIO_DOMINGO` cadastrada na Vercel (produção, sensível). Os scripts ficam fora do git (`/scripts/` no .gitignore). Etapa 2 (banco) não iniciada.
+Status (28/11/2026): decisões fechadas com o Richard em 28/11. **Etapa 1 (sem banco) publicada na v0.19.14**: `src/lib/whatsapp/agenda-loja.ts`, teste unitário local `scripts/test-agenda-loja.ts` (22 grupos), testes pagos da IA em 28/11 (13 casos de agenda/segurança e 26 perguntas do FAQ, tudo ok, ~R$0,30), `LOJA_HORARIO_DOMINGO` cadastrada na Vercel (produção, sensível). Os scripts ficam fora do git (`/scripts/` no .gitignore). **Etapa 2 (banco) implementada em 29/11/2026 na v0.20.0** (ver "Andamento da Etapa 2"; falta publicar e testar em produção).
 
 > **Repositório público.** Horário de domingo, motivo e frases sensíveis ficam fora do repo, em `Documentos/Cícero Joias/Geral/calendario-loja-privado.md`. No código, o horário de domingo vem da variável de ambiente `LOJA_HORARIO_DOMINGO` (Vercel, sensível). Antes de cada commit, conferir com grep que nenhum desses dados entrou.
 
@@ -78,6 +78,16 @@ Descartados: B (IA nunca afirma domingo/feriado, sempre encaminha) e C (só avis
 5. Notificação idempotente (ver Arquitetura); testar com envio só para o Richard antes de liberar.
 6. IA lê as marcações dos próximos 10 dias (1 consulta leve por resposta) e passa para `contextoDoDia`.
 7. Testes: marcar domingo aberto com horário → IA diz com certeza; marcar fechado → IA diz fechado; feriado marcado com horário diferente → IA diz o horário; sem marcação → regras padrão; notificação chega uma vez só.
+
+## Andamento da Etapa 2 (29/11/2026)
+- ✅ Tabelas `loja_dias_especiais` e `loja_lembretes` (SQL `prisma/sql/loja-dias-especiais.sql`). Backup `Backups/cicero-joias-public-20261129-antes-calendario-loja.dump` (16 tabelas, restaurado em Postgres local com contagens idênticas), SQL ensaiado na cópia (inclusive rollback), aplicado em produção numa transação com ok do Richard; RLS ligado nas duas, 0 grants para anon/authenticated, `lancamentos` intacto (3.543). Rollback: `DROP TABLE loja_lembretes, loja_dias_especiais;`.
+- ✅ Núcleo `src/lib/loja/dias-core.ts` + actions `src/app/(protected)/dias-da-loja/actions.ts` (auth → rate limit → ativo + papel GERENTE+ do banco → Zod → Serializable → Log `LOJA_DIA_MARCADO/ALTERADO/APAGADO`). Regras: fechado não tem horário; domingo/feriado aberto exige abre e fecha; dia comum exige ao menos um horário; abre < fecha; de hoje a 366 dias.
+- ✅ Cartão em `/hoje` (`aviso-dia-loja.tsx`, GERENTE+, "hoje" real de Recife, fora do Suspense com chave de data): olha amanhã e depois de amanhã; "Não" marca fechado na hora, "Sim" pede o horário.
+- ✅ Tela `/dias-da-loja` (proxy GERENTE+ e checagem no servidor) com entrada no cartão e no Perfil ("Loja"): marcar, editar, apagar, e lista do que falta marcar em 60 dias (feriados e 4 domingos).
+- ✅ IA lê as marcações dos próximos 10 dias (`carregarMarcacoesIA`, 1 consulta por resposta; em falha cai nas regras padrão). Só `data/aberto/abre/fecha`; observação e quem marcou nunca vão ao prompt (testado).
+- ✅ Lembrete (`src/lib/loja/lembrete.ts`, chamado em `/api/cron/daily-summary`): a partir das 10h de Recife, uma vez por dia alvo (reivindicação em `loja_lembretes`); sem entrega, libera e tenta no ciclo seguinte. **Fica desligado até a variável `LOJA_LEMBRETE_DESTINOS` ser cadastrada na Vercel** (`todos` ou ids; usar o id do Richard para o teste de envio só para ele).
+- ✅ Testes locais, fora do git: `scripts/test-dias-loja.ts` (25 casos contra Postgres local, inclusive envio real para um servidor HTTPS local: 1 envio mesmo com 6 ciclos e 3 simultâneos) e `scripts/test-agenda-loja.ts` (22 grupos). `tsc` e lint OK.
+- ⏳ Falta: teste pago da IA com marcações reais (ok do Richard), publicar, teste rápido em produção e ligar o lembrete (primeiro só para o Richard).
 
 ## Riscos e mitigações
 | Risco | Impacto | Mitigação |
