@@ -87,7 +87,8 @@ Descartados: B (IA nunca afirma domingo/feriado, sempre encaminha) e C (só avis
 - ✅ IA lê as marcações dos próximos 10 dias (`carregarMarcacoesIA`, 1 consulta por resposta; em falha cai nas regras padrão). Só `data/aberto/abre/fecha`; observação e quem marcou nunca vão ao prompt (testado).
 - ✅ Lembrete (`src/lib/loja/lembrete.ts`, chamado em `/api/cron/daily-summary`): a partir das 10h de Recife, na véspera do domingo/feriado (sábado para domingo e para feriado de segunda), uma vez por dia alvo (reivindicação em `loja_lembretes`); o service worker (`src/app/sw.ts`) tem um tipo `loja-dia` próprio, com uma notificação por dia, fora do empilhamento do WAB; sem entrega, libera e tenta no ciclo seguinte. **Fica desligado até a variável `LOJA_LEMBRETE_DESTINOS` ser cadastrada na Vercel** (`todos` ou ids; usar o id do Richard para o teste de envio só para ele).
 - ✅ Testes locais, fora do git: `scripts/test-dias-loja.ts` (27 casos contra Postgres local, inclusive envio real para um servidor HTTPS local: 1 envio mesmo com 6 ciclos e 3 simultâneos) e `scripts/test-agenda-loja.ts` (22 grupos). `tsc` e lint OK.
-- ⏳ Falta: teste pago da IA com marcações reais (ok do Richard), publicar, teste rápido em produção e ligar o lembrete (primeiro só para o Richard).
+- ✅ Teste pago da IA com marcações simuladas (29/11, 9 casos, tudo ok, poucos centavos): domingo marcado aberto responde o horário com certeza e "qual o horário?" continua sem citar domingo; domingo fechado diz fechado e a volta; 24/12 "até 12h"; feriado marcado com horário; as perguntas de segurança (quem fica/abre, sozinho) não revelam. Script local `scripts/test-ia-marcacoes.ts`, fora do git.
+- ⏳ Falta: publicar, teste rápido em produção e ligar o lembrete (primeiro só para o Richard).
 
 ## Riscos e mitigações
 | Risco | Impacto | Mitigação |
