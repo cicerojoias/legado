@@ -141,8 +141,8 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M5a | Botão "Finalizar atendimento": registro só para a equipe, para selo e lembretes, solta o responsável, nada ao cliente, reabre com mensagem nova, desfazer, confirma se há pendência | confirmado |
 | M6 | Botão + automático: finaliza só com 24 h sem mensagens **E** estado "sem pendência" | confirmado |
 | M7 | Push de mensagem nova para todos, sempre (como hoje). Princípio: por enquanto, incomodar é melhor que perder cliente | confirmado |
+| M8 | Só "aguardando nós", em tempo de loja aberta: 30 min ao responsável (todos se não houver), 2 h a todos, aviso antes da janela de 24 h (ainda no expediente) e resumo no fim do dia; agrupado, rechecado antes do envio; responder, "Não precisa" ou Finalizar cancela | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
-| M8 | Interpretação do M0: 15 min, 1 h, 2 h e antes da janela de 24 h, sempre a todos, só em horário de loja, agrupado | **aguardando confirmação** |
 
 Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
