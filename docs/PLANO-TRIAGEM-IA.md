@@ -148,7 +148,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M12 | IA não sabe: silêncio para o cliente + "Precisa de você" no app (sem novo toque); cobrança do cliente ("oi?", "alguém?") avisa todos na hora. Só liga após os lembretes M8 funcionarem | confirmado |
 | M13 | Loja fechada: fácil (liberado), IA responde; difícil, cliente recebe **uma vez**, após 2 min sem resposta da equipe: "Oi! Agora a loja está fechada e reabre {dia} às {hora}. Nossa equipe já foi avisada e vai te responder assim que possível 💚". Equipe avisada na hora (mesmo fora do expediente) e de novo na abertura, se ninguém respondeu. Exceção à M12. Dia/hora da agenda da loja; domingo sem confirmação = texto sem a reabertura (proposto); "já foi avisada" só se o push saiu; reclamação sem 💚 | confirmado; proteções propostas |
 | M13a | Avisos de mensagem sem horário de silêncio (cada um silencia o próprio celular) | confirmado |
-| M13b | Janela de 24 h vencendo com a loja fechada | aberto: 1 nada · 2 avisar a equipe 2 h antes, e se cair à noite avisar às 20h (rec.) · 3 só modelo pago depois |
+| M13b | Janela de 24 h vencendo: relembrar a equipe 2 h antes, mesmo com a loja fechada, se ninguém respondeu; se cair de madrugada, adiantar para as 20h da véspera; agrupado; mensagem nova do cliente reinicia. Amplia a M8 ("ainda no expediente") | confirmado |
 | M13c | Aviso de fechado vale onde | aberto: 1 só IA ligada · 2 todas as conversas (rec.) · 3 só contatos novos |
 | M13d | 24 h da finalização (M6) | aberto: 1 corridas (como está) · 2 um dia aberto completo (rec.) · 3 48 h corridas |
 | M13e | Segunda conta ADMIN pode passar chat | aberto: 1 sim · 2 só Richard e Cícero (rec.) · 3 qualquer GERENTE+ |
