@@ -14,7 +14,7 @@ Acesse: `https://github.com/[seu-usuario]/[seu-repo]/settings/secrets/actions`
 
 ### Secret 2:
 - **Name**: `CRON_SECRET`  
-- **Value**: `744c709d5ab240cfca8d24d97b526ef78501db9bc06bab14b7b96620fffe6305`
+- **Value**: `<gerar novo valor; nunca escrever aqui>`
 
 > ⚠️ **Importante**: O `CRON_SECRET` deve ser **exatamente o mesmo** do arquivo `.env.local`
 
@@ -27,7 +27,7 @@ Acesse: `https://github.com/[seu-usuario]/[seu-repo]/settings/secrets/actions`
 3. Vá em **Settings** → **Environment Variables**
 4. Adicione:
    - **Key**: `CRON_SECRET`
-   - **Value**: `744c709d5ab240cfca8d24d97b526ef78501db9bc06bab14b7b96620fffe6305`
+   - **Value**: `<gerar novo valor; nunca escrever aqui>`
 5. Clique em **Save**
 
 ---

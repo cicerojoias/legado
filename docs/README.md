@@ -20,6 +20,8 @@
 
 ### Melhorias, análises e otimização
 - **[PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md)** - Aprimorar a IA do WhatsApp com as dúvidas frequentes reais (em andamento)
+- **[PLANO-SEGURANCA-REPO.md](./PLANO-SEGURANCA-REPO.md)** - Segredos no repositório público: auditoria e troca (em andamento, prioridade)
+- **[PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md)** - IA decide responder ou acionar a equipe, e lembretes (proposta; depois da segurança)
 - **[PLANO-CALENDARIO-LOJA.md](./PLANO-CALENDARIO-LOJA.md)** - Domingo e feriados para a IA (agenda, cartão do sábado, notificação, segurança): Etapa 1 (sem banco) implementada em 28/11; faltam testes pagos da IA, variável na Vercel e deploy
 - **[ATENDENTE-IA-FAQ.md](./ATENDENTE-IA-FAQ.md)** - Rascunho das perguntas frequentes e respostas para a IA (aprovado em 28/11)
 - **[PLANO-LOJA-USUARIOS.md](./PLANO-LOJA-USUARIOS.md)** - Conclusão da unificação dos usuários em Santa Rita.

@@ -22,7 +22,7 @@ Um GitHub Action que executa automaticamente todos os dias às 18:00 UTC para en
 #### Secret 2: `CRON_SECRET`
 - **Name**: `CRON_SECRET`
 - **Value**: O mesmo token que está no seu `.env.local`
-- **Exemplo**: `744c709d5ab240cfca8d24d97b526ef78501db9bc06bab14b7b96620fffe6305`
+- **Exemplo**: `<gerar novo valor; nunca escrever aqui>`
 
 > **Como ver seu CRON_SECRET atual:**
 > ```bash
