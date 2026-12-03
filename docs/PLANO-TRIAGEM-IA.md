@@ -188,4 +188,5 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 | M15b | 🟢 horário normal (D2), feriados e domingo confirmado pela agenda; domingo sem confirmação = equipe | confirmado |
 | M15c | 🟢 cartão até 10x sem juros, Pix, dinheiro, sem boleto; desconto à vista existe (dinheiro ou Pix), percentual só a equipe; encomenda: normalmente 50% de entrada e 50% depois, cada parte no cartão, Pix ou dinheiro. Equipe: chave Pix, percentual, comprovante, "já paguei", valor em reais | confirmado |
 | M15d | 🟢 explica o envio pelos Correios (base atual); ao querer enviar, passa à equipe. Equipe: valor do frete, rastreio, "já chegou?", atraso, extravio, seguro | confirmado |
-| M15e–k | banho, alianças, consertos, compra de ouro, "fazem…?", saudação, liberação | abertos |
+| M15e | 🟢 níveis, não fazemos, prazo, garantia e pedir foto para o preço (chegou, equipe). Prazo: "normalmente até **15 dias úteis**, podendo sair antes" (corrige D6/base atual, que diz 15 dias). Garantia: conteúdo atual com empatia; texto a aprovar. Equipe: valor, "minha peça aceita?", prazo garantido, urgência, reclamação | confirmado, falta o texto da garantia |
+| M15f–k | alianças, consertos, compra de ouro, "fazem…?", saudação, liberação | abertos |
