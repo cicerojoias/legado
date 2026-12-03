@@ -139,11 +139,11 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M4a | Foto de perfil em Meu Perfil (envio, guarda e banco a planejar; acesso só da equipe) | confirmada a ideia |
 | M5 | Qualquer um responde **a qualquer momento**, sem virar responsável. O responsável só muda quando o atendimento encerra ou o chat é passado: pelo próprio responsável ou, na ausência, por Richard/Cícero (há 2 contas ADMIN; confirmar a outra). As 2 h de loja aberta só disparam o aviso a todos | confirmado |
 | M5a | Botão "Finalizar atendimento": registro só para a equipe, para selo e lembretes, solta o responsável, nada ao cliente, reabre com mensagem nova, desfazer, confirma se há pendência | confirmado |
+| M6 | Botão + automático: finaliza só com 24 h sem mensagens **E** estado "sem pendência" | confirmado |
 
 Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
 |---|---|---|
-| M6 | Encerrar | 1 só à mão · 2 sozinha sem pendência, reabre com mensagem (rec.) · 3 após 24 h |
 | M7 | Push de mensagem nova | 1 todos sempre · 2 todos até assumir, depois o responsável (rec.) · 3 só responsável |
 | M8 | Lembrete | 1 15 min e 1 h · 2 30 min ao responsável, 2 h a todos, e antes da janela de 24 h (rec.) · 3 resumo diário |
 | M9 | Promessas | 1 não controlar · 2 detectar e lembrar em 2 h ou no dia prometido (rec.) · 3 marcar à mão |
@@ -159,3 +159,9 @@ Abertas ("rec." = recomendação, não decisão):
 | M19 | Ordem | 1 tudo junto · 2 três entregas: conversas → avisos/promessas/pausa → IA (rec.) · 3 IA primeiro |
 | M20 | Guarda | 1 30 dias · 2 90 dias (rec.) · 3 sem prazo |
 | M21 | Autorizações | 1 por entrega · 2 para o módulo: banco só com acréscimos e backup, até R$1 OpenAI, publicar; login/permissões à parte (rec.) · 3 só preparar |
+
+### M6 — como funciona (desenho proposto, a validar em teste)
+- Analisa **quando chega ou sai mensagem**, só aquela conversa, após ~1 min de silêncio; não ao abrir. Estado salvo: aguardando nós / promessa nossa / aguardando cliente / sem pendência / dúvida. Áudio espera a transcrição.
+- Regras grátis primeiro, IA na dúvida. A cada 10 min o agendador só compara data e estado salvos, sem IA.
+- "Dúvida" e falha da IA não finalizam; vão para revisão manual. "Aguardando cliente" (ex.: orçamento enviado) finaliza após 24 h, por ser pendência dele.
+- Riscos: pendência não percebida → várias perguntas conferidas uma a uma, foto/áudio/vídeo sem leitura contam como pendência, teste com casos reais; mensagem chegando na hora → rechecagem na mesma transação; conversa presa em dúvida → lista filtrada e botão; resolvido por fora → "Não precisa"/Finalizar; falha do envio → não conta como respondida; análise atrasada ou perdida → agendador refaz com limite de tentativas e teto de gasto; erro → registro, desfazer e reabertura; começar sem finalizar de verdade por 1 semana, só registrando.
