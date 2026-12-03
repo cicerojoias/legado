@@ -180,6 +180,7 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 **Fato (03/12/2026):** só 3 das 5 contas GERENTE+ têm aparelho inscrito em push, e uma responde ~70% das mensagens. "Todos são avisados" depende de inscrever as demais (a combinar).
 
 ## M15 por assunto (em decisão)
+**Tom (confirmado):** coração só verde 💚, nunca amarelo.
 | # | Assunto | Status |
 |---|---|---|
 | M15a | 🟢 onde fica, agendar, outra cidade. Agendar: "Não precisa agendar, é só trazer a peça 😊 Muitas vezes dá para aguardar na loja, mas não garantimos que saia na hora: depende do serviço, do horário e da demanda. Se não puder esperar, pode deixar a peça com a gente e ligamos avisando quando estiver pronta." | confirmado |
@@ -188,5 +189,5 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 | M15b | 🟢 horário normal (D2), feriados e domingo confirmado pela agenda; domingo sem confirmação = equipe | confirmado |
 | M15c | 🟢 cartão até 10x sem juros, Pix, dinheiro, sem boleto; desconto à vista existe (dinheiro ou Pix), percentual só a equipe; encomenda: normalmente 50% de entrada e 50% depois, cada parte no cartão, Pix ou dinheiro. Equipe: chave Pix, percentual, comprovante, "já paguei", valor em reais | confirmado |
 | M15d | 🟢 explica o envio pelos Correios (base atual); ao querer enviar, passa à equipe. Equipe: valor do frete, rastreio, "já chegou?", atraso, extravio, seguro | confirmado |
-| M15e | 🟢 níveis, não fazemos, prazo, garantia e pedir foto para o preço (chegou, equipe). Prazo: "normalmente até **15 dias úteis**, podendo sair antes" (corrige D6/base atual, que diz 15 dias). Garantia: conteúdo atual com empatia; texto a aprovar. Equipe: valor, "minha peça aceita?", prazo garantido, urgência, reclamação | confirmado, falta o texto da garantia |
+| M15e | 🟢 níveis, não fazemos, prazo, garantia e pedir foto para o preço (chegou, equipe). Prazo: "normalmente até **15 dias úteis**, podendo sair antes" (corrige D6/base atual, que diz 15 dias). Garantia: "Sim! O Intermediário tem 6 meses e o Avançado, 1 ano de garantia para qualquer defeito na aplicação 😊 Como em qualquer banho, o uso e o atrito do dia a dia podem causar desgaste natural e arranhões e, por serem próprios do uso, eles não entram na garantia. Nós caprichamos na qualidade do banho e te orientamos com os melhores cuidados para que a sua peça dure bastante 💚" Equipe: valor, "minha peça aceita?", prazo garantido, urgência, reclamação | confirmado |
 | M15f–k | alianças, consertos, compra de ouro, "fazem…?", saudação, liberação | abertos |
