@@ -137,7 +137,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M3 | Quem responde primeiro assume (se ninguém assumiu); botão para assumir antes ou passar | confirmado, com M4 |
 | M4 | Outros podem responder sem virar responsáveis; **só o responsável passa o chat**. Foto de perfil em bolinha mostra quem visualizou e quem assumiu (substitui o aviso antes de responder) | confirmado; visual a validar |
 | M4a | Foto de perfil em Meu Perfil (envio, guarda e banco a planejar; acesso só da equipe) | confirmada a ideia |
-| M5 | Qualquer um responde **a qualquer momento**, sem virar responsável. O responsável só muda quando o atendimento encerra ou o chat é passado: pelo próprio responsável ou, na ausência, por Richard/Cícero (há 2 contas ADMIN; confirmar a outra). As 2 h de loja aberta só disparam o aviso a todos | confirmado |
+| M5 | Qualquer um responde **a qualquer momento**, sem virar responsável. O responsável só muda quando o atendimento encerra ou o chat é passado: pelo próprio responsável ou, na ausência, por Richard/Cícero (papéis ADMIN e SUPER_ADMIN, M13e). As 2 h de loja aberta só disparam o aviso a todos | confirmado |
 | M5a | Botão "Finalizar atendimento": registro só para a equipe, para selo e lembretes, solta o responsável, nada ao cliente, reabre com mensagem nova, desfazer, confirma se há pendência | confirmado |
 | M6 | Botão + automático: finaliza só com 24 h sem mensagens **E** estado "sem pendência" | confirmado |
 | M7 | Push de mensagem nova para todos, sempre (como hoje). Princípio: por enquanto, incomodar é melhor que perder cliente | confirmado |
@@ -153,7 +153,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M22 | Menu numérico (0–5): manter por enquanto e rever na revisão de 03/03/2027 (opção: boas-vindas natural sem números) | confirmado |
 | M22a | Ao criar o aviso de fechado, ajustar `tryHandleWelcomeMenu` para ele não invalidar o número do menu, com teste | confirmado |
 | M13d | Finalização automática (M6): 24 h sem mensagens **e** um expediente completo depois da última mensagem, sem pendência nossa; dia sem confirmação não conta; ao reabrir mostra quem atendeu por último | confirmado |
-| M13e | Segunda conta ADMIN pode passar chat | aberto: 1 sim · 2 só Richard e Cícero (rec.) · 3 qualquer GERENTE+ |
+| M13e | Na ausência do responsável, ADMIN e SUPER_ADMIN passam o chat (papéis atuais, sem exceção por pessoa); passagem registrada e responsável avisado. Fecha a pendência de M5 | confirmado |
 | M14 | Opção 3: pronto ao 1 min, **sem chave de troca**; na revisão de alguns meses, sugerir "gerar ao abrir" (chat fechado só os simples aos 2 min) se mais de 35% das sugestões não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
 
@@ -176,3 +176,5 @@ Abertas ("rec." = recomendação, não decisão):
 
 ### M11/M14 — proteções propostas
 Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está digitando; aviso "a IA já respondeu" antes de enviar; aviso também entre duas pessoas; uma resposta por conjunto de mensagens; botão "Pausar IA neste chat". Espera de 1–2 min na Vercel ainda a validar (o agendador de 10 min é lento para isso). Custo estimado: até ~R$1,32/mês com 660 mensagens.
+
+**Fato (03/12/2026):** só 3 das 5 contas GERENTE+ têm aparelho inscrito em push, e uma responde ~70% das mensagens. "Todos são avisados" depende de inscrever as demais (a combinar).
