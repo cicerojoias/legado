@@ -126,3 +126,35 @@ Fatos: 651 de 652 conversas "open" com IA desligada e 1 "open" com IA ligada, ne
 | OpenAI lenta ou fora | Limite de tempo; chat funciona sem cartão |
 | Privacidade (OpenAI, 90 dias) | Sem nome/telefone nos campos enviados; o texto do cliente pode conter dados; limpeza automática; conferir política da OpenAI e aviso ao cliente antes do automático |
 | Métrica enganosa | Medir tempo de resposta e clientes esquecidos, não só 👍 |
+
+## Conselho e decisões do módulo completo (03/12/2026)
+Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da sugestão. O Richard quer decidir o módulo completo e **sem fila**. Enquanto M14 e M19 não forem decididas, T10 fica suspenso.
+
+| # | Assunto | Status |
+|---|---|---|
+| M1 | Alguém abriu = lido para todos; "Aguardando resposta" continua até responder ou "Não precisa" | confirmado |
+| M2 | Selo com tempo + filtro na lista | confirmado |
+| M3 | Quem responde primeiro assume (se ninguém assumiu); botão para assumir antes ou passar | confirmado, com M4 |
+| M4 | Outros podem responder sem virar responsáveis; **só o responsável passa o chat**. Foto de perfil em bolinha mostra quem visualizou e quem assumiu (substitui o aviso antes de responder) | confirmado; visual a validar |
+| M4a | Foto de perfil em Meu Perfil (envio, guarda e banco a planejar; acesso só da equipe) | confirmada a ideia |
+| M5 | Quando a pessoa deixa de ser responsável e o que acontece se ela faltar | **em definição** |
+
+Abertas ("rec." = recomendação, não decisão):
+| # | Assunto | Opções |
+|---|---|---|
+| M6 | Encerrar | 1 só à mão · 2 sozinha sem pendência, reabre com mensagem (rec.) · 3 após 24 h |
+| M7 | Push de mensagem nova | 1 todos sempre · 2 todos até assumir, depois o responsável (rec.) · 3 só responsável |
+| M8 | Lembrete | 1 15 min e 1 h · 2 30 min ao responsável, 2 h a todos, e antes da janela de 24 h (rec.) · 3 resumo diário |
+| M9 | Promessas | 1 não controlar · 2 detectar e lembrar em 2 h ou no dia prometido (rec.) · 3 marcar à mão |
+| M10 | Histórico ao ligar | 1 tudo · 2 só mensagens novas (rec.) · 3 7 dias sem push |
+| M11 | Humano responde com IA ligada | 1 pausa 2 h · 2 pausa até religar (rec.) · 3 continua |
+| M12 | IA não sabe | 1 avisa cliente · 2 silêncio + equipe, só após lembretes prontos (rec.) · 3 "recebemos" |
+| M13 | Loja fechada | 1 silêncio · 2 responde o que sabe; no difícil, informa uma vez quando reabre (rec.) · 3 sem IA |
+| M14 | Sugestão | 1 clique · 2 ao abrir com 👍/👎 (rec.; T9) · 3 depois |
+| M15 | Automático | 1 nada · 2 quatro assuntos após 20 conferências (rec.) · 3 toda a base |
+| M16 | Aprendizado | 1 sozinha · 2 tom vira exemplo, fato com aprovação (rec.) · 3 só base manual |
+| M17 | "É robô?" | 1 ignora · 2 equipe, nunca finge ser humano (rec.) · 3 diz que é virtual |
+| M18 | Medição 90 dias | 1 pular · 2 rápida antes, até 100 casos (rec.) · 3 medir e parar |
+| M19 | Ordem | 1 tudo junto · 2 três entregas: conversas → avisos/promessas/pausa → IA (rec.) · 3 IA primeiro |
+| M20 | Guarda | 1 30 dias · 2 90 dias (rec.) · 3 sem prazo |
+| M21 | Autorizações | 1 por entrega · 2 para o módulo: banco só com acréscimos e backup, até R$1 OpenAI, publicar; login/permissões à parte (rec.) · 3 só preparar |
