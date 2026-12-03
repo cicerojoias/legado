@@ -137,7 +137,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M3 | Quem responde primeiro assume (se ninguém assumiu); botão para assumir antes ou passar | confirmado, com M4 |
 | M4 | Outros podem responder sem virar responsáveis; **só o responsável passa o chat**. Foto de perfil em bolinha mostra quem visualizou e quem assumiu (substitui o aviso antes de responder) | confirmado; visual a validar |
 | M4a | Foto de perfil em Meu Perfil (envio, guarda e banco a planejar; acesso só da equipe) | confirmada a ideia |
-| M5 | Quando a pessoa deixa de ser responsável e o que acontece se ela faltar | **em definição** |
+| M5 | Responsável continua até o atendimento encerrar; após 2 h de loja aberta sem resposta, todos são avisados e qualquer um responde. Na ausência, ADMIN/SUPER_ADMIN (Cícero/Richard) também passam o chat (exceção ao M4; conta(s) ADMIN a conferir) | confirmado |
 
 Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
