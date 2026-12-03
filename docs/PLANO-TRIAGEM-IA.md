@@ -39,7 +39,7 @@ Ao acionar: push "Maria precisa de você: orçamento de banho com foto" e IA pau
 - Conta: pergunta, pedido, foto ou promessa nossa pendente. Não conta: agradecimento, despedida, resolvida ou quando esperamos o cliente.
 - Horas de loja aberta: 30 min, 2 h, depois só lista de pendentes (valores iniciais).
 - Agrupado ("4 clientes aguardando"). Para ao responder, resolver ou tocar "não precisa" (que também mede erro).
-- Depende de agendador confiável: o atual roda 1 a 5 vezes por dia.
+- Usa o agendador do Supabase (10 min).
 
 ## Riscos e mitigações
 | Risco | Mitigação |
@@ -73,7 +73,7 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 | T3 | Noite e loja fechada | aberto |
 | T4 | Lembrete só para a equipe ou também ao cliente | interpretado como equipe; confirmar |
 | T5 | Responsável pelos acionamentos | aberto |
-| T6 | Agendador confiável | aberto |
+| T6 | Agendador: Supabase a cada 10 min | confirmado e instalado em 03/12/2026 |
 
 ## Estado da conversa e aprendizado (03/12/2026)
 **T7 (confirmado):** vale em todas as conversas; regras grátis primeiro, IA só na dúvida. Estado salvo por mensagem nova; o agendador só consulta o banco. Custo extra estimado: ~R$0,0007 por análise; com IA ligada, na mesma chamada da resposta. "Ok/obrigada" mantém o estado anterior.
