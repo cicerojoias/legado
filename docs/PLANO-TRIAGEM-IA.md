@@ -146,13 +146,18 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M10 | Ao ligar: novas + últimos 7 dias em "Revisar", com selo e sem push; mais antigas finalizadas sem apagar; mensagem nova reabre; marcação reversível (recomendação mudou de 2 para 3) | confirmado |
 | M11 | Sugestão gerada 1 min após a última mensagem do cliente, pronta ao abrir; mensagem nova zera o relógio. Aos 2 min, IA só envia assunto simples e certo se ninguém respondeu e ninguém está no chat; abriu e saiu = +2 min. Uma parte incerta, reclamação, negociação ou pagamento pendente = equipe. Antes das conferências, só registra o que enviaria | confirmado; assuntos dependem de M15 |
 | M12 | IA não sabe: silêncio para o cliente + "Precisa de você" no app (sem novo toque); cobrança do cliente ("oi?", "alguém?") avisa todos na hora. Só liga após os lembretes M8 funcionarem | confirmado |
+| M13 | Fechada: responde o que sabe; no difícil, aviso único de fechado ao cliente (texto fixo) e **equipe avisada na hora, mesmo fora do expediente, e de novo na abertura** | provisório (Richard pendendo à 2; avisos à equipe confirmados) |
+| M13a | Horário de silêncio dos avisos | aberto: 1 nenhum (rec.) · 2 22h–7h · 3 cada um escolhe |
+| M13b | Janela de 24 h vencendo com a loja fechada | aberto: 1 nada · 2 avisar a equipe 2 h antes, e se cair à noite avisar às 20h (rec.) · 3 só modelo pago depois |
+| M13c | Aviso de fechado vale onde | aberto: 1 só IA ligada · 2 todas as conversas (rec.) · 3 só contatos novos |
+| M13d | 24 h da finalização (M6) | aberto: 1 corridas (como está) · 2 um dia aberto completo (rec.) · 3 48 h corridas |
+| M13e | Segunda conta ADMIN pode passar chat | aberto: 1 sim · 2 só Richard e Cícero (rec.) · 3 qualquer GERENTE+ |
 | M14 | Opção 3: pronto ao 1 min, **sem chave de troca**; na revisão de alguns meses, sugerir "gerar ao abrir" (chat fechado só os simples aos 2 min) se mais de 35% das sugestões não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
 
 Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
 |---|---|---|
-| M13 | Loja fechada | 1 silêncio · 2 responde o que sabe; no difícil, informa uma vez quando reabre (rec.) · 3 sem IA |
 | M15 | Automático | 1 nada · 2 quatro assuntos após 20 conferências (rec.) · 3 toda a base |
 | M16 | Aprendizado | 1 sozinha · 2 tom vira exemplo, fato com aprovação (rec.) · 3 só base manual |
 | M17 | "É robô?" | 1 ignora · 2 equipe, nunca finge ser humano (rec.) · 3 diz que é virtual |
