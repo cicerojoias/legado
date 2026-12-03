@@ -152,7 +152,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M13c | Aviso de fechado em todas as conversas, com as proteções apresentadas (equipe ativa há <30 min ou no chat, IA pausada, agradecimento/figurinha, etiqueta "não responder", uma vez por período). Primeiro contato difícil: **boas-vindas primeiro, aviso de fechado por último**, com intervalo | confirmado |
 | M22 | Menu numérico (0–5): manter por enquanto e rever na revisão de 03/03/2027 (opção: boas-vindas natural sem números) | confirmado |
 | M22a | Ao criar o aviso de fechado, ajustar `tryHandleWelcomeMenu` para ele não invalidar o número do menu, com teste | confirmado |
-| M13d | 24 h da finalização (M6) | aberto: 1 corridas (como está) · 2 um dia aberto completo (rec.) · 3 48 h corridas |
+| M13d | Finalização automática (M6): 24 h sem mensagens **e** um expediente completo depois da última mensagem, sem pendência nossa; dia sem confirmação não conta; ao reabrir mostra quem atendeu por último | confirmado |
 | M13e | Segunda conta ADMIN pode passar chat | aberto: 1 sim · 2 só Richard e Cícero (rec.) · 3 qualquer GERENTE+ |
 | M14 | Opção 3: pronto ao 1 min, **sem chave de troca**; na revisão de alguns meses, sugerir "gerar ao abrir" (chat fechado só os simples aos 2 min) se mais de 35% das sugestões não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
