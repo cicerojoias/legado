@@ -71,7 +71,8 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 | T1 | Segurança do repo antes da IA | confirmado em 03/12/2026 |
 | T2 | Começo: sugestão visível ao abrir a conversa no lugar da sombra separada (substitui as opções de 03/12); 20 conferências, 3+ por assunto (endereço, horário, pagamento, Correios) antes do automático | confirmado em 03/12/2026 |
 | T9 | 👍/👎 na sugestão; rever em 4 semanas entre abrir e clique | confirmado em 03/12/2026 |
-| T10 | Plano técnico da Etapa 1 (abaixo), incluindo banco | aguardando aprovação |
+| T10 | Plano da Etapa 1 (tabela, até R$1 de teste, 90 dias, publicar) | aprovado em 03/12/2026; início após o ok na revisão de riscos |
+| T11 | Liberar para todos com acesso ao Inbox, não só o Richard (substitui "só para o Richard" do plano) | confirmado em 03/12/2026 |
 | T3 | Noite e loja fechada | aberto |
 | T4 | Lembrete só para a equipe ou também ao cliente | interpretado como equipe; confirmar |
 | T5 | Responsável pelos acionamentos | aberto |
@@ -102,3 +103,26 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 7. **Teste antes de publicar:** 60 casos (os 40 já usados + 20 de acionar/ignorar), poucos centavos; teste da tela no celular; liberar primeiro só para o Richard.
 
 Fora da etapa: envio automático novo, acionamento por push, lembretes e pausa quando humano responde (próximas etapas).
+
+## Segunda revisão de riscos (03/12/2026; proposta, só leitura do código e do banco)
+Fatos: 651 de 652 conversas "open" com IA desligada e 1 "open" com IA ligada, nenhuma "resolved"; em 30 dias, 24 mensagens "unsupported", 89 enviadas sem autor e 73 por "ai".
+
+| Risco | Mitigação |
+|---|---|
+| Ninguém usa "resolvida": o estado não serve de sinal e o lembrete começaria com centenas de casos | Estado próprio; lembrete só para mensagens após a ativação |
+| Boas-vindas (sem autor) e menu ("ai") parecerem resposta da equipe | Só conta autor humano |
+| Apagar conversa falhar por causa da tabela nova | Exclusão em cascata; testar apagar e limpar |
+| Sugestão de horário envelhecer | Validade curta; refazer se virar o dia, abrir/fechar ou mudar agenda/base |
+| Dois atendentes usarem a mesma sugestão | Rechecar resposta nova ao usar e ao enviar; avisar |
+| Dois aparelhos gerarem ao mesmo tempo | Reserva única no banco antes da chamada |
+| Abrir marca lida e a equipe sai sem responder | "Lida" não significa atendida |
+| Janela de 24 h fechada | Não sugerir texto livre |
+| Andamento de pedido ("ficou pronto?") | Sempre equipe |
+| Assunto antigo contaminar | Contexto recente; resposta à última sequência |
+| Mensagem não suportada, vídeo, documento | Equipe |
+| Texto do cliente dar ordens à IA | Tratar como dado; conferir saída; sem ferramentas |
+| Equipe confiar demais | Mostrar item da base; amostra semanal revisada |
+| Feedback enviesado por poucas pessoas | Guardar autor; regra só com casos variados e aprovação |
+| OpenAI lenta ou fora | Limite de tempo; chat funciona sem cartão |
+| Privacidade (OpenAI, 90 dias) | Sem nome/telefone nos campos enviados; o texto do cliente pode conter dados; limpeza automática; conferir política da OpenAI e aviso ao cliente antes do automático |
+| Métrica enganosa | Medir tempo de resposta e clientes esquecidos, não só 👍 |
