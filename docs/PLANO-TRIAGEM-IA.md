@@ -143,12 +143,12 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M7 | Push de mensagem nova para todos, sempre (como hoje). Princípio: por enquanto, incomodar é melhor que perder cliente | confirmado |
 | M8 | Só "aguardando nós", em tempo de loja aberta: 30 min ao responsável (todos se não houver), 2 h a todos, aviso antes da janela de 24 h (ainda no expediente) e resumo no fim do dia; agrupado, rechecado antes do envio; responder, "Não precisa" ou Finalizar cancela | confirmado |
 | M9 | Detectar promessas nossas + botão "Me lembrar" + transcrever áudios enviados. "Já te aviso" = 2 h de loja; data dita = manhã do dia (ou próximo aberto); sem data = pergunta, senão 1 dia aberto. Avisa quem prometeu e o responsável; +2 h, todos. Data ajustável em 1 toque; dúvida mantém a promessa aberta | confirmado |
+| M10 | Ao ligar: novas + últimos 7 dias em "Revisar", com selo e sem push; mais antigas finalizadas sem apagar; mensagem nova reabre; marcação reversível (recomendação mudou de 2 para 3) | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
 
 Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
 |---|---|---|
-| M10 | Histórico ao ligar | 1 tudo · 2 só mensagens novas (rec.) · 3 7 dias sem push |
 | M11 | Humano responde com IA ligada | 1 pausa 2 h · 2 pausa até religar (rec.) · 3 continua |
 | M12 | IA não sabe | 1 avisa cliente · 2 silêncio + equipe, só após lembretes prontos (rec.) · 3 "recebemos" |
 | M13 | Loja fechada | 1 silêncio · 2 responde o que sabe; no difícil, informa uma vez quando reabre (rec.) · 3 sem IA |
