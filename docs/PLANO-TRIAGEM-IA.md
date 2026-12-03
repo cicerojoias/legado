@@ -74,3 +74,15 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 | T4 | Lembrete só para a equipe ou também ao cliente | interpretado como equipe; confirmar |
 | T5 | Responsável pelos acionamentos | aberto |
 | T6 | Agendador confiável | aberto |
+
+## Estado da conversa e aprendizado (03/12/2026)
+**T7 (confirmado):** vale em todas as conversas; regras grátis primeiro, IA só na dúvida. Estado salvo por mensagem nova; o agendador só consulta o banco. Custo extra estimado: ~R$0,0007 por análise; com IA ligada, na mesma chamada da resposta. "Ok/obrigada" mantém o estado anterior.
+**T8 (confirmado o objetivo):** análise assertiva e "não precisa" que melhora com o uso. **Desenho abaixo: provisório, a validar em teste.**
+
+- **Assertividade:** regras → IA com resposta em formato fixo (estado, motivo, trecho que comprova). Sem trecho real da conversa = dúvida → lista, sem push.
+- **"Não precisa" com motivo em 1 toque:** já terminou / esperando o cliente / resolvido fora do WhatsApp / só não agora. Só os dois primeiros ensinam; "fora do WhatsApp" apenas encerra e "não agora" apenas adia.
+- **Também medir o erro oposto:** botão "faltou avisar" e cliente que cobra de novo. Só "não precisa" ensinaria a IA a ficar calada.
+- **Aprende em 3 níveis:** (1) vale na hora naquela conversa até nova mensagem; (2) correções parecidas entram como poucos exemplos na análise; (3) padrão repetido (sugestão: 5 casos, 3+ conversas) vira proposta de regra, que o Richard aprova.
+- **Travas:** pergunta sem resposta, reclamação, pagamento e promessa nossa nunca são silenciados por aprendizado. Regra nova só entra se não piorar no conjunto de teste. Toda regra pode ser desfeita.
+- **Dados:** guardar referência da mensagem, decisão e correção com autor; exemplos sem nome, telefone ou valor; prazo de guarda a definir. Não é treino do modelo da OpenAI.
+- **Meta inicial (provisória):** até 10% de avisos desnecessários e nenhum cliente esquecido nos casos críticos do teste.
