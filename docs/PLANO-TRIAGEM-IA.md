@@ -145,7 +145,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M9 | Detectar promessas nossas + botão "Me lembrar" + transcrever áudios enviados. "Já te aviso" = 2 h de loja; data dita = manhã do dia (ou próximo aberto); sem data = pergunta, senão 1 dia aberto. Avisa quem prometeu e o responsável; +2 h, todos. Data ajustável em 1 toque; dúvida mantém a promessa aberta | confirmado |
 | M10 | Ao ligar: novas + últimos 7 dias em "Revisar", com selo e sem push; mais antigas finalizadas sem apagar; mensagem nova reabre; marcação reversível (recomendação mudou de 2 para 3) | confirmado |
 | M11 | Sugestão gerada 1 min após a última mensagem do cliente, pronta ao abrir; mensagem nova zera o relógio. Aos 2 min, IA só envia assunto simples e certo se ninguém respondeu e ninguém está no chat; abriu e saiu = +2 min. Uma parte incerta, reclamação, negociação ou pagamento pendente = equipe. Antes das conferências, só registra o que enviaria | confirmado; assuntos dependem de M15 |
-| M14 | Opção 3: pronto ao 1 min, com chave interna para mudar para "gerar ao abrir" (chat fechado só os simples aos 2 min); rever se mais de 35% não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
+| M14 | Opção 3: pronto ao 1 min, **sem chave de troca**; na revisão de alguns meses, sugerir "gerar ao abrir" (chat fechado só os simples aos 2 min) se mais de 35% das sugestões não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
 
 Abertas ("rec." = recomendação, não decisão):
