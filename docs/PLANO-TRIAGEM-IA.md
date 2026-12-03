@@ -150,7 +150,8 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M13a | Avisos de mensagem sem horário de silêncio (cada um silencia o próprio celular) | confirmado |
 | M13b | Janela de 24 h vencendo: relembrar a equipe 2 h antes, mesmo com a loja fechada, se ninguém respondeu; se cair de madrugada, adiantar para as 20h da véspera; agrupado; mensagem nova do cliente reinicia. Amplia a M8 ("ainda no expediente") | confirmado |
 | M13c | Aviso de fechado em todas as conversas, com as proteções apresentadas (equipe ativa há <30 min ou no chat, IA pausada, agradecimento/figurinha, etiqueta "não responder", uma vez por período). Primeiro contato difícil: **boas-vindas primeiro, aviso de fechado por último**, com intervalo | confirmado |
-| M22 | Menu numérico (0–5) | aberto: 1 manter · 2 manter e rever com dados (rec.) · 3 tirar os números. Cuidado técnico: hoje qualquer envio após o menu desativa a escolha do número; o aviso de fechado não pode contar |
+| M22 | Menu numérico (0–5): manter por enquanto e rever na revisão de 03/03/2027 (opção: boas-vindas natural sem números) | confirmado |
+| M22a | Ao criar o aviso de fechado, ajustar `tryHandleWelcomeMenu` para ele não invalidar o número do menu, com teste | confirmado |
 | M13d | 24 h da finalização (M6) | aberto: 1 corridas (como está) · 2 um dia aberto completo (rec.) · 3 48 h corridas |
 | M13e | Segunda conta ADMIN pode passar chat | aberto: 1 sim · 2 só Richard e Cícero (rec.) · 3 qualquer GERENTE+ |
 | M14 | Opção 3: pronto ao 1 min, **sem chave de troca**; na revisão de alguns meses, sugerir "gerar ao abrir" (chat fechado só os simples aos 2 min) se mais de 35% das sugestões não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
