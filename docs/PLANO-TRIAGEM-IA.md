@@ -144,15 +144,15 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M8 | Só "aguardando nós", em tempo de loja aberta: 30 min ao responsável (todos se não houver), 2 h a todos, aviso antes da janela de 24 h (ainda no expediente) e resumo no fim do dia; agrupado, rechecado antes do envio; responder, "Não precisa" ou Finalizar cancela | confirmado |
 | M9 | Detectar promessas nossas + botão "Me lembrar" + transcrever áudios enviados. "Já te aviso" = 2 h de loja; data dita = manhã do dia (ou próximo aberto); sem data = pergunta, senão 1 dia aberto. Avisa quem prometeu e o responsável; +2 h, todos. Data ajustável em 1 toque; dúvida mantém a promessa aberta | confirmado |
 | M10 | Ao ligar: novas + últimos 7 dias em "Revisar", com selo e sem push; mais antigas finalizadas sem apagar; mensagem nova reabre; marcação reversível (recomendação mudou de 2 para 3) | confirmado |
+| M11 | Sugestão gerada 1 min após a última mensagem do cliente, pronta ao abrir; mensagem nova zera o relógio. Aos 2 min, IA só envia assunto simples e certo se ninguém respondeu e ninguém está no chat; abriu e saiu = +2 min. Uma parte incerta, reclamação, negociação ou pagamento pendente = equipe. Antes das conferências, só registra o que enviaria | confirmado; assuntos dependem de M15 |
+| M14 | Opção 3: pronto ao 1 min, com chave interna para mudar para "gerar ao abrir" (chat fechado só os simples aos 2 min); rever se mais de 35% não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
 
 Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
 |---|---|---|
-| M11 | Humano responde com IA ligada | 1 pausa 2 h · 2 pausa até religar (rec.) · 3 continua |
 | M12 | IA não sabe | 1 avisa cliente · 2 silêncio + equipe, só após lembretes prontos (rec.) · 3 "recebemos" |
 | M13 | Loja fechada | 1 silêncio · 2 responde o que sabe; no difícil, informa uma vez quando reabre (rec.) · 3 sem IA |
-| M14 | Sugestão | 1 clique · 2 ao abrir com 👍/👎 (rec.; T9) · 3 depois |
 | M15 | Automático | 1 nada · 2 quatro assuntos após 20 conferências (rec.) · 3 toda a base |
 | M16 | Aprendizado | 1 sozinha · 2 tom vira exemplo, fato com aprovação (rec.) · 3 só base manual |
 | M17 | "É robô?" | 1 ignora · 2 equipe, nunca finge ser humano (rec.) · 3 diz que é virtual |
@@ -166,3 +166,6 @@ Abertas ("rec." = recomendação, não decisão):
 - Regras grátis primeiro, IA na dúvida. A cada 10 min o agendador só compara data e estado salvos, sem IA.
 - "Dúvida" e falha da IA não finalizam; vão para revisão manual. "Aguardando cliente" (ex.: orçamento enviado) finaliza após 24 h, por ser pendência dele.
 - Riscos: pendência não percebida → várias perguntas conferidas uma a uma, foto/áudio/vídeo sem leitura contam como pendência, teste com casos reais; mensagem chegando na hora → rechecagem na mesma transação; conversa presa em dúvida → lista filtrada e botão; resolvido por fora → "Não precisa"/Finalizar; falha do envio → não conta como respondida; análise atrasada ou perdida → agendador refaz com limite de tentativas e teto de gasto; erro → registro, desfazer e reabertura; começar sem finalizar de verdade por 1 semana, só registrando.
+
+### M11/M14 — proteções propostas
+Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está digitando; aviso "a IA já respondeu" antes de enviar; aviso também entre duas pessoas; uma resposta por conjunto de mensagens; botão "Pausar IA neste chat". Espera de 1–2 min na Vercel ainda a validar (o agendador de 10 min é lento para isso). Custo estimado: até ~R$1,32/mês com 660 mensagens.
