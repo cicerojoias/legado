@@ -178,3 +178,11 @@ Abertas ("rec." = recomendação, não decisão):
 Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está digitando; aviso "a IA já respondeu" antes de enviar; aviso também entre duas pessoas; uma resposta por conjunto de mensagens; botão "Pausar IA neste chat". Espera de 1–2 min na Vercel ainda a validar (o agendador de 10 min é lento para isso). Custo estimado: até ~R$1,32/mês com 660 mensagens.
 
 **Fato (03/12/2026):** só 3 das 5 contas GERENTE+ têm aparelho inscrito em push, e uma responde ~70% das mensagens. "Todos são avisados" depende de inscrever as demais (a combinar).
+
+## M15 por assunto (em decisão)
+| # | Assunto | Status |
+|---|---|---|
+| M15a | 🟢 onde fica, agendar, outra cidade. Agendar: "Não precisa agendar, é só trazer a peça 😊 Muitas vezes dá para aguardar na loja, mas não garantimos que saia na hora: depende do serviço, do horário e da demanda. Se não puder esperar, pode deixar a peça com a gente e ligamos avisando quando estiver pronta." | confirmado |
+| M15a-2 | Buscar/entregar (João Pessoa, Santa Rita, Bayeux e região), **se o cliente perguntar**: "Conseguimos, sim! Para João Pessoa, Santa Rita, Bayeux e região, podemos pedir um Uber Moto para buscar a peça com você e trazer até a loja, e depois para entregar. O valor cobrado pelo aplicativo fica por conta do cliente. Me passa seu bairro, por favor?" Pedido e confirmação sempre humanos; a loja prefere pedir a corrida, o cliente pode se quiser. Substitui D12 | texto confirmado; antes de ligar: conferir regras/cobertura da Uber e quem responde por perda |
+| M15a-3 | Onde a IA para na busca/entrega | aberto |
+| M15b–k | Horário, pagamento, Correios, banho, alianças, consertos, compra de ouro, "fazem…?", saudação, liberação | abertos |
