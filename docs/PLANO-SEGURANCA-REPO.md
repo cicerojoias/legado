@@ -13,10 +13,10 @@ Busca por formatos comuns de chave e pelos valores atuais dos `.env` locais em t
 ## Etapas
 | # | Item | Status |
 |---|---|---|
-| 1 | Retirar o valor dos documentos | feito no código; falta push |
-| 2 | Trocar `CRON_SECRET` na Vercel (produção e preview) e no GitHub + redeploy | **pendente** (bloqueado pela permissão da ferramenta) |
-| 3 | Provar: chave antiga = 401; próxima execução do GitHub = 200 | pendente |
-| 4 | Conferir os achados pontuais de e-mail/telefone | pendente |
+| 1 | Retirar o valor dos documentos | feito, publicado em 03/12 (`e3419c2`) |
+| 2 | Trocar `CRON_SECRET` na Vercel (produção e preview) e no GitHub + redeploy | feito em 03/12 |
+| 3 | Provar a troca | chave antiga = 401 em produção (03/12); **falta** a execução do GitHub com a nova = 200 |
+| 4 | Achados de e-mail/telefone | conferido: Gmail é exemplo de formulário; número da loja é público |
 | 5 | Decidir se o repo fica privado (a conta `richardgms` não é admin; `cicerojoias` precisa fazer) | aberto |
 
 Reescrever o histórico não substitui a troca: o valor já foi público. Com a chave trocada, o antigo perde a utilidade.
