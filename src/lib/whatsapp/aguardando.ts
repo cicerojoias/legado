@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { ehSoConfirmacao } from './confirmacao'
 import { travarConversa } from './conversa-lock'
 import { medirWhatsApp } from './metricas'
-import { assumirAoResponder } from './responsavel'
+import { assumirAoResponder, responsavelEfetivo } from './responsavel'
 
 // Publicação da v0.21.8. A revisão das pendências anteriores é a etapa 10 (M10).
 const PUBLICACAO_DO_SELO = Date.parse('2026-12-04T06:39:48.893Z')
@@ -113,11 +113,13 @@ export async function registrarEnvioHumano(
   try {
     const mensagem = await db.$transaction(async (tx) => {
       if (!(await travarConversa(tx, conversationId))) throw new Error('Conversa não encontrada')
+      // M3: "sem responsável" é conferido antes de gravar o envio, que muda a janela da R16.
+      const livre = data.status === 'sent' && !(await responsavelEfetivo(tx, conversationId))
       const salva = await tx.waMessage.update({ where: { id: messageId, conversation_id: conversationId }, data })
       await recalcularAguardando(tx, conversationId)
-      // M3: a primeira resposta humana aceita pela Meta assume a conversa sem responsável.
+      // A primeira resposta humana aceita pela Meta assume a conversa sem responsável.
       if (ehEnvioAceito(salva) && salva.sent_by && salva.sent_by !== 'ai' && !salva.forwarded) {
-        await assumirAoResponder(tx, conversationId, salva.sent_by)
+        await assumirAoResponder(tx, conversationId, salva.sent_by, livre)
       }
       return salva
     })

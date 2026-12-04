@@ -1,15 +1,17 @@
 import { Prisma, type PrismaClient, type Role } from '@prisma/client'
 import { agoraEmRecife, houveExpedienteCompleto, somarDias, type MarcacaoDia } from './agenda-loja'
 import { marcacoesEntre } from '@/lib/loja/dias-core'
-import { ehEnvioAceito } from './aguardando'
 import { travarConversa } from './conversa-lock'
 
 /**
  * Responsável pela conversa (etapa 6 da entrega A: M3–M5, M13e/R22, R16).
  * O banco guarda quem assumiu; quem vale agora é calculado na leitura, sem agendador:
  * - pessoa inativa ou fora de GERENTE+ = sem responsável;
- * - R16: última mensagem é envio nosso aceito, sem Aguardando, e desde o piso (o mais tarde entre
- *   o registro da última mensagem e `responsavel_desde`) passaram 24 h e um expediente completo.
+ * - R16: janela depois do nosso último envio aceito. Piso = o mais tarde entre esse envio e
+ *   `responsavel_desde`; fim = o mais cedo entre a próxima mensagem do cliente, o selo ligado depois
+ *   do envio (👍 da R20) e agora. Solta se do piso ao fim passaram 24 h e um expediente completo.
+ *   Selo ligado antes do envio (IA e encaminhar não limpam) segura. A soltura é permanente: o cliente
+ *   voltar a escrever não traz o responsável de volta; quem responder depois assume.
  */
 
 type Db = PrismaClient | Prisma.TransactionClient
@@ -25,17 +27,24 @@ export type DadosResponsavel = {
   responsavel: { id: string; nome: string; role: Role; ativo: boolean } | null
   responsavelDesde: Date | null
   aguardandoDesde: Date | null
-  ultima: { direction: string; type: string; status: string; wa_message_id: string | null; created_at: Date } | null
+  /** Registro (`created_at`) do nosso último envio aceito pela Meta. */
+  nossaEm: Date | null
+  /** Primeira mensagem do cliente registrada depois desse envio. */
+  clienteDepois: Date | null
 }
 
 /** Puro: quem vale agora, a partir do que o banco guarda. */
 export function calcularResponsavel(d: DadosResponsavel, agora: Date, marcacoes: MarcacaoDia[]): ResponsavelEfetivo | null {
   const r = d.responsavel
   if (!r || !r.ativo || !PAPEIS_RESPONSAVEL.includes(r.role)) return null
-  const u = d.ultima
-  if (u && u.direction === 'outbound' && ehEnvioAceito(u) && !d.aguardandoDesde) {
-    const piso = new Date(Math.max(u.created_at.getTime(), d.responsavelDesde?.getTime() ?? 0))
-    if (agora.getTime() - piso.getTime() >= DIA_MS && houveExpedienteCompleto(piso, agora, marcacoes)) return null
+  if (d.nossaEm && !(d.aguardandoDesde && d.aguardandoDesde <= d.nossaEm)) {
+    const piso = new Date(Math.max(d.nossaEm.getTime(), d.responsavelDesde?.getTime() ?? 0))
+    const fim = new Date(Math.min(
+      agora.getTime(),
+      d.clienteDepois?.getTime() ?? Infinity,
+      d.aguardandoDesde?.getTime() ?? Infinity,
+    ))
+    if (fim.getTime() - piso.getTime() >= DIA_MS && houveExpedienteCompleto(piso, fim, marcacoes)) return null
   }
   return { id: r.id, nome: primeiroNome(r.nome) }
 }
@@ -63,19 +72,29 @@ export async function responsaveisEfetivos(
   for (const id of conversationIds) resultado.set(id, null)
   if (conversas.length === 0) return resultado
 
-  // Última mensagem pelo registro no servidor (T-R2.17), não pela hora da Meta.
-  const ultimas = await db.$queryRaw<Array<NonNullable<DadosResponsavel['ultima']> & { conversation_id: string }>>`
-    SELECT DISTINCT ON (conversation_id) conversation_id, direction, type, status, wa_message_id, created_at
-    FROM public.wa_messages
-    WHERE conversation_id IN (${Prisma.join(conversas.map((c) => c.id))})
-    ORDER BY conversation_id, created_at DESC, id DESC
+  // Pelo registro no servidor (T-R2.17), não pela hora da Meta. "Envio aceito" = mesmo critério de
+  // `ehEnvioAceito` (aguardando.ts): saída não apagada, com ID da Meta e sem falha.
+  const janelas = await db.$queryRaw<Array<{ conversation_id: string; nossa_em: Date; cliente_depois: Date | null }>>`
+    WITH nossa AS (
+      SELECT DISTINCT ON (conversation_id) conversation_id, created_at
+      FROM public.wa_messages
+      WHERE conversation_id IN (${Prisma.join(conversas.map((c) => c.id))})
+        AND direction = 'outbound' AND type <> 'deleted' AND wa_message_id IS NOT NULL
+        AND status IN ('sent', 'delivered', 'read')
+      ORDER BY conversation_id, created_at DESC, id DESC
+    )
+    SELECT n.conversation_id, n.created_at AS nossa_em,
+      (SELECT min(m.created_at) FROM public.wa_messages m
+        WHERE m.conversation_id = n.conversation_id AND m.direction = 'inbound'
+          AND m.type <> 'deleted' AND m.created_at > n.created_at) AS cliente_depois
+    FROM nossa n
   `
-  const ultimaPor = new Map(ultimas.map((u) => [u.conversation_id, u]))
+  const janelaPor = new Map(janelas.map((j) => [j.conversation_id, j]))
 
   const hoje = agoraEmRecife(agora).iso
   const pisos = conversas.flatMap((c) => {
-    const u = ultimaPor.get(c.id)
-    return u ? [Math.max(u.created_at.getTime(), c.responsavel_desde?.getTime() ?? 0)] : []
+    const j = janelaPor.get(c.id)
+    return j ? [Math.max(j.nossa_em.getTime(), c.responsavel_desde?.getTime() ?? 0)] : []
   })
   const inicio = pisos.length ? agoraEmRecife(new Date(Math.min(...pisos))).iso : hoje
   const limite = somarDias(hoje, -TETO_DIAS)
@@ -86,7 +105,8 @@ export async function responsaveisEfetivos(
       responsavel: c.responsavel,
       responsavelDesde: c.responsavel_desde,
       aguardandoDesde: c.aguardando_desde,
-      ultima: ultimaPor.get(c.id) ?? null,
+      nossaEm: janelaPor.get(c.id)?.nossa_em ?? null,
+      clienteDepois: janelaPor.get(c.id)?.cliente_depois ?? null,
     }, agora, marcacoes))
   }
   return resultado
@@ -104,11 +124,12 @@ async function podeSerResponsavel(db: Db, userId: string) {
 
 /**
  * M3: quem responde primeiro assume. Chamar dentro da transação que detém a trava da conversa,
- * depois de gravar o envio aceito. Não troca um responsável que ainda vale.
+ * com `livre` conferido ANTES de gravar o envio (o próprio envio mudaria a janela da R16).
  */
-export async function assumirAoResponder(tx: Prisma.TransactionClient, conversationId: string, userId: string, agora = new Date()) {
-  if (await responsavelEfetivo(tx, conversationId, agora)) return false
-  if (!(await podeSerResponsavel(tx, userId))) return false
+export async function assumirAoResponder(
+  tx: Prisma.TransactionClient, conversationId: string, userId: string, livre: boolean, agora = new Date(),
+) {
+  if (!livre || !(await podeSerResponsavel(tx, userId))) return false
   await tx.waConversation.update({
     where: { id: conversationId },
     data: { responsavel_id: userId, responsavel_desde: agora },
