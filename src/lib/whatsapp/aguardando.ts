@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { ehSoConfirmacao } from './confirmacao'
 import { travarConversa } from './conversa-lock'
 import { medirWhatsApp } from './metricas'
+import { assumirAoResponder } from './responsavel'
 
 // Publicação da v0.21.8. A revisão das pendências anteriores é a etapa 10 (M10).
 const PUBLICACAO_DO_SELO = Date.parse('2026-12-04T06:39:48.893Z')
@@ -23,7 +24,10 @@ const CAMPOS = {
 
 type Mensagem = Prisma.WaMessageGetPayload<{ select: typeof CAMPOS }>
 
-function ehEnvioAceito(mensagem: Mensagem) {
+/** Envio nosso aceito pela Meta (não apagado, com ID e sem falha). */
+export function ehEnvioAceito(
+  mensagem: Pick<Mensagem, 'direction' | 'type' | 'wa_message_id' | 'status'>,
+) {
   return mensagem.direction === 'outbound' && mensagem.type !== 'deleted'
     && Boolean(mensagem.wa_message_id) && ['sent', 'delivered', 'read'].includes(mensagem.status)
 }
@@ -111,6 +115,10 @@ export async function registrarEnvioHumano(
       if (!(await travarConversa(tx, conversationId))) throw new Error('Conversa não encontrada')
       const salva = await tx.waMessage.update({ where: { id: messageId, conversation_id: conversationId }, data })
       await recalcularAguardando(tx, conversationId)
+      // M3: a primeira resposta humana aceita pela Meta assume a conversa sem responsável.
+      if (ehEnvioAceito(salva) && salva.sent_by && salva.sent_by !== 'ai' && !salva.forwarded) {
+        await assumirAoResponder(tx, conversationId, salva.sent_by)
+      }
       return salva
     })
     if (data.status === 'sent') resultado = 'ok'

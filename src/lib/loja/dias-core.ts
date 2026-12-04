@@ -259,3 +259,21 @@ export async function reivindicarLembrete(db: PrismaClient, iso: string): Promis
 export async function liberarLembrete(db: PrismaClient, iso: string): Promise<void> {
     await db.lojaLembrete.deleteMany({ where: { data: isoParaDataUTC(iso) } });
 }
+
+/** Marcações entre duas datas (inclusive), só data/aberto/abre/fecha: expediente do responsável (R16). */
+export async function marcacoesEntre(
+    db: Pick<PrismaClient, 'lojaDiaEspecial'>,
+    deIso: string,
+    ateIso: string,
+): Promise<MarcacaoDia[]> {
+    const linhas = await db.lojaDiaEspecial.findMany({
+        where: { data: { gte: isoParaDataUTC(deIso), lte: isoParaDataUTC(ateIso) } },
+        select: { data: true, aberto: true, abre: true, fecha: true },
+    });
+    return linhas.map((l) => ({
+        data: dataUTCParaIso(l.data),
+        aberto: l.aberto,
+        abre: l.abre ? hhmmParaTexto(l.abre) : null,
+        fecha: l.fecha ? hhmmParaTexto(l.fecha) : null,
+    }));
+}
