@@ -29,6 +29,7 @@ import { useInsertText } from './InsertTextContext'
 import { perfStart } from '@/lib/client-perf'
 import { useInboxData } from './InboxDataContext'
 import { ResponsavelConversa } from './ResponsavelConversa'
+import { desfazerFinalizacaoAction, finalizarConversaAction, type ResultadoAcaoFinalizar } from '../actions/finalizar'
 import type { ResponsavelEfetivo } from '@/lib/whatsapp/responsavel'
 
 type AiActivationPreview = {
@@ -55,7 +56,7 @@ interface ContactHeaderProps {
 
 export function ContactHeader({ contact, conversation, showBackButton, currentTags = [], responsavel = null, viram = [] }: ContactHeaderProps) {
   const router = useRouter()
-  const { role, tags } = useInboxData()
+  const { role, tags, userId, equipe } = useInboxData()
   const availableTags = role !== 'OPERADOR' ? tags : []
   // R17: limpar/excluir conversa só ADMIN+ (a rota confere no banco)
   const podeApagar = role === 'ADMIN' || role === 'SUPER_ADMIN'
@@ -72,15 +73,26 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [previewLoading, setPreviewLoading] = useState(false)
   const [aguardando, setAguardando] = useState(Boolean(conversation.aguardando_desde))
   const [dispensando, setDispensando] = useState(false)
+  // M5a: finalizar atendimento (etapa 8)
+  const [finalizada, setFinalizada] = useState({ status: conversation.status, por: conversation.finalizada_por })
+  const [finalizando, setFinalizando] = useState(false)
+  const [pendencia, setPendencia] = useState<{ desde: string; confirmacao: string } | null>(null)
 
-  useEffect(() => {
+  // Dados novos do servidor (outra conversa ou refresh) substituem o estado local, sem efeito.
+  const chaveServidor = `${conversation.id}|${String(conversation.aguardando_desde)}|${conversation.status}|${conversation.finalizada_por}`
+  const [chaveVista, setChaveVista] = useState(chaveServidor)
+  if (chaveVista !== chaveServidor) {
+    setChaveVista(chaveServidor)
     setAguardando(Boolean(conversation.aguardando_desde))
-  }, [conversation.id, conversation.aguardando_desde])
+    setFinalizada({ status: conversation.status, por: conversation.finalizada_por })
+  }
 
   useEffect(() => {
     function atualizar(e: Event) {
-      const { id, aguardando_desde } = (e as CustomEvent<Partial<WaConversation>>).detail
-      if (id === conversation.id && aguardando_desde !== undefined) setAguardando(Boolean(aguardando_desde))
+      const { id, aguardando_desde, status, finalizada_por } = (e as CustomEvent<Partial<WaConversation>>).detail
+      if (id !== conversation.id) return
+      if (aguardando_desde !== undefined) setAguardando(Boolean(aguardando_desde))
+      if (status !== undefined) setFinalizada({ status, por: finalizada_por ?? null })
     }
     window.addEventListener('wab-conversation-update', atualizar)
     return () => window.removeEventListener('wab-conversation-update', atualizar)
@@ -99,6 +111,50 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
       setDispensando(false)
     }
   }
+
+  const ERROS_FINALIZAR: Record<string, string> = {
+    SEM_PERMISSAO: 'Só o responsável ou ADMIN pode fazer isso',
+    JA_FINALIZADA: 'Esta conversa já foi finalizada',
+    JA_REABERTA: 'O cliente escreveu de novo e a conversa já reabriu',
+  }
+
+  async function aplicarFinalizar(acao: Promise<ResultadoAcaoFinalizar>, sucesso: string, comDesfazer: boolean) {
+    setFinalizando(true)
+    try {
+      const r = await acao
+      if (r.success) {
+        setPendencia(null)
+        router.refresh()
+        if (comDesfazer) {
+          toast.success(sucesso, { duration: 10000, action: { label: 'Desfazer', onClick: () => void handleDesfazer() } })
+        } else {
+          toast.success(sucesso)
+        }
+      } else if (r.code === 'PENDENCIA') {
+        setPendencia({ desde: r.aguardandoDesde, confirmacao: r.confirmacao })
+      } else {
+        setPendencia(null)
+        toast.error(ERROS_FINALIZAR[r.code] ?? 'Não foi possível atualizar a conversa')
+      }
+    } catch {
+      toast.error('Não foi possível atualizar a conversa')
+    } finally {
+      setFinalizando(false)
+    }
+  }
+
+  function handleFinalizar(confirmacao?: string) {
+    if (finalizando) return
+    void aplicarFinalizar(finalizarConversaAction(conversation.id, confirmacao), 'Atendimento finalizado', true)
+  }
+
+  async function handleDesfazer() {
+    await aplicarFinalizar(desfazerFinalizacaoAction(conversation.id), 'Finalização desfeita', false)
+  }
+
+  const estaFinalizada = finalizada.status === 'resolved'
+  const podeDesfazer = estaFinalizada && (finalizada.por === userId || role === 'ADMIN' || role === 'SUPER_ADMIN')
+  const quemFinalizou = finalizada.por === userId ? 'você' : equipe.find((p) => p.id === finalizada.por)?.nome
 
   const { active } = useSelectionState()
   const { requestInsert } = useInsertText()
@@ -240,6 +296,21 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
               responsavel_desde: conversation.responsavel_desde ? new Date(conversation.responsavel_desde).toISOString() : null,
             }}
           />
+          {estaFinalizada && (
+            <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground mt-0.5">
+              <span className="whitespace-nowrap">Atendimento finalizado{quemFinalizou ? ` por ${quemFinalizou}` : ''}</span>
+              {podeDesfazer && (
+                <button
+                  type="button"
+                  disabled={finalizando}
+                  onClick={() => void handleDesfazer()}
+                  className="font-medium text-primary hover:underline disabled:opacity-50"
+                >
+                  Desfazer
+                </button>
+              )}
+            </p>
+          )}
           {availableTags.length > 0 && (
             <ConversationTagPanel
               conversationId={conversation.id}
@@ -272,6 +343,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         onDelete={podeApagar ? () => { setDialogType('delete'); setDialogOpen(true) } : undefined}
         onSearch={() => setSearchOpen(true)}
         onNaoPrecisa={aguardando && !dispensando ? handleNaoPrecisa : undefined}
+        onFinalizar={!estaFinalizada && !finalizando ? () => handleFinalizar() : undefined}
       />
 
       <OrcamentoModal
@@ -303,6 +375,30 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
               disabled={resolving}
             >
               Sim, {dialogType === 'delete' ? 'Excluir Chat' : 'Limpar Mensagens'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={pendencia !== null} onOpenChange={(aberto) => { if (!aberto) setPendencia(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cliente aguardando resposta</AlertDialogTitle>
+            <AlertDialogDescription suppressHydrationWarning>
+              {pendencia && `Há mensagem do cliente sem resposta desde ${new Date(pendencia.desde).toLocaleString('pt-BR', { timeZone: 'America/Recife', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. `}
+              Finalizar mesmo assim? O cliente não recebe nada e a conversa reabre se ele escrever de novo.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={finalizando}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault()
+                if (pendencia) handleFinalizar(pendencia.confirmacao)
+              }}
+              disabled={finalizando}
+            >
+              Finalizar mesmo assim
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

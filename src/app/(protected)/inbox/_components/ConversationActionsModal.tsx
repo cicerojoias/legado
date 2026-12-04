@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Eraser, Trash2, Receipt, Bot, Search, Check } from 'lucide-react'
+import { X, Eraser, Trash2, Receipt, Bot, Search, Check, CircleCheckBig } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ConversationActionsModalProps {
@@ -18,6 +18,8 @@ interface ConversationActionsModalProps {
   onDelete?:   () => void
   onSearch:    () => void
   onNaoPrecisa?: () => void
+  /** M5a: sem a função (já finalizada), o botão não aparece */
+  onFinalizar?: () => void
 }
 
 export function ConversationActionsModal({
@@ -31,6 +33,7 @@ export function ConversationActionsModal({
   onDelete,
   onSearch,
   onNaoPrecisa,
+  onFinalizar,
 }: ConversationActionsModalProps) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => { setMounted(true) }, [])
@@ -143,6 +146,21 @@ export function ConversationActionsModal({
                     <Check className="w-4 h-4 text-muted-foreground" />
                   </span>
                   <span className="text-sm font-medium">Não precisa</span>
+                </button>
+              )}
+
+              {onFinalizar && (
+                <button
+                  onClick={() => { onFinalizar(); onClose() }}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                >
+                  <span className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <CircleCheckBig className="w-4 h-4 text-primary" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-medium">Finalizar atendimento</span>
+                    <span className="block text-xs text-muted-foreground mt-0.5">Só para a equipe; o cliente não recebe nada</span>
+                  </span>
                 </button>
               )}
 
