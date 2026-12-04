@@ -161,7 +161,7 @@ Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
 |---|---|---|
 | M15 | Automático | decidido por assunto: M15a–k |
-| M16 | Aprendizado: **não aprende tom com a equipe** (há erros de escrita). Aprendizado de fatos (só com aprovação) a confirmar | tom confirmado em 03/12/2026; fatos em aberto |
+| M16 | Aprendizado: **não aprende tom com a equipe** (há erros de escrita). Fatos (preço, prazo, serviço, regra) viram proposta e só entram na base com o ok do Richard | confirmado em 03/12/2026 |
 | M16a | Tom da IA definido à parte: jeito de escrever, quebra de texto, resposta dividida em mensagens curtas (sem textão), variação de emojis (coração só 💚) | a decidir depois de M21 |
 | M17 | "É robô?" | 1 ignora · 2 equipe, nunca finge ser humano (rec.) · 3 diz que é virtual |
 | M18 | Medição 90 dias | 1 pular · 2 rápida antes, até 100 casos (rec.) · 3 medir e parar |
