@@ -17,6 +17,6 @@ export const LOJA = {
     ouro16k:
       'https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-ouro-16k-abauladas-classicas-0v7t9z?largura=3',
     prata990:
-      'https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-prata-990-35mm-abauladas-classicas-xeoysl',
+      'https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-prata-990-abauladas-classicas-xeoysl?largura=3',
   },
 } as const

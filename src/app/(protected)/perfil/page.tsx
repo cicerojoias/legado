@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.3', data: '03/12/2026', resumo: 'WAB: o link da aliança de prata 990 que a IA envia também abre na largura de 3 mm.' },
     { versao: '0.21.2', data: '03/12/2026', resumo: 'WAB: o link da aliança 16k que a IA envia abre na largura de 3 mm, a mesma do valor inicial.' },
     { versao: '0.21.1', data: '03/12/2026', resumo: 'Segurança: Next atualizado para a 16.4.6, fora da faixa com falhas conhecidas.' },
     { versao: '0.21.0', data: '03/12/2026', resumo: 'Tabela de alianças no app: botão 💍 em Hoje e na conversa do WhatsApp, com largura, peso e valor do par em 16k e 18k. ADMIN muda a cotação do ouro (Perfil ou na própria tabela) e os valores e o "a partir de" da IA atualizam juntos.' },
