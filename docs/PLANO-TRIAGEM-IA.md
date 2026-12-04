@@ -1,6 +1,6 @@
 # Plano — Triagem da IA e lembretes de resposta
 
-> 03/12/2026. Proposta inicial; nada implementado. Começa **depois** de [PLANO-SEGURANCA-REPO.md](./PLANO-SEGURANCA-REPO.md). Contexto da IA: [PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md).
+> 03/12/2026. Decisões M1–M21 fechadas, em revisão (seção "Revisão geral"); só a tabela de alianças e os textos da base estão no ar. Começa **depois** de [PLANO-SEGURANCA-REPO.md](./PLANO-SEGURANCA-REPO.md). Contexto da IA: [PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md).
 
 ## Pedido do Richard
 - A IA avalia se consegue responder sem erro. Se sim, responde.
@@ -73,9 +73,9 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 | T9 | 👍/👎 na sugestão; rever em 4 semanas entre abrir e clique | confirmado em 03/12/2026 |
 | T10 | Plano da Etapa 1 (tabela, até R$1 de teste, 90 dias, publicar) | aprovado em 03/12/2026; início após o ok na revisão de riscos |
 | T11 | Liberar para todos com acesso ao Inbox, não só o Richard (substitui "só para o Richard" do plano) | confirmado em 03/12/2026 |
-| T3 | Noite e loja fechada | aberto |
-| T4 | Lembrete só para a equipe ou também ao cliente | interpretado como equipe; confirmar |
-| T5 | Responsável pelos acionamentos | aberto |
+| T3 | Noite e loja fechada | resolvido: M13 |
+| T4 | Lembrete só para a equipe | resolvido: M8 (cliente só recebe o aviso de fechado, M13) |
+| T5 | Responsável pelos acionamentos | resolvido: M3–M5, M8 |
 | T6 | Agendador: Supabase a cada 10 min | confirmado e instalado em 03/12/2026 |
 
 ## Estado da conversa e aprendizado (03/12/2026)
@@ -91,8 +91,8 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 - **Meta inicial (provisória):** até 10% de avisos desnecessários e nenhum cliente esquecido nos casos críticos do teste.
 
 ## Etapa 1 — Sugestão ao abrir (03/12/2026)
-**Confirmado:** cartão acima do campo com Usar, 👍, 👎, ×; gera ao abrir; "Usar" só preenche o campo, nunca envia; 👍/👎 alimentam o aprendizado.
-**Plano técnico: aguardando aprovação.**
+**Confirmado:** cartão acima do campo com Usar, 👍, 👎, ×; gera 1 min após a última mensagem (M14); "Usar" só preenche o campo, nunca envia; 👍/👎 alimentam o aprendizado.
+**Plano técnico: base da entrega C; onde divergir, valem as decisões M.**
 
 1. **Decisão da IA** (uma chamada, formato fixo): responder / acionar / ignorar, assunto, item da base, texto. Regras grátis antes; conferência de preço, prazo e link no código depois. Só "responder" mostra texto; "acionar" mostra o motivo.
 2. **Geração:** não gera se a equipe já respondeu, se é só "ok" ou com IA automática ligada na conversa. Uma por última mensagem recebida, compartilhada entre aparelhos; mensagem nova invalida. Só GERENTE+ ativo, limite por usuário, teto diário no banco e chave de desligar.
@@ -100,7 +100,7 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 4. **Sinais:** usada sem mudança = acerto forte; editada = diferença guardada; mudança de preço/prazo/informação = revisão; 👎 pede motivo (informação errada, não entendeu, tom ruim, não precisava); × e ignorar = neutros; resposta sem usar = comparação, não erro.
 5. **Aprendizado:** nesta etapa só coleta. Tom não é aprendido com a equipe (M16); fato só muda com aprovação do Richard.
 6. **Banco:** uma tabela nova para sugestão, decisão, sinal, autor, texto final e custo; única por conversa + mensagem; RLS ligado e sem acesso anon/authenticated. Guarda proposta: 90 dias. Backup restaurado antes.
-7. **Teste antes de publicar:** 60 casos (os 40 já usados + 20 de acionar/ignorar), poucos centavos; teste da tela no celular; liberar primeiro só para o Richard.
+7. **Teste antes de publicar:** 60 casos (os 40 já usados + 20 de acionar/ignorar), poucos centavos; teste da tela no celular; aberto a todos do Inbox (T11). Volume e custo: M18.
 
 Fora da etapa: envio automático novo, acionamento por push, lembretes e pausa quando humano responde (próximas etapas).
 
@@ -128,7 +128,7 @@ Fatos: 651 de 652 conversas "open" com IA desligada e 1 "open" com IA ligada, ne
 | Métrica enganosa | Medir tempo de resposta e clientes esquecidos, não só 👍 |
 
 ## Conselho e decisões do módulo completo (03/12/2026)
-Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da sugestão. O Richard quer decidir o módulo completo e **sem fila**. Enquanto M14 e M19 não forem decididas, T10 fica suspenso.
+Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da sugestão. O Richard quer decidir o módulo completo e **sem fila**. T10 foi substituído por M18, M20 e M21.
 
 | # | Assunto | Status |
 |---|---|---|
@@ -144,7 +144,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M8 | Só "aguardando nós", em tempo de loja aberta: 30 min ao responsável (todos se não houver), 2 h a todos, aviso antes da janela de 24 h (ainda no expediente) e resumo no fim do dia; agrupado, rechecado antes do envio; responder, "Não precisa" ou Finalizar cancela | confirmado |
 | M9 | Detectar promessas nossas + botão "Me lembrar" + transcrever áudios enviados. "Já te aviso" = 2 h de loja; data dita = manhã do dia (ou próximo aberto); sem data = pergunta, senão 1 dia aberto. Avisa quem prometeu e o responsável; +2 h, todos. Data ajustável em 1 toque; dúvida mantém a promessa aberta | confirmado |
 | M10 | Ao ligar: novas + últimos 7 dias em "Revisar", com selo e sem push; mais antigas finalizadas sem apagar; mensagem nova reabre; marcação reversível (recomendação mudou de 2 para 3) | confirmado |
-| M11 | Sugestão gerada 1 min após a última mensagem do cliente, pronta ao abrir; mensagem nova zera o relógio. Aos 2 min, IA só envia assunto simples e certo se ninguém respondeu e ninguém está no chat; abriu e saiu = +2 min. Uma parte incerta, reclamação, negociação ou pagamento pendente = equipe. Antes das conferências, só registra o que enviaria | confirmado; assuntos dependem de M15 |
+| M11 | Sugestão gerada 1 min após a última mensagem do cliente, pronta ao abrir; mensagem nova zera o relógio. Aos 2 min, IA só envia assunto simples e certo se ninguém respondeu e ninguém está no chat; abriu e saiu = +2 min. Uma parte incerta, reclamação, negociação ou pagamento pendente = equipe. Antes das conferências, só registra o que enviaria | confirmado; assuntos em M15a–k |
 | M12 | IA não sabe: silêncio para o cliente + "Precisa de você" no app (sem novo toque); cobrança do cliente ("oi?", "alguém?") avisa todos na hora. Só liga após os lembretes M8 funcionarem | confirmado |
 | M13 | Loja fechada: fácil (liberado), IA responde; difícil, cliente recebe **uma vez**, após 2 min sem resposta da equipe: "Oi! Agora a loja está fechada e reabre {dia} às {hora}. Nossa equipe já foi avisada e vai te responder assim que possível 💚". Equipe avisada na hora (mesmo fora do expediente) e de novo na abertura, se ninguém respondeu. Exceção à M12. Dia/hora da agenda da loja; domingo sem confirmação = texto sem a reabertura (proposto); "já foi avisada" só se o push saiu; reclamação sem 💚 | confirmado; proteções propostas |
 | M13a | Avisos de mensagem sem horário de silêncio (cada um silencia o próprio celular) | confirmado |
@@ -157,12 +157,12 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 | M14 | Opção 3: pronto ao 1 min, **sem chave de troca**; na revisão de alguns meses, sugerir "gerar ao abrir" (chat fechado só os simples aos 2 min) se mais de 35% das sugestões não forem vistas (substitui T9 "ao abrir"). Botão "Sugerir agora"; [valor] bloqueia o envio; Usar, 👍, 👎, × | confirmado |
 | M0 | Princípio: na dúvida, perder cliente pesa mais que incomodar a equipe, por enquanto | confirmado |
 
-Abertas ("rec." = recomendação, não decisão):
+Continuação:
 | # | Assunto | Opções |
 |---|---|---|
 | M15 | Automático | decidido por assunto: M15a–k |
 | M16 | Aprendizado: **não aprende tom com a equipe** (há erros de escrita). Fatos (preço, prazo, serviço, regra) viram proposta e só entram na base com o ok do Richard | confirmado em 03/12/2026 |
-| M16a | Tom da IA definido à parte: jeito de escrever, quebra de texto, resposta dividida em mensagens curtas (sem textão), variação de emojis (coração só 💚) | a decidir depois de M21 |
+| M16a | Tom da IA definido à parte: jeito de escrever, quebra de texto, resposta dividida em mensagens curtas (sem textão), variação de emojis (coração só 💚) | a decidir junto da revisão das respostas (M18) |
 | M17 | "É robô?" — aberta: silêncio, avisa a equipe e pausa a IA na conversa até alguém assumir; nunca finge ser humano. Fechada: avisa a equipe e, sem resposta após um tempo (proposta: 10 min), confirma que é assistente virtual e informa dia e hora do próximo expediente pela agenda (sem horário confirmado, não inventa); depois segue pausada | confirmado em 03/12/2026; os 10 min e o texto são propostas |
 | M18 | Teste rápido com conversas dos últimos 90 dias: até 100 casos, até R$1 de OpenAI, sem enviar nada e sem nome/telefone nos campos; antes da entrega da IA, sem travar as partes sem IA. O Richard vê o resultado e **revisa as respostas da IA antes de as sugestões irem ao ar** | confirmado em 03/12/2026 |
 | M19 | Três entregas, cada uma publicada e testada antes da próxima: **A** conversas (lido, Aguardando, responsável, fotos, Finalizar) → **B** avisos (lembretes, janela 24 h, promessas, "Me lembrar", loja fechada, pausar IA) → **C** IA (teste rápido → revisão das respostas pelo Richard → sugestões, 👍/👎, orçamento pendente, tom, liberação por assunto) | confirmado em 03/12/2026 |
@@ -180,7 +180,7 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 
 **Fato (03/12/2026):** só 3 das 5 contas GERENTE+ têm aparelho inscrito em push, e uma responde ~70% das mensagens. "Todos são avisados" depende de inscrever as demais (a combinar).
 
-## M15 por assunto (em decisão)
+## M15 por assunto (decidido)
 **Tom (confirmado):** coração só verde 💚, nunca amarelo.
 | # | Assunto | Status |
 |---|---|---|
@@ -191,7 +191,7 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 | M15c | 🟢 cartão até 10x sem juros, Pix, dinheiro, sem boleto; desconto à vista existe (dinheiro ou Pix), percentual só a equipe; encomenda: normalmente 50% de entrada e 50% depois, cada parte no cartão, Pix ou dinheiro. Equipe: chave Pix, percentual, comprovante, "já paguei", valor em reais | confirmado |
 | M15d | 🟢 explica o envio pelos Correios (base atual); ao querer enviar, passa à equipe. Equipe: valor do frete, rastreio, "já chegou?", atraso, extravio, seguro | confirmado |
 | M15e | 🟢 níveis, não fazemos, prazo, garantia e pedir foto para o preço (chegou, equipe). Prazo: "em média **15 dias úteis**, podendo sair antes" (corrige D6/base atual, que diz 15 dias). Garantia: "Sim! O Intermediário tem 6 meses e o Avançado, 1 ano de garantia para qualquer defeito na aplicação 😊 Como em qualquer banho, o uso e o atrito do dia a dia podem causar desgaste natural e arranhões e, por serem próprios do uso, eles não entram na garantia. Nós caprichamos na qualidade do banho e te orientamos com os melhores cuidados para que a sua peça dure bastante 💚" Equipe: valor, "minha peça aceita?", prazo garantido, urgência, reclamação | confirmado |
-| M15f | Alianças: tabela por largura, valor **do par**; cotação no Perfil (definida pela loja); 18k = peso × cotação, 16k = peso × 2/3 da cotação; "a partir de" = menor linha da tabela (hoje 16k R$900, 18k R$1.800; substitui D10 e a regra do 18k só orçamento). Tamanho do dedo não muda o valor até o aro 34; acima, equipe. Correção: 18k 3,5 mm = 2,7 g e 4,0 mm = 2,9 g (confirmar com o ourives); 16k 7,0 mm = peso × regra (R$1.950). Tabela também visível no app para a equipe usar no balcão: botão no topo da tela Hoje e atalho na conversa do WhatsApp; toda a equipe consulta, só ADMIN+ muda a cotação, com data da mudança. Falta: link do modelo (hoje é o de 3,5 mm) | regra confirmada; detalhes em decisão |
+| M15f | Alianças: tabela por largura, valor **do par**; cotação no Perfil (definida pela loja); 18k = peso × cotação, 16k = peso × 2/3 da cotação; "a partir de" = menor linha da tabela (hoje 16k R$900, 18k R$1.800; substitui D10 e a regra do 18k só orçamento). Tamanho do dedo não muda o valor até o aro 34; acima, equipe. Correção: 18k 3,5 mm = 2,7 g e 4,0 mm = 2,9 g (confirmar com o ourives); 16k 7,0 mm = peso × regra (R$1.950). Tabela também visível no app para a equipe usar no balcão: botão no topo da tela Hoje e atalho na conversa do WhatsApp; toda a equipe consulta, só ADMIN+ muda a cotação, com data da mudança. Link: M15f-5 | confirmado; falta o ourives (2,7 e 2,9 g) |
 | M15f-4 | Tabela publicada antes do módulo (v0.21.0): tela /tabela-aliancas, 💍 em Hoje e na conversa, cotação com histórico (`cotacoes_ouro`), IA com "a partir de". 18k 3,5 e 4,0 mm ocultas até o ourives confirmar 2,7 e 2,9 g. Valor arredonda para o real mais próximo. Backup `cicero-joias-public-20261203-antes-cotacao-ouro.dump` (18 tabelas restauradas, contagens iguais; SQL e troca de cotação ensaiados) | banco aplicado em 03/12/2026 |
 | M15f-5 | Link do 16k passa a abrir na largura de 3 mm (`?largura=3`), a linha do "a partir de"; prata 990 também (R$300 = par de 3 mm) | confirmado em 03/12/2026 |
 | M15f-7 | Joia sob medida/peça especial: em média 15 dias **úteis**. Base, menu e FAQ atualizados, junto com o banho (M15e) | confirmado em 03/12/2026 |
@@ -200,3 +200,24 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 | M15i | 🟢 Serviço fora das listas: não nega nem promete, pede foto/detalhes ("Pode me mandar uma foto ou explicar um pouquinho mais? Vou verificar pra você 😊") e avisa a equipe. Nas listas: faz / não faz / depende | confirmado em 03/12/2026, construir com o módulo |
 | M15j | 🟢 Só saudação de quem já conversou: aos 2 min, "Bom dia! 😊 Como posso te ajudar?", sem aviso extra. Com pendência (pedido, orçamento, promessa), não cumprimenta como assunto novo: equipe. Primeiro contato: boas-vindas com menu | confirmado em 03/12/2026, construir com o módulo |
 | M15k | Liberação por assunto: **5 conferências certas seguidas** naquele assunto + ok do Richard na primeira liberação (o app avisa). 👎 bloqueia na hora e zera; preço/prazo errado ou informação inventada bloqueia. Orçamento, negociação, reclamação e pagamento pendente nunca automáticos. Substitui o "20 no total, 3+ por assunto" da T2 | confirmado em 03/12/2026 |
+
+## Revisão geral 1 (03/12/2026; leitura do plano, de `ai-responder.ts`, `ai-prompt.ts` e do schema)
+Segunda revisão: em chat novo, só leitura, sem presumir que esta está certa.
+
+| # | Nível | Achado | Proposta | Status |
+|---|---|---|---|---|
+| R1 | Crítico | `ia_ativa` por conversa responde tudo em ~6 s, sem M11/M15k, e não recheca resposta humana antes de enviar; prompt promete "vou passar para a equipe" (contra M12) | unificar com o módulo | aberto |
+| R2 | Crítico | M19 trata A/B como partes sem IA, mas M6 (finalizar automático) e M9 (promessas, transcrição de enviados) usam IA, antes do teste M18 | A/B só com regras; parte com IA vai para C | aberto |
+| R3 | Crítico | M21 cobre R$1 de teste; custo mensal de produção (sugestões, análise, transcrição) não foi autorizado | teto mensal com corte e aviso | aberto |
+| R4 | Crítico | 1–2 min não cabem no agendador de 10 min; `after()` com espera não foi validado na Vercel | tarefa de 1 min no Supabase, idempotente, a provar antes | aberto |
+| R5 | Alto | "Só conta autor humano" × IA que respondeu certo: conversa ficaria Aguardando para sempre; aviso de fechado, menu e "vou verificar" não podem limpar o selo | só resposta humana ou resposta final da IA limpa; as demais não | aberto |
+| R6 | Alto | M15i "Vou verificar pra você" é promessa: precisa abrir pendência (M9) e vencer a trava antiga contra promessas | permitir só esse texto, sempre com pendência e aviso | aberto |
+| R7 | Alto | Loja fechada + "é robô?": M13 (2 min) e M17 (10 min) podem mandar duas mensagens | M17 substitui M13 nessa conversa | aberto |
+| R8 | Alto | "Conferência certa" (M15k) não definida: quem conta, se editada conta, se 1 pessoa basta | definir | aberto |
+| R9 | Alto | 2 de 5 contas sem push; "todos avisados" e "equipe já foi avisada" dependem disso | inscrever antes da entrega B | aberto |
+| R10 | Médio | Sugestão com preço envelhece se a cotação mudar | invalidar também na mudança de cotação e reconferir ao enviar | proposta técnica |
+| R11 | Médio | Regra "não citar grama" só na FAQ de compra | levar à lista NUNCA | proposta técnica |
+| R12 | Médio | Privacidade: aviso ao cliente e política da OpenAI seguem sem decisão | decidir antes do primeiro envio automático | aberto |
+| R13 | Médio | Fotos de perfil: armazenamento e acesso a planejar (M4a) | planejar na entrega A; permissão pergunta antes | proposta técnica |
+| R14 | Médio | Falta modo de desligar tudo e limite diário no módulo inteiro (só na Etapa 1 antiga) | chave geral + limite, só ADMIN+ | proposta técnica |
+| R15 | Médio | Uber (M15a-3) e peso 18k (M15f) sem confirmação externa | manter 🟡/ocultos | pendente externo |
