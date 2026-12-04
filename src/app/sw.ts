@@ -117,6 +117,19 @@ type LojaDiaPayload = {
   unreadCount: number
 }
 
+// Aviso de passagem de conversa (etapa 6 da entrega A, R22): só para a pessoa avisada,
+// com tag própria para não empilhar com as mensagens do cliente (`wab-<id>`).
+type ResponsavelPayload = {
+  title: string
+  body: string
+  icon: string
+  badge: string
+  type: 'wa-responsavel'
+  conversationId: string
+  url: string
+  unreadCount: number
+}
+
 const MAX_STACKED_MESSAGES = 3
 
 // ─── Push handler ─────────────────────────────────────────────────────────────
@@ -126,9 +139,9 @@ const MAX_STACKED_MESSAGES = 3
 self.addEventListener('push', (event) => {
   if (!event.data) return
 
-  let payload: PushPayload | DailySummaryPayload | LojaDiaPayload
+  let payload: PushPayload | DailySummaryPayload | LojaDiaPayload | ResponsavelPayload
   try {
-    payload = event.data.json() as PushPayload | DailySummaryPayload | LojaDiaPayload
+    payload = event.data.json() as PushPayload | DailySummaryPayload | LojaDiaPayload | ResponsavelPayload
   } catch {
     return // malformed payload — ignore silently
   }
@@ -169,6 +182,18 @@ self.addEventListener('push', (event) => {
           badge: payload.badge,
           tag: `loja-dia-${payload.dia}`,
           data: { url: payload.url, type: 'loja-dia' },
+        })
+        return
+      }
+
+      if ('type' in payload && payload.type === 'wa-responsavel') {
+        await self.registration.showNotification(payload.title, {
+          body: payload.body,
+          icon: payload.icon,
+          badge: payload.badge,
+          tag: `wab-resp-${payload.conversationId}`,
+          renotify: true,
+          data: { url: payload.url, conversationId: payload.conversationId, type: 'wa-responsavel' },
         })
         return
       }

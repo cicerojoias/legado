@@ -76,6 +76,37 @@ export async function dispatchPushForConversation(
   }
 }
 
+/**
+ * Aviso de passagem de conversa (etapa 6, R22) só para as pessoas indicadas (GERENTE+ ativas).
+ * Não lança: falha de push não desfaz a passagem. Log só com contagens.
+ */
+export async function dispatchPushParaUsuarios(
+  userIds: string[],
+  conversationId: string,
+  mensagem: (userId: string) => { title: string; body: string },
+): Promise<void> {
+  if (userIds.length === 0) return
+  try {
+    const subscriptions = await prisma.waPushSubscription.findMany({
+      where: { userId: { in: userIds }, user: { ativo: true, role: { in: ['GERENTE', 'ADMIN', 'SUPER_ADMIN'] } } },
+      select: { endpoint: true, p256dh: true, auth: true, userId: true },
+    })
+    const results = await Promise.allSettled(subscriptions.map((sub) => sendPush(sub.endpoint, sub.p256dh, sub.auth, {
+      ...mensagem(sub.userId),
+      icon: '/icon-192.png',
+      badge: '/notification-badge-v2.png',
+      type: 'wa-responsavel',
+      conversationId,
+      url: `/inbox/${conversationId}`,
+      unreadCount: 0,
+    })))
+    const failed = results.filter((r) => r.status === 'rejected')
+    console.log(`[push-dispatcher] Aviso de responsável da conversa ${conversationId}: ${results.length - failed.length} aceito(s), ${failed.length} falha(s)`, failed.map(statusDaFalha))
+  } catch (error) {
+    console.error('[push-dispatcher] Erro no aviso de responsável:', error instanceof Error ? error.message : 'desconhecido')
+  }
+}
+
 /** Só o código HTTP da falha: o erro do web-push traz o endereço do aparelho. */
 function statusDaFalha(falha: PromiseRejectedResult): number | string {
   const statusCode = (falha.reason as { statusCode?: unknown } | null)?.statusCode
