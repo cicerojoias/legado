@@ -206,7 +206,7 @@ Segunda revisão: em chat novo, só leitura, sem presumir que esta está certa.
 
 | # | Nível | Achado | Proposta | Status |
 |---|---|---|---|---|
-| R1 | Crítico | `ia_ativa` por conversa responde tudo em ~6 s, sem M11/M15k, e não recheca resposta humana antes de enviar; prompt promete "vou passar para a equipe" (contra M12) | unificar com o módulo | aberto |
+| R1 | Crítico | `ia_ativa` por conversa responde tudo em ~6 s, sem M11/M15k, e não recheca resposta humana antes de enviar; prompt promete "vou passar para a equipe" (contra M12) | unificar: botão vira "Pausar / Retomar IA"; ligada, só envia assunto liberado, após 2 min, com as travas; modo antigo desligado na entrega B (até C, sem envio automático além do menu/boas-vindas); prompt perde "vou passar para a equipe" | confirmado em 03/12/2026 |
 | R2 | Crítico | M19 trata A/B como partes sem IA, mas M6 (finalizar automático) e M9 (promessas, transcrição de enviados) usam IA, antes do teste M18 | A/B só com regras; parte com IA vai para C | aberto |
 | R3 | Crítico | M21 cobre R$1 de teste; custo mensal de produção (sugestões, análise, transcrição) não foi autorizado | teto mensal com corte e aviso | aberto |
 | R4 | Crítico | 1–2 min não cabem no agendador de 10 min; `after()` com espera não foi validado na Vercel | tarefa de 1 min no Supabase, idempotente, a provar antes | aberto |
