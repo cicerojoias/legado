@@ -8,7 +8,7 @@ import { PAPEIS_RESPONSAVEL } from './responsavel'
  * desta publicação (as linhas novas nascem com data zero). Leitura anterior = ainda não viu, até
  * a pessoa abrir de novo (erro do lado seguro).
  */
-export const PUBLICACAO_DO_QUEM_VIU = Date.parse('2026-12-04T22:00:00.000Z')
+export const PUBLICACAO_DO_QUEM_VIU = Date.parse('2026-12-04T22:45:00.000Z')
 
 type Db = PrismaClient | Prisma.TransactionClient
 
