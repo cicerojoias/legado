@@ -116,18 +116,43 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
   const topSentinelRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const isAtBottomRef = useRef(true)
+  const acompanharFimRef = useRef(true)
   const rafRef = useRef<number | null>(null)
+  const ultimaLeituraRef = useRef<string | null | undefined>(undefined)
 
-  const scrollToBottom = useCallback((smooth = true) => {
+  const marcarSeVisivel = useCallback(() => {
     const el = scrollContainerRef.current
-    if (!el) return
-    if (smooth) {
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-    } else {
-      requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight
-      })
+    if (!el || document.visibilityState !== 'visible' || !document.hasFocus()) return
+    if (el.scrollHeight - el.scrollTop - el.clientHeight > BOTTOM_THRESHOLD) return
+
+    let ultima: WaMessage | undefined
+    for (const msg of messagesRef.current) {
+      if (msg.direction !== 'inbound' && !msg.wa_message_id) continue
+      if (!ultima) {
+        ultima = msg
+        continue
+      }
+      const ordem = new Date(msg.created_at).getTime() - new Date(ultima.created_at).getTime()
+      if (ordem > 0 || (ordem === 0 && msg.id > ultima.id)) ultima = msg
     }
+    const messageId = ultima?.id ?? null
+    if (ultimaLeituraRef.current === messageId) return
+    ultimaLeituraRef.current = messageId
+
+    void fetch(`/api/whatsapp/conversations/${conversationId}/mark-read`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messageId }),
+    }).then((res) => {
+      if (!res.ok) throw new Error('Falha ao marcar leitura')
+    }).catch(() => {
+      if (ultimaLeituraRef.current === messageId) ultimaLeituraRef.current = undefined
+    })
+  }, [conversationId])
+
+  const scrollToBottom = useCallback(() => {
+    const el = scrollContainerRef.current
+    el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [])
 
   const handleScroll = useCallback(() => {
@@ -140,6 +165,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       // A. Controle do AtBottom
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
       isAtBottomRef.current = distanceFromBottom <= BOTTOM_THRESHOLD
+      if (isAtBottomRef.current) marcarSeVisivel()
 
       // B. Controle do Indicador de Data Flutuante
       const isScrollable = el.scrollHeight > el.clientHeight
@@ -175,7 +201,28 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
         setFloatingDateLabel(getDateLabel(activeMsgTimestamp))
       }
     })
-  }, [])
+  }, [marcarSeVisivel])
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const el = scrollContainerRef.current
+      if (el && acompanharFimRef.current) {
+        acompanharFimRef.current = false
+        el.scrollTop = el.scrollHeight
+      }
+      marcarSeVisivel()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [messages, marcarSeVisivel])
+
+  useEffect(() => {
+    document.addEventListener('visibilitychange', marcarSeVisivel)
+    window.addEventListener('focus', marcarSeVisivel)
+    return () => {
+      document.removeEventListener('visibilitychange', marcarSeVisivel)
+      window.removeEventListener('focus', marcarSeVisivel)
+    }
+  }, [marcarSeVisivel])
 
   // Limpar timeout do scroll ao desmontar
   useEffect(() => {
@@ -187,12 +234,10 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
   const handleJumpToBottom = useCallback(() => {
     scrollToBottom()
     setPendingCount(0)
-    fetch(`/api/whatsapp/conversations/${conversationId}/mark-read`, { method: 'POST' }).catch(() => {})
-  }, [conversationId, scrollToBottom])
+  }, [scrollToBottom])
 
   // Scroll inicial + reprocessar mídias pendentes ao abrir a conversa
   useEffect(() => {
-    scrollToBottom(false)
     perfEnd('chat-open', 'abrir chat (clique → mensagens)')
     clearPendingChatPreview()
     // Conversa aberta: remove as notificações acumuladas dela (como o WhatsApp faz)
@@ -206,8 +251,6 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
     if (initialMessages.some((m) => m.mediaId && !m.mediaUrl)) {
       void fetch(`/api/whatsapp/reprocess-media?conversationId=${conversationId}`, { method: 'POST' })
     }
-    // Marca mensagens como lidas ao abrir a conversa
-    fetch(`/api/whatsapp/conversations/${conversationId}/mark-read`, { method: 'POST' }).catch(() => {})
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Carrega a página anterior (mensagens mais antigas)
@@ -285,6 +328,8 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       const customEvent = e as CustomEvent<WaMessage>
       const newMsg = customEvent.detail
       if (newMsg && newMsg.conversation_id === conversationId) {
+        const jaExibida = messagesRef.current.some((m) => m.id === newMsg.id)
+        if (!jaExibida && isAtBottomRef.current) acompanharFimRef.current = true
         setMessages((prev) => {
           if (prev.some((m) => m.id === newMsg.id)) return prev
           return [...prev, newMsg]
@@ -292,9 +337,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
         if (newMsg.direction === 'outbound' && perfHas(`send-bubble:${newMsg.id}`)) {
           perfEnd(`send-bubble:${newMsg.id}`, 'envio: bolha na tela')
         }
-        if (isAtBottomRef.current) {
-          scrollToBottom()
-        } else if (newMsg.direction === 'inbound') {
+        if (!jaExibida && !isAtBottomRef.current && newMsg.direction === 'inbound') {
           setPendingCount((prev) => prev + 1)
         }
       }
@@ -336,7 +379,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       window.removeEventListener('wab-new-message', handleGlobalNewMessage)
       window.removeEventListener('wab-message-update', handleGlobalMessageUpdate)
     }
-  }, [conversationId, scrollToBottom])
+  }, [conversationId])
 
   // Escutar evento de scroll até mensagem específica (busca de palavras)
   useEffect(() => {

@@ -1,62 +1,70 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { markAsRead } from '@/lib/whatsapp/meta-client'
+import { medirWhatsApp } from '@/lib/whatsapp/metricas'
 import { createServerTiming } from '@/lib/server-timing'
+import { marcarConversaLida } from '@/lib/whatsapp/unread-manager'
+
+const uuid = z.string().uuid()
+const leituraSchema = z.object({ messageId: uuid.nullable().optional() })
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const inicio = performance.now()
+  let resultadoMetrica: 'ok' | 'erro' | undefined
   try {
     const timing = createServerTiming('api/whatsapp/mark-read')
+    const usuario = await exigirGerente()
+    if (!usuario) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
+
     const { id: conversationId } = await params
-
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
-    // 1. Zera o contador do usuário primeiro — o realtime limpa o badge sem esperar a Meta
-    // 2. Em paralelo, busca as inbound ainda não lidas
-    const [, unreadMessages] = await timing.measure('db', Promise.all([
-      prisma.waConversationRead.upsert({
-        where: { userId_conversationId: { userId: user.id, conversationId } },
-        update: { unreadCount: 0, lastReadAt: new Date() },
-        create: { userId: user.id, conversationId, unreadCount: 0 },
-      }),
-      prisma.waMessage.findMany({
-        where: {
-          conversation_id: conversationId,
-          direction: 'inbound',
-          status: { not: 'read' },
-        },
-        orderBy: { timestamp: 'desc' },
-        select: { id: true, wa_message_id: true },
-      }),
-    ]))
-
-    if (unreadMessages.length > 0) {
-      // 3. Na Meta basta marcar a mais recente: as anteriores da conversa também ficam lidas
-      const latestWithWaId = unreadMessages.find((msg) => msg.wa_message_id)
-      try {
-        if (latestWithWaId) await timing.measure('meta', markAsRead(latestWithWaId.wa_message_id!))
-        await timing.measure('update', prisma.waMessage.updateMany({
-          where: { id: { in: unreadMessages.map((msg) => msg.id) } },
-          data: { status: 'read' },
-        }))
-      } catch (err) {
-        console.error(`[mark-read] Falha ao marcar mensagens da conversa ${conversationId}:`, err)
-      }
+    if (!uuid.safeParse(conversationId).success) {
+      return NextResponse.json({ error: 'Conversa inválida' }, { status: 400 })
     }
 
+    // Um POST sem corpo mantém compatibilidade com a versão anterior do Inbox.
+    const raw = await req.text()
+    let body: unknown = {}
+    if (raw) {
+      try {
+        body = JSON.parse(raw)
+      } catch {
+        return NextResponse.json({ error: 'Leitura inválida' }, { status: 400 })
+      }
+    }
+    const parsed = leituraSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Leitura inválida' }, { status: 400 })
+    }
+
+    resultadoMetrica = 'erro'
+    const resultado = await timing.measure(
+      'db', marcarConversaLida(prisma, conversationId, usuario.id, parsed.data.messageId),
+    )
+    if (!resultado) return NextResponse.json({ error: 'Não encontrada' }, { status: 404 })
+
+    if (resultado.waMessageId) {
+      try {
+        await timing.measure('meta', markAsRead(resultado.waMessageId))
+      } catch (err) {
+        console.error('[mark-read] Falha ao enviar leitura à Meta:', err)
+      }
+    }
+    resultadoMetrica = 'ok'
     return NextResponse.json(
-      { ok: true, marked: unreadMessages.length },
-      { headers: { 'Server-Timing': timing.header() } }
+      { ok: true, marked: resultado.marked },
+      { headers: { 'Server-Timing': timing.header() } },
     )
   } catch (err) {
     console.error('[mark-read] Erro interno:', err)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
+  } finally {
+    medirWhatsApp('leitura', inicio, resultadoMetrica)
   }
 }

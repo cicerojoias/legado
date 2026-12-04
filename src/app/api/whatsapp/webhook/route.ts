@@ -4,7 +4,8 @@ import { WebhookPayload } from '@/lib/whatsapp/types'
 import { validateSignature } from '@/lib/whatsapp/validate-signature'
 import { processarWebhook, type ConversaAnterior, type EfeitosWebhook } from '@/lib/whatsapp/webhook-core'
 import { dispatchPushForConversation } from '@/lib/whatsapp/push-dispatcher'
-import { incrementUnreadForConversation } from '@/lib/whatsapp/unread-manager'
+import { sincronizarNaoLidas } from '@/lib/whatsapp/unread-manager'
+import { medirWhatsApp } from '@/lib/whatsapp/metricas'
 import { sendTextMessage } from '@/lib/whatsapp/meta-client'
 import { maybeRespondWithAI } from '@/lib/whatsapp/ai-responder'
 import { transcribeInboundAudio } from '@/lib/whatsapp/audio-transcriber'
@@ -77,7 +78,7 @@ async function trySendWelcomeMessage(
 const efeitos: EfeitosWebhook = {
   depois: (tarefa) => after(tarefa),
   enviarBoasVindas: trySendWelcomeMessage,
-  incrementarNaoLidas: incrementUnreadForConversation,
+  incrementarNaoLidas: (conversationId) => sincronizarNaoLidas(prisma, conversationId),
   enviarPush: dispatchPushForConversation,
   copiarMidia: persistMediaToR2,
   transcreverAudio: transcribeInboundAudio,
@@ -106,6 +107,8 @@ export async function GET(req: NextRequest) {
 
 // POST: Recebimento de eventos (mensagens, status, etc)
 export async function POST(req: NextRequest) {
+  const inicio = performance.now()
+  let resultadoMetrica: 'ok' | 'erro' | undefined
   try {
     // Só aceita o que a Meta assinou com o segredo do app (S2)
     const rawBody = await req.text()
@@ -121,6 +124,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Not a WhatsApp webhook' }, { status: 404 })
     }
 
+    resultadoMetrica = 'erro'
     const resultado = await processarWebhook(prisma, body, efeitos)
 
     // Algo não foi gravado: erro faz a Meta reenviar o pacote (o já gravado é ignorado)
@@ -129,9 +133,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Falha ao gravar' }, { status: 500 })
     }
 
+    resultadoMetrica = 'ok'
     return NextResponse.json({ status: 'ok' })
   } catch (err) {
     console.error('Webhook Error:', err)
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 })
+  } finally {
+    medirWhatsApp('webhook', inicio, resultadoMetrica)
   }
 }
