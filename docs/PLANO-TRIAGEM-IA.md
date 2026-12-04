@@ -213,7 +213,7 @@ Segunda revisão: em chat novo, só leitura, sem presumir que esta está certa.
 | R5 | Alto | "Só conta autor humano" × IA que respondeu certo: conversa ficaria Aguardando para sempre; aviso de fechado, menu e "vou verificar" não podem limpar o selo | só resposta humana ou resposta final da IA limpa; as demais não (boas-vindas, menu, aviso de fechado, "vou verificar"). "Não precisa" e Finalizar continuam limpando | confirmado em 04/12/2026 |
 | R6 | Alto | M15i "Vou verificar pra você" é promessa: precisa abrir pendência (M9) e vencer a trava antiga contra promessas | permitir só esse texto, sempre com pendência e aviso | confirmado em 04/12/2026 |
 | R7 | Alto | Loja fechada + "é robô?": M13 (2 min) e M17 (10 min) podem mandar duas mensagens | M17 substitui M13 nessa conversa: o cliente recebe só a de M17 | confirmado em 04/12/2026 |
-| R8 | Alto | "Conferência certa" (M15k) não definida: quem conta, se editada conta, se 1 pessoa basta | definir | aberto |
+| R8 | Alto | "Conferência certa" (M15k) não definida: quem conta, se editada conta, se 1 pessoa basta | acerto = usada sem mudar informação (vírgula/emoji pode) ou 👍; mudar preço, prazo ou informação = erro e zera. Qualquer pessoa da equipe conta; um acerto por conversa; ok final do Richard vendo os 5 exemplos | confirmado em 04/12/2026 |
 | R9 | Alto | 2 de 5 contas sem push; "todos avisados" e "equipe já foi avisada" dependem disso | inscrever antes da entrega B | aberto |
 | R10 | Médio | Sugestão com preço envelhece se a cotação mudar | invalidar também na mudança de cotação e reconferir ao enviar | proposta técnica |
 | R11 | Médio | Regra "não citar grama" só na FAQ de compra | levar à lista NUNCA | proposta técnica |
