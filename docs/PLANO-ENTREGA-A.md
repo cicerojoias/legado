@@ -4,7 +4,7 @@ Resumo:
 - **O que é:** primeira das três entregas da M19 (A conversas → B avisos → C IA). Só regras, nada pago, nenhum envio automático novo.
 - **Base:** seção "Entrega A" de [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md), com as decisões M, R1–R22 e os achados T-R2. Em conflito, R vence M e M vence T.
 - **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
-- **Estado (04/12/2026):** etapas 1 e 2 feitas localmente (v0.21.7, sem push). Próximo: ok do push da etapa 2, depois etapa 3 (banco).
+- **Estado (04/12/2026):** etapas 1 e 2 publicadas (v0.21.7). Falta conferir logado (GERENTE e ADMIN) e a primeira mensagem real no webhook novo. Próximo: etapa 3 (banco).
 - **Limites:** banco só com acréscimos, RLS, backup com restauração verificada, ensaio e ok explícito antes de produção (M21). Push só com ok (webhook, permissões e banco são segurança). Repositório público: sem segredo, nome de pessoa da equipe ou percentual de desconto.
 
 ## Fora da A
@@ -16,7 +16,7 @@ Resumo:
 ### 1. Este plano ✅
 Pronto quando: plano escrito, com etapas, "pronto quando", arquivos e testes; o plano da triagem aponta para cá.
 
-### 2. Correções sem banco ✅ (local; falta o ok do push)
+### 2. Correções sem banco ✅ (publicada em 04/12/2026)
 - **Webhook (T-R2.1 + T-R2.16):** lê todos os `entry` e `changes`; mensagens de um pacote em sequência (duas do mesmo contato novo não disputam a criação do contato); mensagem já gravada (`wa_message_id`) não refaz nada (nem reabre a conversa); efeitos (boas-vindas, push, contador, transcrição, IA, cópia da mídia) só para mensagem gravada agora; se alguma não gravou, devolve 500 para a Meta reenviar o pacote; falha num efeito não vira 500. Sai o filtro de repetidos em memória (o banco é a trava).
 - **Permissões (T-R2.2 + T-R2.15):** todas as server actions do Inbox (IA da conversa, notas, configurações, etiquetas) exigem GERENTE+ lido do banco, por lista de papéis permitidos. As leituras do layout (configurações e etiquetas) saem dos arquivos de ação, para não virarem endpoints públicos.
 - **Limpar/apagar conversa (R17):** só ADMIN+ lido do banco (403 para os demais), ação precisa ser `clear` ou `delete` (antes, sem ação apagava tudo), apagar e `Log` na mesma transação (quem fez, ids e quantidade; sem texto nem telefone). Botões escondidos para quem não é ADMIN+. "Resolver" também confere GERENTE+ no banco.
@@ -61,3 +61,4 @@ Pronto quando: ensaio na cópia local, ok, publicação, teste das telas e APIs 
 
 ## Registro
 - 04/12/2026: etapa 1 escrita. Etapa 2 em 3 commits (webhook, permissões, R17); `scripts/test-webhook.ts` 9/9 ok no Postgres local (banco `webhook_teste`); tsc e lint ok. Permissões e R17 conferidos só por tsc (exercitar logado no teste da publicação).
+- 04/12/2026: push com ok e deploy pronto. Produção sem login: `/login` 200, `/inbox` → login, webhook sem assinatura 401, verificação com token errado 403, DELETE de conversa → login. Sem mensagem real no webhook novo até a conferência (madrugada).
