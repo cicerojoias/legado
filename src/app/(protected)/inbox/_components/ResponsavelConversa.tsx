@@ -120,7 +120,7 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
           {responsavel ? <>Responsável: <span className="font-medium text-foreground">{responsavel.id === userId ? 'você' : responsavel.nome}</span></> : 'Sem responsável'}
         </span>
         {bolinhas.length > 0 && (
-          <span className="flex items-center -space-x-1 ml-0.5" aria-label="Quem assumiu e quem viu">
+          <span className="flex items-center gap-1 ml-0.5" aria-label="Quem assumiu e quem viu">
             {bolinhas.map((b) => (
               <button
                 type="button"
@@ -128,8 +128,8 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
                 title={`${b.nome}${b.responsavel ? ' (responsável)' : ''}${b.viu ? ' · viu' : ''}`}
                 onClick={() => toast(`${b.nome}${b.responsavel ? ' é a pessoa responsável' : ''}${b.responsavel && b.viu ? ' e' : ''}${b.viu ? ' viu a conversa' : ''}`)}
                 className={b.responsavel
-                  ? 'w-5 h-5 rounded-full bg-[#C79A34] text-white ring-2 ring-card flex items-center justify-center text-[9px] font-semibold'
-                  : 'w-5 h-5 rounded-full bg-primary/15 text-primary ring-2 ring-card flex items-center justify-center text-[9px] font-semibold'}
+                  ? 'w-5 h-5 rounded-full bg-[#C79A34] text-white flex items-center justify-center text-[9px] font-semibold'
+                  : 'w-5 h-5 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[9px] font-semibold'}
               >
                 {b.iniciais}
               </button>

@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.18', data: '04/12/2026', resumo: 'Inbox: bolinhas de quem viu lado a lado, sem sobrepor.' },
     { versao: '0.21.17', data: '04/12/2026', resumo: 'Inbox: bolinhas com as iniciais do responsável e de quem viu a conversa.' },
     { versao: '0.21.16', data: '04/12/2026', resumo: 'Inbox: no celular, o nome do responsável aparece inteiro.' },
     { versao: '0.21.15', data: '04/12/2026', resumo: 'Inbox: cada conversa tem um responsável. Quem responde primeiro assume; dá para assumir antes ou passar, com aviso por push.' },
