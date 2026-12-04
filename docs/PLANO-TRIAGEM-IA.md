@@ -196,4 +196,5 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 | M15f-7 | Joia sob medida/peça especial: em média 15 dias **úteis**. Base, menu e FAQ atualizados, junto com o banho (M15e) | confirmado em 03/12/2026 |
 | M15g | 🟢 Consertos: "a partir de" só com valores aprovados (solda R$15 prata/folheado, R$20 ouro; pilha R$20) + pedir a foto para confirmar o valor olhando por ela, sem citar "a equipe". Ex.: "A solda sai a partir de R$20 em ouro 😊 Pode mandar uma foto da peça pra confirmar certinho o valor?" Quando a foto chega: IA não dá valor final; avisa a equipe com **"Orçamento pendente"** (push + selo na conversa). Pilha e ajuste: trazer a peça; ajuste sem valor | confirmado em 03/12/2026, construir com o módulo |
 | M15h | 🟢 Compra de ouro: compramos, avaliação na loja, dinheiro ou Pix, valor "diretamente com o Cícero" + link. NUNCA citar grama se o cliente não falou nisso primeiro (às vezes a compra é pela peça); nunca informar valor | confirmado em 03/12/2026, na base |
-| M15i–k | "fazem…?", saudação, liberação | abertos |
+| M15i | 🟢 Serviço fora das listas: não nega nem promete, pede foto/detalhes ("Pode me mandar uma foto ou explicar um pouquinho mais? Vou verificar pra você 😊") e avisa a equipe. Nas listas: faz / não faz / depende | confirmado em 03/12/2026, construir com o módulo |
+| M15j–k | saudação, liberação | abertos |
