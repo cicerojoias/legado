@@ -21,6 +21,8 @@ const ACOES: { value: string; label: string }[] = [
     { value: 'USUARIO_LOJA_ALTERADA', label: 'Loja alterada' },
     { value: 'USUARIO_ATIVADO', label: 'Usuário ativado' },
     { value: 'USUARIO_DESATIVADO', label: 'Usuário desativado' },
+    { value: 'WA_CONVERSA_LIMPA', label: 'Conversa limpa (WhatsApp)' },
+    { value: 'WA_CONVERSA_EXCLUIDA', label: 'Conversa excluída (WhatsApp)' },
 ];
 
 // ─── Types ──────────────────────────────────────────────────────────────────

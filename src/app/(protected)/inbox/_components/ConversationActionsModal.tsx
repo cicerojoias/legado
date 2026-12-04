@@ -13,8 +13,9 @@ interface ConversationActionsModalProps {
   togglingIa:  boolean
   onToggleIa:  () => void
   onOrcamento: () => void
-  onClear:     () => void
-  onDelete:    () => void
+  /** Só ADMIN+ (R17): sem as funções, os botões de limpar/excluir não aparecem */
+  onClear?:    () => void
+  onDelete?:   () => void
   onSearch:    () => void
 }
 
@@ -131,35 +132,39 @@ export function ConversationActionsModal({
                 </div>
               </button>
 
-              <div className="mx-4 border-t my-1" />
+              {onClear && onDelete && (
+                <>
+                <div className="mx-4 border-t my-1" />
 
-              {/* Limpar mensagens */}
-              <button
-                onClick={() => { onClear(); onClose() }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-amber-500/5 transition-colors text-left"
-              >
-                <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
-                  <Eraser className="w-4 h-4 text-amber-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-amber-700">Limpar mensagens</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Apaga o histórico desta conversa</p>
-                </div>
-              </button>
+                {/* Limpar mensagens */}
+                <button
+                  onClick={() => { onClear(); onClose() }}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-amber-500/5 transition-colors text-left"
+                >
+                  <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
+                    <Eraser className="w-4 h-4 text-amber-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-amber-700">Limpar mensagens</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Apaga o histórico desta conversa</p>
+                  </div>
+                </button>
 
-              {/* Excluir conversa */}
-              <button
-                onClick={() => { onDelete(); onClose() }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-red-500/5 transition-colors text-left"
-              >
-                <div className="w-9 h-9 rounded-full bg-red-500/10 flex items-center justify-center shrink-0">
-                  <Trash2 className="w-4 h-4 text-red-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-red-600">Excluir conversa</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Remove a conversa e todas as mensagens</p>
-                </div>
-              </button>
+                {/* Excluir conversa */}
+                <button
+                  onClick={() => { onDelete(); onClose() }}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-red-500/5 transition-colors text-left"
+                >
+                  <div className="w-9 h-9 rounded-full bg-red-500/10 flex items-center justify-center shrink-0">
+                    <Trash2 className="w-4 h-4 text-red-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-red-600">Excluir conversa</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Remove a conversa e todas as mensagens</p>
+                  </div>
+                </button>
+                </>
+              )}
             </div>
 
             <div className="h-4" />

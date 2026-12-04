@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { createServerTiming } from '@/lib/server-timing'
+import { exigirAdmin, exigirGerente } from '@/lib/whatsapp/inbox-auth'
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -60,9 +61,7 @@ export async function GET(req: Request, { params }: RouteParams) {
 
 // POST /api/whatsapp/conversations/[id]/resolve — marca como resolvida
 export async function POST(_req: Request, { params }: RouteParams) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return new Response('Unauthorized', { status: 401 })
+  if (!(await exigirGerente())) return Response.json({ error: 'Sem permissão' }, { status: 403 })
 
   const { id } = await params
 
@@ -75,25 +74,37 @@ export async function POST(_req: Request, { params }: RouteParams) {
 }
 
 // DELETE /api/whatsapp/conversations/[id]?action=clear|delete
+// R17: só ADMIN+ (lido do banco), com registro de quem fez na mesma transação.
 export async function DELETE(req: Request, { params }: RouteParams) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return new Response('Unauthorized', { status: 401 })
+  const usuario = await exigirAdmin()
+  if (!usuario) return Response.json({ error: 'Só ADMIN pode limpar ou excluir conversas' }, { status: 403 })
 
   const { id } = await params
-  const { searchParams } = new URL(req.url)
-  const action = searchParams.get('action')
-
-  if (action === 'clear') {
-    // Apaga apenas as mensagens
-    await prisma.waMessage.deleteMany({ where: { conversation_id: id } })
-    return Response.json({ success: true, action: 'clear' })
+  const action = new URL(req.url).searchParams.get('action')
+  // Antes, sem ação (ou com qualquer outra) excluía tudo
+  if (action !== 'clear' && action !== 'delete') {
+    return Response.json({ error: 'Ação inválida' }, { status: 400 })
   }
 
-  // action === 'delete' ou default
-  // Como não há onDelete: Cascade no schema, deletamos as mensagens primeiro
-  await prisma.waMessage.deleteMany({ where: { conversation_id: id } })
-  await prisma.waConversation.delete({ where: { id } })
+  const apagadas = await prisma.$transaction(async (tx) => {
+    const conversa = await tx.waConversation.findUnique({ where: { id }, select: { contact_id: true } })
+    if (!conversa) return null
 
-  return Response.json({ success: true, action: 'delete' })
+    // Mensagens não têm cascata no schema: apagar antes da conversa
+    const { count } = await tx.waMessage.deleteMany({ where: { conversation_id: id } })
+    if (action === 'delete') await tx.waConversation.delete({ where: { id } })
+
+    // Só ids e quantidade: nada de texto, nome ou telefone do cliente
+    await tx.log.create({
+      data: {
+        acao: action === 'delete' ? 'WA_CONVERSA_EXCLUIDA' : 'WA_CONVERSA_LIMPA',
+        detalhe: JSON.stringify({ conversaId: id, contatoId: conversa.contact_id, mensagens: count }),
+        usuario_id: usuario.id,
+      },
+    })
+    return count
+  })
+
+  if (apagadas === null) return Response.json({ error: 'Não encontrada' }, { status: 404 })
+  return Response.json({ success: true, action })
 }

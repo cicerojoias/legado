@@ -51,6 +51,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const router = useRouter()
   const { role, tags } = useInboxData()
   const availableTags = role !== 'OPERADOR' ? tags : []
+  // R17: limpar/excluir conversa só ADMIN+ (a rota confere no banco)
+  const podeApagar = role === 'ADMIN' || role === 'SUPER_ADMIN'
   const [resolving, setResolving] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -127,6 +129,10 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
       const res = await fetch(`/api/whatsapp/conversations/${conversation.id}?action=${dialogType}`, {
         method: 'DELETE',
       })
+      if (res.status === 403) {
+        toast.error('Só ADMIN pode limpar ou excluir conversas')
+        return
+      }
       if (!res.ok) throw new Error()
       
       if (dialogType === 'delete') {
@@ -217,8 +223,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         togglingIa={togglingIa || previewLoading}
         onToggleIa={handleToggleIa}
         onOrcamento={() => setOrcamentoOpen(true)}
-        onClear={() => { setDialogType('clear'); setDialogOpen(true) }}
-        onDelete={() => { setDialogType('delete'); setDialogOpen(true) }}
+        onClear={podeApagar ? () => { setDialogType('clear'); setDialogOpen(true) } : undefined}
+        onDelete={podeApagar ? () => { setDialogType('delete'); setDialogOpen(true) } : undefined}
         onSearch={() => setSearchOpen(true)}
       />
 
