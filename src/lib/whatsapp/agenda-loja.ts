@@ -280,3 +280,80 @@ export function agendaDosProximosDias(now: Date, marcacoes: MarcacaoDia[] = [], 
   }
   return linhas
 }
+
+// ─── Expediente em instantes (T-R2.5; responsável R16 e avisos da entrega B) ─────
+
+/** "9h", "12h30" → minutos do dia. Formato desconhecido = null (o dia não conta). */
+function minutosDoTexto(texto: string | null | undefined): number | null {
+  const m = texto?.trim().match(/^(\d{1,2})h(\d{2})?$/)
+  if (!m) return null
+  const h = Number(m[1])
+  const min = Number(m[2] ?? 0)
+  return h <= 23 && min <= 59 ? h * 60 + min : null
+}
+
+/**
+ * Janela de funcionamento do dia em minutos de Recife. Null = o dia não tem expediente certo:
+ * domingo ou feriado sem marcação, marcado fechado, ou aberto sem abre e fecha.
+ */
+export function janelaDoDia(iso: string, marcacoes: MarcacaoDia[] = []): { abre: number; fecha: number } | null {
+  const s = statusDoDia(iso, marcacoes)
+  if (s.tipo !== 'normal' && s.tipo !== 'aberto_confirmado') return null
+  const abre = minutosDoTexto(s.abre)
+  const fecha = minutosDoTexto(s.fecha)
+  return abre !== null && fecha !== null && abre < fecha ? { abre, fecha } : null
+}
+
+/** Instante de um horário de Recife (dia AAAA-MM-DD + minutos), sem fixar o fuso no código. */
+export function instanteEmRecife(iso: string, minutos: number): Date {
+  const [a, m, d] = iso.split('-').map(Number)
+  const alvo = Date.UTC(a, m - 1, d, 0, minutos)
+  let instante = alvo
+  for (let i = 0; i < 3; i++) {
+    const r = agoraEmRecife(new Date(instante))
+    const [ra, rm, rd] = r.iso.split('-').map(Number)
+    const visto = Date.UTC(ra, rm - 1, rd, r.hora, r.minuto)
+    if (visto === alvo) break
+    instante += alvo - visto
+  }
+  return new Date(instante)
+}
+
+/** A loja está no horário de funcionamento agora? */
+export function abertaAgora(now: Date, marcacoes: MarcacaoDia[] = []): boolean {
+  const { iso, hora, minuto } = agoraEmRecife(now)
+  const janela = janelaDoDia(iso, marcacoes)
+  const agora = hora * 60 + minuto
+  return Boolean(janela && agora >= janela.abre && agora < janela.fecha)
+}
+
+/**
+ * Próxima abertura a partir de agora, contando hoje (madrugada de segunda = segunda 9h).
+ * Se já está aberta, devolve a abertura de hoje. Null se não achar em 14 dias.
+ */
+export function proximaAbertura(now: Date, marcacoes: MarcacaoDia[] = []): Date | null {
+  const hoje = agoraEmRecife(now).iso
+  for (let i = 0; i <= 14; i++) {
+    const iso = somarDias(hoje, i)
+    const janela = janelaDoDia(iso, marcacoes)
+    if (!janela) continue
+    if (i > 0 || instanteEmRecife(iso, janela.fecha) > now) return instanteEmRecife(iso, janela.abre)
+  }
+  return null
+}
+
+/**
+ * Houve um expediente inteiro (da abertura ao fechamento) entre `desde` e `ate`?
+ * Dia sem expediente certo não conta (R16/M13d). Olha no máximo 60 dias depois de `desde`.
+ */
+export function houveExpedienteCompleto(desde: Date, ate: Date, marcacoes: MarcacaoDia[] = []): boolean {
+  if (ate <= desde) return false
+  const primeiro = agoraEmRecife(desde).iso
+  const ultimo = agoraEmRecife(ate).iso
+  for (let i = 0, iso = primeiro; i <= 60 && iso <= ultimo; i++, iso = somarDias(primeiro, i)) {
+    const janela = janelaDoDia(iso, marcacoes)
+    if (!janela) continue
+    if (instanteEmRecife(iso, janela.abre) >= desde && instanteEmRecife(iso, janela.fecha) <= ate) return true
+  }
+  return false
+}
