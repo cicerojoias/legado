@@ -15,7 +15,7 @@ export const LOJA = {
     'https://wa.me/5583996022021?text=Ol%C3%A1%2C%20C%C3%ADcero!%20Peguei%20seu%20contato%20pelo%20WhatsApp%20oficial%20da%20C%C3%ADcero%20Joias.%20Gostaria%20de%20falar%20com%20voc%C3%AA.',
   modelosAlianca: {
     ouro16k:
-      'https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-ouro-16k-35mm-abauladas-classicas-0v7t9z',
+      'https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-ouro-16k-abauladas-classicas-0v7t9z?largura=3',
     prata990:
       'https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-prata-990-35mm-abauladas-classicas-xeoysl',
   },

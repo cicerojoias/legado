@@ -113,7 +113,7 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   // Alianças
   {
     pergunta: 'Preço de aliança / tem catálogo?',
-    resposta: `Responda com este texto (pode ajustar a saudação), mantendo os dois links completos: "O preço depende do peso e da largura. Como referência, o par em ouro 16k sai a partir de [valor do 16k em VALORES DE ALIANÇAS] — veja um modelo de 3,5 mm como exemplo: ${LOJA.modelosAlianca.ouro16k} — e em prata 990 a partir de R$300: ${LOJA.modelosAlianca.prata990} . Outros modelos em ${LOJA.portfolio}, ou mande um print do modelo que você gostou que a equipe faz o orçamento." Troque o trecho entre colchetes pelo valor; se VALORES DE ALIANÇAS estiver indisponível, não cite valor de ouro. Nunca envie colchetes. O modelo do link é de 3,5 mm: não diga que ele custa o valor inicial.`,
+    resposta: `Responda com este texto (pode ajustar a saudação), mantendo os dois links completos: "O preço depende do peso e da largura. Como referência, o par em ouro 16k sai a partir de [valor do 16k em VALORES DE ALIANÇAS] — veja o modelo de 3 mm: ${LOJA.modelosAlianca.ouro16k} — e em prata 990 a partir de R$300: ${LOJA.modelosAlianca.prata990} . Outros modelos em ${LOJA.portfolio}, ou mande um print do modelo que você gostou que a equipe faz o orçamento." Troque o trecho entre colchetes pelo valor; se VALORES DE ALIANÇAS estiver indisponível, não cite valor de ouro. Nunca envie colchetes. O link do 16k abre na largura de 3 mm, a do valor inicial; larguras maiores na mesma página custam mais.`,
   },
   {
     pergunta: 'Preço de aliança em ouro 18k (ou outro material/modelo)?',
