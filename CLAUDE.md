@@ -56,6 +56,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 - Roles: `SUPER_ADMIN` (Richard) | `ADMIN` (Cícero) | `GERENTE` (inbox + lançamentos) | `OPERADOR` (staff)
 - `User.lojaAutorizada`: o cadastro, o vínculo e a edição gravam `SANTA_RITA`. O padrão e a restrição no banco são definidos em `prisma/sql/usuarios-santa-rita.sql`.
 - Proxy handles view-level RBAC: `/lancamentos`, `/inbox`, `/dias-da-loja` and `/api/whatsapp/*` (except webhook) = GERENTE+; `/relatorios` = ADMIN+; `/dashboard`, `/custos-fixos`, `/usuarios` and `/logs` = SUPER_ADMIN only.
+- Inbox: every server action uses `exigirGerente()`/`exigirAdmin()` from `src/lib/whatsapp/inbox-auth.ts` (role + `ativo` read from the DB, allowlist of roles). Clearing/deleting a conversation is ADMIN+ only, logged as `WA_CONVERSA_LIMPA`/`WA_CONVERSA_EXCLUIDA` (R17). Layout reads (settings, tags) live in `src/lib/whatsapp/inbox-dados.ts`, never in a `'use server'` file.
 - UI visibility: `src/lib/permissoes.ts` (`getPermissoes`, React `cache`) reads role/lojas on the server; the protected layout passes it to `PermissoesProvider`; `usePermissions()` just reads the context (no fetch, `isLoading` always false, same output on server and client). Server Actions enforce action-level RBAC by reading `dbUser.role` and `dbUser.lojaAutorizada` from the DB — never from the client.
 
 ### Rate Limiting
@@ -90,7 +91,8 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/app/(protected)/inbox/_components/ChatWindow.tsx` | Polling 5s, reprocess-media on mount, detecção de mudanças em mediaUrl |
 | `src/app/(protected)/inbox/_components/MessageBubble.tsx` | Renderiza texto, imagem, áudio, vídeo e documento com fallback |
 | `src/app/(protected)/inbox/_components/MessageInput.tsx` | Envio de texto e mídias (upload + gravação de voz) |
-| `src/app/api/whatsapp/webhook/route.ts` | Recebe eventos Meta: salva mensagem com `mediaUrl=/api/whatsapp/media/<id>` imediatamente |
+| `src/app/api/whatsapp/webhook/route.ts` | Recebe eventos Meta (assinatura) e chama o núcleo; devolve 500 se algo não gravou, para a Meta reenviar |
+| `src/lib/whatsapp/webhook-core.ts` | Núcleo testável do webhook: lê todos os entry/changes, mensagens em sequência, `wa_message_id` único é a trava contra repetição; efeitos (boas-vindas, push, contador, IA) só para mensagem gravada agora. Teste local: `scripts/test-webhook.ts` |
 | `src/app/api/whatsapp/media/[mediaId]/route.ts` | Proxy autenticado: resolve URL assinada Meta on-demand e faz stream |
 | `src/app/api/whatsapp/send-media/route.ts` | Outbound: Storage → buffer → Meta upload → `sendMediaByMediaId` |
 | `src/app/api/storage/signed-url/route.ts` | Gera signed upload URL para `outbound/` no bucket `whatsapp-media` |

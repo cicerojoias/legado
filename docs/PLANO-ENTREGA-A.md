@@ -7,8 +7,9 @@ Resumo:
 - **Estado (04/12/2026):** etapas 1 e 2 feitas localmente (v0.21.7, sem push). Próximo: ok do push da etapa 2, depois etapa 3 (banco).
 - **Limites:** banco só com acréscimos, RLS, backup com restauração verificada, ensaio e ok explícito antes de produção (M21). Push só com ok (webhook, permissões e banco são segurança). Repositório público: sem segredo, nome de pessoa da equipe ou percentual de desconto.
 
-## Fora da A (vão para a B)
-Lembretes de 30 min/2 h, aviso de loja fechada, janela de 24 h, follow-up (R21), presença no chat (T-R2.9), pausar IA (T-R2.3), promessas e "Me lembrar". Fotos de perfil reais (R13: só iniciais na A).
+## Fora da A
+- Na B: lembretes de 30 min/2 h, aviso de loja fechada, janela de 24 h, follow-up (R21), presença no chat (T-R2.9), pausar IA (T-R2.3), promessas e "Me lembrar".
+- Depois, com ok próprio: fotos de perfil reais (R13; na A só iniciais).
 
 ## Etapas
 
@@ -17,7 +18,7 @@ Pronto quando: plano escrito, com etapas, "pronto quando", arquivos e testes; o 
 
 ### 2. Correções sem banco ✅ (local; falta o ok do push)
 - **Webhook (T-R2.1 + T-R2.16):** lê todos os `entry` e `changes`; mensagens de um pacote em sequência (duas do mesmo contato novo não disputam a criação do contato); mensagem já gravada (`wa_message_id`) não refaz nada (nem reabre a conversa); efeitos (boas-vindas, push, contador, transcrição, IA, cópia da mídia) só para mensagem gravada agora; se alguma não gravou, devolve 500 para a Meta reenviar o pacote; falha num efeito não vira 500. Sai o filtro de repetidos em memória (o banco é a trava).
-- **Permissões (T-R2.2 + T-R2.15):** todas as ações do Inbox (IA da conversa, notas, configurações, etiquetas) exigem GERENTE+ lido do banco, por lista de papéis permitidos. As leituras do layout (configurações e etiquetas) saem dos arquivos de ação, para não virarem endpoints públicos.
+- **Permissões (T-R2.2 + T-R2.15):** todas as server actions do Inbox (IA da conversa, notas, configurações, etiquetas) exigem GERENTE+ lido do banco, por lista de papéis permitidos. As leituras do layout (configurações e etiquetas) saem dos arquivos de ação, para não virarem endpoints públicos.
 - **Limpar/apagar conversa (R17):** só ADMIN+ lido do banco (403 para os demais), ação precisa ser `clear` ou `delete` (antes, sem ação apagava tudo), apagar e `Log` na mesma transação (quem fez, ids e quantidade; sem texto nem telefone). Botões escondidos para quem não é ADMIN+. "Resolver" também confere GERENTE+ no banco.
 - Arquivos: `src/lib/whatsapp/webhook-core.ts` (novo), `src/app/api/whatsapp/webhook/route.ts`, `src/lib/whatsapp/webhook-dedup.ts` (removido), `src/lib/whatsapp/inbox-auth.ts` (novo), `src/lib/whatsapp/inbox-dados.ts` (novo), `src/app/(protected)/inbox/actions/*`, `src/app/(protected)/inbox/layout.tsx`, `src/app/api/whatsapp/conversations/[id]/route.ts`, `src/app/(protected)/inbox/_components/ContactHeader.tsx`.
 - Testes: `npx tsc --noEmit`; `scripts/test-webhook.ts` (fora do git) contra Postgres local descartável: mensagem simples, pacote repetido (em sequência e em paralelo), pacote com 2 mensagens de contato novo, 2 `entry` num pacote, falha de gravação (gatilho no banco local) e reenvio, só status e reação. Permissões: só tsc (exercitar depois, logado, no teste da publicação).
@@ -35,6 +36,7 @@ Pronto quando: duas contas no mesmo chat veem o mesmo estado; teste local do mar
 
 ### 5. Selo "Aguardando" + filtro (M2)
 Regras: só resposta humana limpa (R5); boas-vindas, menu, IA antiga e encaminhar não limpam (T-R2.13); "ok"/👍 do cliente depois de pergunta, valor em R$ ou mídia nossa volta a "Aguardando" (R20 + T-R2.23); estado recalculado das mensagens com trava na conversa (T-R2.18) e gravado na mesma transação da mensagem (T-R2.16); envio que falha depois devolve o selo (T-R2.19); prazo pela hora de recebimento (T-R2.17); "há X min" formatado no aparelho (T-R2.24). Botão "Não precisa".
+Nota da etapa 2: hoje, se a gravação da mensagem falha, contato e conversa já foram atualizados (a conversa sobe na lista sem mensagem nova e, no primeiro contato, o reenvio não manda boas-vindas). Nesta etapa, contato + conversa + mensagem + selo entram numa transação só (P2002 tratado fora dela).
 Pronto quando: testes locais dos casos acima, inclusive cliente e atendente no mesmo segundo.
 
 ### 6. Responsável (M3–M5, M13e/R22, R16)
