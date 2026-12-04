@@ -2,9 +2,8 @@
 
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { revalidatePath } from 'next/cache'
-import type { WaTag } from '@prisma/client'
 import { TAG_COLORS } from './tag-constants'
 import type { TagActionResult } from './tag-constants'
 export type { TagColor, TagActionResult } from './tag-constants'
@@ -18,19 +17,8 @@ const UpdateTagSchema = CreateTagSchema.extend({
   id: z.string().uuid(),
 })
 
-async function getAdminUser() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-
-  const dbUser = await prisma.user.findUnique({ where: { id: user.id } })
-  if (!dbUser || !dbUser.ativo || dbUser.role === 'OPERADOR') return null
-
-  return { authId: user.id, dbUser }
-}
-
 export async function createTag(formData: FormData): Promise<TagActionResult> {
-  const admin = await getAdminUser()
+  const admin = await exigirGerente()
   if (!admin) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = CreateTagSchema.safeParse({
@@ -52,7 +40,7 @@ export async function createTag(formData: FormData): Promise<TagActionResult> {
 }
 
 export async function updateTag(formData: FormData): Promise<TagActionResult> {
-  const admin = await getAdminUser()
+  const admin = await exigirGerente()
   if (!admin) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = UpdateTagSchema.safeParse({
@@ -77,7 +65,7 @@ export async function updateTag(formData: FormData): Promise<TagActionResult> {
 }
 
 export async function deleteTag(id: string): Promise<TagActionResult> {
-  const admin = await getAdminUser()
+  const admin = await exigirGerente()
   if (!admin) return { success: false, code: 'NAO_AUTORIZADO' }
 
   if (!z.string().uuid().safeParse(id).success) {
@@ -98,10 +86,6 @@ export async function deleteTag(id: string): Promise<TagActionResult> {
     }
     return { success: false, code: 'ERRO_INTERNO' }
   }
-}
-
-export async function listTags(): Promise<WaTag[]> {
-  return prisma.waTag.findMany({ orderBy: { name: 'asc' } })
 }
 
 function isPrismaError(e: unknown, code: string): boolean {

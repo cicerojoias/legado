@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { revalidatePath } from 'next/cache'
 import { activateAiWithCatchUp, getAiCatchUpPreview } from '@/lib/whatsapp/ai-responder'
 
@@ -24,15 +24,7 @@ type CatchUpActivationResult =
   | { success: false; code: 'NAO_AUTORIZADO' | 'NAO_ENCONTRADO' | 'ERRO_INTERNO' }
 
 export async function toggleIaAtiva(conversationId: string): Promise<ToggleResult> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, code: 'NAO_AUTORIZADO' }
-
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { ativo: true },
-  })
-  if (!dbUser?.ativo) return { success: false, code: 'NAO_AUTORIZADO' }
+  if (!(await exigirGerente())) return { success: false, code: 'NAO_AUTORIZADO' }
 
   try {
     const current = await prisma.waConversation.findUnique({
@@ -55,15 +47,7 @@ export async function toggleIaAtiva(conversationId: string): Promise<ToggleResul
 }
 
 export async function getIaActivationPreview(conversationId: string): Promise<CatchUpPreviewResult> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, code: 'NAO_AUTORIZADO' }
-
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { ativo: true },
-  })
-  if (!dbUser?.ativo) return { success: false, code: 'NAO_AUTORIZADO' }
+  if (!(await exigirGerente())) return { success: false, code: 'NAO_AUTORIZADO' }
 
   try {
     const conversation = await prisma.waConversation.findUnique({
@@ -91,15 +75,7 @@ export async function getIaActivationPreview(conversationId: string): Promise<Ca
 }
 
 export async function activateIaWithCatchUpAction(conversationId: string): Promise<CatchUpActivationResult> {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, code: 'NAO_AUTORIZADO' }
-
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { ativo: true },
-  })
-  if (!dbUser?.ativo) return { success: false, code: 'NAO_AUTORIZADO' }
+  if (!(await exigirGerente())) return { success: false, code: 'NAO_AUTORIZADO' }
 
   try {
     const conversation = await prisma.waConversation.findUnique({

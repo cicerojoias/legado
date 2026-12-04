@@ -2,9 +2,8 @@
 
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { revalidatePath } from 'next/cache'
-import type { WaSettings } from '@prisma/client'
 
 const SINGLETON_ID = 'singleton'
 
@@ -12,22 +11,6 @@ type SettingsResult =
   | { success: true }
   | { success: false; code: 'NAO_AUTORIZADO' | 'CAMPOS_INVALIDOS' | 'ERRO_INTERNO'; message?: string }
 
-async function getAdminUser() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-  const dbUser = await prisma.user.findUnique({ where: { id: user.id } })
-  if (!dbUser || !dbUser.ativo || dbUser.role === 'OPERADOR') return null
-  return dbUser
-}
-
-export async function getSettings(): Promise<WaSettings> {
-  return prisma.waSettings.upsert({
-    where:  { id: SINGLETON_ID },
-    create: { id: SINGLETON_ID },
-    update: {},
-  })
-}
 
 const WelcomeSchema = z.object({
   enabled: z.boolean(),
@@ -35,7 +18,7 @@ const WelcomeSchema = z.object({
 })
 
 export async function saveWelcomeSettings(enabled: boolean, message: string): Promise<SettingsResult> {
-  const admin = await getAdminUser()
+  const admin = await exigirGerente()
   if (!admin) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = WelcomeSchema.safeParse({ enabled, message })

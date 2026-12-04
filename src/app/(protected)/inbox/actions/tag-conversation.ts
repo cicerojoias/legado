@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { revalidatePath } from 'next/cache'
 import type { TagActionResult } from './tag-catalog'
 
@@ -11,19 +11,8 @@ const TagAssignSchema = z.object({
   tagId:          z.string().uuid(),
 })
 
-async function getAdminUser() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-
-  const dbUser = await prisma.user.findUnique({ where: { id: user.id } })
-  if (!dbUser || !dbUser.ativo || dbUser.role === 'OPERADOR') return null
-
-  return { authId: user.id, dbUser }
-}
-
 export async function assignTag(conversationId: string, tagId: string): Promise<TagActionResult> {
-  const admin = await getAdminUser()
+  const admin = await exigirGerente()
   if (!admin) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = TagAssignSchema.safeParse({ conversationId, tagId })
@@ -34,7 +23,7 @@ export async function assignTag(conversationId: string, tagId: string): Promise<
       data: {
         conversationId,
         tagId,
-        assignedBy: admin.authId,
+        assignedBy: admin.id,
       },
     })
   } catch (e: unknown) {
@@ -49,7 +38,7 @@ export async function assignTag(conversationId: string, tagId: string): Promise<
 }
 
 export async function removeTag(conversationId: string, tagId: string): Promise<TagActionResult> {
-  const admin = await getAdminUser()
+  const admin = await exigirGerente()
   if (!admin) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = TagAssignSchema.safeParse({ conversationId, tagId })

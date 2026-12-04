@@ -8,8 +8,7 @@ import { ConversationSidebar } from './_components/ConversationSidebar'
 import { ConversationListSkeleton } from './_components/InboxConversationList'
 import { InboxDataProvider } from './_components/InboxDataContext'
 import { InboxShell } from './_components/InboxShell'
-import { listTags } from './actions/tag-catalog'
-import { getSettings } from './actions/settings'
+import { getSettings, listTags } from '@/lib/whatsapp/inbox-dados'
 
 export const dynamic = 'force-dynamic'
 

@@ -2,26 +2,12 @@
 
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
-import { createClient } from '@/lib/supabase/server'
+import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { revalidatePath } from 'next/cache'
 
 type NoteResult =
   | { success: true }
   | { success: false; code: 'NAO_AUTORIZADO' | 'NAO_ENCONTRADO' | 'CAMPOS_INVALIDOS' | 'ERRO_INTERNO'; message?: string }
-
-async function getWabUser() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { id: true, ativo: true },
-  })
-
-  if (!dbUser?.ativo) return null
-  return dbUser
-}
 
 const NoteContentSchema = z.string().trim().min(1, 'A nota não pode ficar vazia.').max(2000, 'A nota é muito longa.')
 
@@ -42,7 +28,7 @@ const DeleteNoteSchema = z.object({
 })
 
 export async function createConversationNote(conversationId: string, content: string): Promise<NoteResult> {
-  const user = await getWabUser()
+  const user = await exigirGerente()
   if (!user) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = CreateNoteSchema.safeParse({ conversationId, content })
@@ -72,7 +58,7 @@ export async function createConversationNote(conversationId: string, content: st
 }
 
 export async function updateConversationNote(conversationId: string, noteId: string, content: string): Promise<NoteResult> {
-  const user = await getWabUser()
+  const user = await exigirGerente()
   if (!user) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = UpdateNoteSchema.safeParse({ conversationId, noteId, content })
@@ -100,7 +86,7 @@ export async function updateConversationNote(conversationId: string, noteId: str
 }
 
 export async function deleteConversationNote(conversationId: string, noteId: string): Promise<NoteResult> {
-  const user = await getWabUser()
+  const user = await exigirGerente()
   if (!user) return { success: false, code: 'NAO_AUTORIZADO' }
 
   const parsed = DeleteNoteSchema.safeParse({ conversationId, noteId })
