@@ -3,9 +3,9 @@
 > 03/12/2026. Decisões M1–M21 fechadas, em revisão (seção "Revisão geral"); só a tabela de alianças e os textos da base estão no ar. Começa **depois** de [PLANO-SEGURANCA-REPO.md](./PLANO-SEGURANCA-REPO.md). Contexto da IA: [PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md).
 
 Resumo (04/12/2026):
-- **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
+- **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15) e "Revisão geral 2" (R16–R21, T-R2), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
 - **No ar:** tabela de alianças e textos da base (v0.21.6). **Nada do módulo foi construído.**
-- **Próximo:** revisão 2 em chat novo, só leitura. Depois, entrega A. Autorizações e limites: M21 e R3.
+- **Próximo:** revisão 2 feita em 04/12 (seção "Revisão geral 2"; decisões R16–R21 fechadas). Falta validar R10, R11, R13 e R14 e propor a entrega A. Autorizações e limites: M21 e R3.
 - **Pendente externo:** ourives (2,7 e 2,9 g), Uber, tom (M16a), política da OpenAI. R10, R11, R13 e R14 são propostas técnicas ainda não feitas.
 
 ## Pedido do Richard
@@ -227,3 +227,40 @@ Segunda revisão: em chat novo, só leitura, sem presumir que esta está certa.
 | R13 | Médio | Fotos de perfil: armazenamento e acesso a planejar (M4a) | planejar na entrega A; permissão pergunta antes | proposta técnica |
 | R14 | Médio | Falta modo de desligar tudo e limite diário no módulo inteiro (só na Etapa 1 antiga) | chave geral + limite, só ADMIN+ | proposta técnica |
 | R15 | Médio | Uber (M15a-3) e peso 18k (M15f) sem confirmação externa | manter 🟡/ocultos | pendente externo |
+
+## Revisão geral 2 (04/12/2026; chat novo, só leitura do plano e do código)
+Veredito: não pronto para a entrega A até as correções técnicas abaixo entrarem no plano da A.
+
+Decisões (confirmadas em 04/12/2026):
+| # | Assunto | Status |
+|---|---|---|
+| R16 | Até a C (M6 automática), o responsável é solto sozinho pelos prazos da M13d se a última mensagem for nossa; a conversa não finaliza nem perde pendência. Exceção à M5 | confirmado |
+| R17 | Limpar/apagar conversa: só ADMIN+, com registro de quem fez (hoje qualquer GERENTE+, sem registro) | confirmado |
+| R18 | Aviso de fechado (M13) e texto da M17 nunca citam domingo (C6); domingo sem marcação não manda aviso, só avisa a equipe (C4) | confirmado |
+| R19 | Na B, sem IA, o aviso de fechado vai para tudo que espera resposta, menos agradecimento, figurinha e número do menu; na C, as fáceis liberadas passam a ser respondidas. Proteções da M13c valem | confirmado |
+| R20 | "Ok"/👍 depois de pergunta, valor em R$ ou mídia nossa vira "Aguardando nós" (exceção à T7) | confirmado |
+| R21 | Follow-up de orçamento: valor em R$ enviado por humano e sem resposta entra na lista "Retomar contato" e avisa a equipe uma vez, em horário de loja, antes de fechar a janela de 24 h; uma pessoa decide e envia; sai ao responder ou "Não precisa". Entrega B. Modelo pago da Meta após 24 h = decisão à parte | confirmado |
+
+Achados técnicos (propostas; fato = arquivo:linha na data):
+| # | Nível | Achado | Proposta |
+|---|---|---|---|
+| T-R2.1 | Crítico | Webhook devolve 200 mesmo se a gravação falhar (`webhook/route.ts:374-408`) e só lê `entry[0].changes[0]` (`:146-147`): mensagem pode sumir | ler todos os itens; erro se não gravou (mensagem repetida não duplica pelo `wa_message_id`). Antes da A |
+| T-R2.2 | Crítico | Ações da IA checam só `ativo`, não o papel (`inbox/actions/conversation.ts`) | exigir GERENTE+ lido do banco, na A |
+| T-R2.3 | Crítico | `ia_ativa` padrão falso: virar "Pausar" pausaria 651 conversas | campo novo de pausa |
+| T-R2.4 | Crítico | IA envia antes de gravar (`ai-responder.ts:532-533`) | reservar no banco → conferir mensagem nova/humano → enviar → gravar; dúvida não reenvia e avisa; envio humano confere a reserva |
+| T-R2.5 | Crítico | `proximoDiaDeFuncionamento` começa amanhã (`agenda-loja.ts:185`); não há "aberta agora?" | função nova com testes (madrugada de segunda = hoje 9h) |
+| T-R2.6 | Alto | R1 incompleta: "vou confirmar com a equipe" também na agenda (`agenda-loja.ts:212-213`), base (`knowledge-base.ts:130`) e rascunho; base de agendar antiga (`:89`) | alinhar tudo na C |
+| T-R2.7 | Alto | Sem chave da OpenAI o import derruba o webhook (`ai-responder.ts:13-18`); sem limite de tempo | carregar só ao usar; tempo limite |
+| T-R2.8 | Alto | Teto R$40 inexistente: controle em memória (`ai-responder.ts:51`); transcrição sem teto | reserva de gasto no banco antes de cada chamada |
+| T-R2.9 | Alto | "Ninguém no chat" não é medido (só abertura; leitura só do próprio registro) | presença registrada no servidor |
+| T-R2.10 | Alto | Push não devolve resultado (`push-dispatcher.ts:74`) | devolver; nada saiu = sem "já foi avisada" |
+| T-R2.11 | Alto | Limpar deixa selo órfão; cascata apagaria contagem M15k/M20 | limpar estado junto; contagem à parte, sem cliente |
+| T-R2.12 | Alto | Boas-vindas saem com pendência após 7 dias (`webhook/route.ts:39-43`), contra M15j | não enviar com pendência |
+| T-R2.13 | Alto | Encaminhar conta como resposta humana (`sent_by`) | não limpa selo; modo antigo da IA também não, na A |
+| T-R2.14 | Médio | Legenda de documento perdida (`webhook:254`); log do push com nome e texto do cliente (`push-dispatcher.ts:60`); responsável desativado; madrugada da M13b indefinida | guardar legenda; log sem dados; soltar responsável inativo; madrugada = 22h–7h |
+
+Conferências:
+- R10 também no texto já no campo: o envio leva a versão da cotação e pede conferência se mudou. R11: lista NUNCA + barreira no código. R13: espaço privado, envio pelo servidor, limite de tipo/tamanho, iniciais até haver foto. R14: chaves separadas (sugestões, envio, avisos) conferidas a cada envio, limite no banco. **A validar com o Richard.**
+- M21 não cobre: limpeza de 90 dias, agendador de 1 min, espaço de fotos e marcação em massa da M10: pedir ok em cada.
+- R9: 3 aparelhos só com vigilância; sair da conta apaga os aparelhos da pessoa (`perfil/actions.ts:259`). Avisar abaixo de 3; responsável sem push = todos na hora.
+- 1–2 min: hora marcada no banco + tarefa de 1 min (na prática 2–3 min); alerta se o agendador parar.
