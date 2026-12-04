@@ -2,6 +2,12 @@
 
 > 03/12/2026. Decisões M1–M21 fechadas, em revisão (seção "Revisão geral"); só a tabela de alianças e os textos da base estão no ar. Começa **depois** de [PLANO-SEGURANCA-REPO.md](./PLANO-SEGURANCA-REPO.md). Contexto da IA: [PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md).
 
+Resumo (04/12/2026):
+- **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
+- **No ar:** tabela de alianças e textos da base (v0.21.6). **Nada do módulo foi construído.**
+- **Próximo:** revisão 2 em chat novo, só leitura. Depois, entrega A. Autorizações e limites: M21 e R3.
+- **Pendente externo:** ourives (2,7 e 2,9 g), Uber, tom (M16a), política da OpenAI. R10, R11, R13 e R14 são propostas técnicas ainda não feitas.
+
 ## Pedido do Richard
 - A IA avalia se consegue responder sem erro. Se sim, responde.
 - Se não, aciona a equipe **sem avisar o cliente**; só o app notifica a equipe.
