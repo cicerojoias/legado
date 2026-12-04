@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { createServerTiming } from '@/lib/server-timing'
-import { exigirAdmin, exigirGerente } from '@/lib/whatsapp/inbox-auth'
+import { exigirAdmin } from '@/lib/whatsapp/inbox-auth'
 import { travarConversa } from '@/lib/whatsapp/conversa-lock'
 
 interface RouteParams {
@@ -60,19 +60,8 @@ export async function GET(req: Request, { params }: RouteParams) {
   )
 }
 
-// POST /api/whatsapp/conversations/[id]/resolve — marca como resolvida
-export async function POST(_req: Request, { params }: RouteParams) {
-  if (!(await exigirGerente())) return Response.json({ error: 'Sem permissão' }, { status: 403 })
-
-  const { id } = await params
-
-  const conversation = await prisma.waConversation.update({
-    where: { id },
-    data: { status: 'resolved', aguardando_desde: null, finalizada_em: new Date() },
-  })
-
-  return Response.json({ conversation })
-}
+// Finalizar (M5a) é a server action `finalizarConversaAction`, com permissão e registro. O antigo
+// POST "resolve" saiu: nenhuma tela o chamava e ele finalizava sem conferir quem nem registrar.
 
 // DELETE /api/whatsapp/conversations/[id]?action=clear|delete
 // R17: só ADMIN+ (lido do banco), com registro de quem fez na mesma transação.
