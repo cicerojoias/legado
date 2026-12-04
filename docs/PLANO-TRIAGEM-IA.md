@@ -69,7 +69,7 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 | # | Assunto | Status |
 |---|---|---|
 | T1 | Segurança do repo antes da IA | confirmado em 03/12/2026 |
-| T2 | Começo: sugestão visível ao abrir a conversa no lugar da sombra separada (substitui as opções de 03/12); 20 conferências, 3+ por assunto (endereço, horário, pagamento, Correios) antes do automático | confirmado em 03/12/2026 |
+| T2 | Começo: sugestão visível ao abrir a conversa no lugar da sombra separada (substitui as opções de 03/12); liberação por assunto: ver M15k | confirmado em 03/12/2026 |
 | T9 | 👍/👎 na sugestão; rever em 4 semanas entre abrir e clique | confirmado em 03/12/2026 |
 | T10 | Plano da Etapa 1 (tabela, até R$1 de teste, 90 dias, publicar) | aprovado em 03/12/2026; início após o ok na revisão de riscos |
 | T11 | Liberar para todos com acesso ao Inbox, não só o Richard (substitui "só para o Richard" do plano) | confirmado em 03/12/2026 |
@@ -160,7 +160,7 @@ Conselho (opinião, não decisão): medir antes; clientes esquecidos antes da su
 Abertas ("rec." = recomendação, não decisão):
 | # | Assunto | Opções |
 |---|---|---|
-| M15 | Automático | 1 nada · 2 quatro assuntos após 20 conferências (rec.) · 3 toda a base |
+| M15 | Automático | decidido por assunto: M15a–k |
 | M16 | Aprendizado | 1 sozinha · 2 tom vira exemplo, fato com aprovação (rec.) · 3 só base manual |
 | M17 | "É robô?" | 1 ignora · 2 equipe, nunca finge ser humano (rec.) · 3 diz que é virtual |
 | M18 | Medição 90 dias | 1 pular · 2 rápida antes, até 100 casos (rec.) · 3 medir e parar |
@@ -198,4 +198,4 @@ Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está d
 | M15h | 🟢 Compra de ouro: compramos, avaliação na loja, dinheiro ou Pix, valor "diretamente com o Cícero" + link. NUNCA citar grama se o cliente não falou nisso primeiro (às vezes a compra é pela peça); nunca informar valor | confirmado em 03/12/2026, na base |
 | M15i | 🟢 Serviço fora das listas: não nega nem promete, pede foto/detalhes ("Pode me mandar uma foto ou explicar um pouquinho mais? Vou verificar pra você 😊") e avisa a equipe. Nas listas: faz / não faz / depende | confirmado em 03/12/2026, construir com o módulo |
 | M15j | 🟢 Só saudação de quem já conversou: aos 2 min, "Bom dia! 😊 Como posso te ajudar?", sem aviso extra. Com pendência (pedido, orçamento, promessa), não cumprimenta como assunto novo: equipe. Primeiro contato: boas-vindas com menu | confirmado em 03/12/2026, construir com o módulo |
-| M15k | liberação | abertos |
+| M15k | Liberação por assunto: **5 conferências certas seguidas** naquele assunto + ok do Richard na primeira liberação (o app avisa). 👎 bloqueia na hora e zera; preço/prazo errado ou informação inventada bloqueia. Orçamento, negociação, reclamação e pagamento pendente nunca automáticos. Substitui o "20 no total, 3+ por assunto" da T2 | confirmado em 03/12/2026 |
