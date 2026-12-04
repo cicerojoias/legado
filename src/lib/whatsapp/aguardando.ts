@@ -3,6 +3,9 @@ import { ehSoConfirmacao } from './confirmacao'
 import { travarConversa } from './conversa-lock'
 import { medirWhatsApp } from './metricas'
 
+// Publicação da v0.21.8. A revisão das pendências anteriores é a etapa 10 (M10).
+const PUBLICACAO_DO_SELO = Date.parse('2026-12-04T06:39:48.893Z')
+
 const CAMPOS = {
   id: true,
   direction: true,
@@ -81,7 +84,11 @@ export async function recalcularAguardando(tx: Prisma.TransactionClient, convers
     where: { id: conversationId },
     select: { aguardando_desde: true, nao_precisa_em: true, finalizada_em: true, status: true },
   })
-  const corte = Math.max(conversa.nao_precisa_em?.getTime() ?? 0, conversa.finalizada_em?.getTime() ?? 0)
+  const corte = Math.max(
+    PUBLICACAO_DO_SELO,
+    conversa.nao_precisa_em?.getTime() ?? 0,
+    conversa.finalizada_em?.getTime() ?? 0,
+  )
   const aguardando = conversa.status === 'resolved' ? null : calcularSelo(
     await tx.waMessage.findMany({ where: { conversation_id: conversationId }, select: CAMPOS }),
     corte,
