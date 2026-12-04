@@ -5,7 +5,7 @@
 Resumo (04/12/2026):
 - **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15) e "Revisão geral 2" (R16–R21, T-R2), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
 - **No ar:** tabela de alianças e textos da base (v0.21.6). **Nada do módulo foi construído.**
-- **Próximo:** revisão 2 feita em 04/12 (seção "Revisão geral 2"; decisões R16–R21 fechadas). Falta validar R10, R11, R13 e R14 e propor a entrega A. Autorizações e limites: M21 e R3.
+- **Próximo:** revisão 2 feita em 04/12 (seção "Revisão geral 2"; decisões R16–R21 fechadas). R10, R11, R13 e R14 validadas. Próximo: proposta da entrega A. Autorizações e limites: M21 e R3.
 - **Pendente externo:** ourives (2,7 e 2,9 g), Uber, tom (M16a), política da OpenAI. R10, R11, R13 e R14 são propostas técnicas ainda não feitas.
 
 ## Pedido do Richard
@@ -221,11 +221,11 @@ Segunda revisão: em chat novo, só leitura, sem presumir que esta está certa.
 | R7 | Alto | Loja fechada + "é robô?": M13 (2 min) e M17 (10 min) podem mandar duas mensagens | M17 substitui M13 nessa conversa: o cliente recebe só a de M17 | confirmado em 04/12/2026 |
 | R8 | Alto | "Conferência certa" (M15k) não definida: quem conta, se editada conta, se 1 pessoa basta | acerto = usada sem mudar informação (vírgula/emoji pode) ou 👍; mudar preço, prazo ou informação = erro e zera. Qualquer pessoa da equipe conta; um acerto por conversa; ok final do Richard vendo os 5 exemplos | confirmado em 04/12/2026 |
 | R9 | Alto | 2 de 5 contas sem push; "todos avisados" e "equipe já foi avisada" dependem disso | seguir com os 3 já inscritos, que são quem atende; "todos" = esses 3; testar o aviso nos 3 antes da entrega B | confirmado em 04/12/2026 |
-| R10 | Médio | Sugestão com preço envelhece se a cotação mudar | invalidar também na mudança de cotação e reconferir ao enviar | proposta técnica |
-| R11 | Médio | Regra "não citar grama" só na FAQ de compra | levar à lista NUNCA | proposta técnica |
+| R10 | Médio | Sugestão com preço envelhece se a cotação mudar | refaz a sugestão se a cotação mudar e confere no envio todo texto com valor (inclusive digitado ou já no campo): se mudou, para e pede conferência | confirmado em 04/12/2026 |
+| R11 | Médio | Regra "não citar grama" só na FAQ de compra | lista NUNCA + trava no código (compra de ouro com "grama" sem o cliente ter dito): tenta de novo uma vez; errou de novo, vai à equipe | confirmado em 04/12/2026 |
 | R12 | Médio | Privacidade: aviso ao cliente e política da OpenAI seguem sem decisão | sem aviso geral; só se o cliente perguntar (M17), explicando que é para agilizar o atendimento. Risco de transparência/LGPD aceito pelo Richard após aviso; antes do primeiro envio automático, conferir a política da OpenAI. Descartados: linha nas boas-vindas; só no site | confirmado em 04/12/2026 |
-| R13 | Médio | Fotos de perfil: armazenamento e acesso a planejar (M4a) | planejar na entrega A; permissão pergunta antes | proposta técnica |
-| R14 | Médio | Falta modo de desligar tudo e limite diário no módulo inteiro (só na Etapa 1 antiga) | chave geral + limite, só ADMIN+ | proposta técnica |
+| R13 | Médio | Fotos de perfil: armazenamento e acesso a planejar (M4a) | iniciais na A; fotos depois, em espaço privado (só equipe logada; apagadas ao desativar), com ok próprio. Nunca no bucket público do WhatsApp | confirmado em 04/12/2026 |
+| R14 | Médio | Falta modo de desligar tudo e limite diário no módulo inteiro (só na Etapa 1 antiga) | três chaves (sugestões, envio automático, avisos de fechado) conferidas a cada envio + limite de gasto no banco; só ADMIN+ mexe; GERENTE+ pausa por conversa; 80% e teto avisam ADMIN+ | confirmado em 04/12/2026 |
 | R15 | Médio | Uber (M15a-3) e peso 18k (M15f) sem confirmação externa | manter 🟡/ocultos | pendente externo |
 
 ## Revisão geral 2 (04/12/2026; chat novo, só leitura do plano e do código)
@@ -260,7 +260,7 @@ Achados técnicos (propostas; fato = arquivo:linha na data):
 | T-R2.14 | Médio | Legenda de documento perdida (`webhook:254`); log do push com nome e texto do cliente (`push-dispatcher.ts:60`); responsável desativado; madrugada da M13b indefinida | guardar legenda; log sem dados; soltar responsável inativo; madrugada = 22h–7h |
 
 Conferências:
-- R10 também no texto já no campo: o envio leva a versão da cotação e pede conferência se mudou. R11: lista NUNCA + barreira no código. R13: espaço privado, envio pelo servidor, limite de tipo/tamanho, iniciais até haver foto. R14: chaves separadas (sugestões, envio, avisos) conferidas a cada envio, limite no banco. **A validar com o Richard.**
+- R10 também no texto já no campo: o envio leva a versão da cotação e pede conferência se mudou. R11: lista NUNCA + barreira no código. R13: espaço privado, envio pelo servidor, limite de tipo/tamanho, iniciais até haver foto. R14: chaves separadas (sugestões, envio, avisos) conferidas a cada envio, limite no banco. Validadas em 04/12/2026 (ver R10, R11, R13, R14).
 - M21 não cobre: limpeza de 90 dias, agendador de 1 min, espaço de fotos e marcação em massa da M10: pedir ok em cada.
 - R9: 3 aparelhos só com vigilância; sair da conta apaga os aparelhos da pessoa (`perfil/actions.ts:259`). Avisar abaixo de 3; responsável sem push = todos na hora.
 - 1–2 min: hora marcada no banco + tarefa de 1 min (na prática 2–3 min); alerta se o agendador parar.
