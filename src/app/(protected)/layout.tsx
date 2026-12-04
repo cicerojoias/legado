@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/navigation/sidebar";
 import { BottomNav } from "@/components/navigation/bottom-nav";
 import { NavigationProgress } from "@/components/navigation/navigation-progress";
 import { PwaNavigationListener } from "@/components/navigation/pwa-navigation-listener";
+import { WabUnreadProvider } from "@/components/navigation/wab-unread-provider";
 import { PermissoesProvider } from "@/hooks/use-permissions";
 import { getPermissoes } from "@/lib/permissoes";
 
@@ -15,6 +16,7 @@ export default async function ProtectedLayout({
 
     return (
         <PermissoesProvider value={permissoes}>
+        <WabUnreadProvider>
         <div className="flex h-[100dvh] w-full overflow-hidden bg-background">
             <PwaNavigationListener />
             <Suspense fallback={null}>
@@ -40,6 +42,7 @@ export default async function ProtectedLayout({
                 </Suspense>
             </div>
         </div>
+        </WabUnreadProvider>
         </PermissoesProvider>
     );
 }

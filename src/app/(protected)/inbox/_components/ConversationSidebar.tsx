@@ -8,6 +8,7 @@ import { WhatsAppIcon } from '@/components/icons/whatsapp-icon'
 import { cn } from '@/lib/utils'
 import { TemplatesManagerModal } from './TemplatesManagerModal'
 import { TagsManagerModal } from './TagsManagerModal'
+import { useWabUnread } from '@/components/navigation/wab-unread-provider'
 import { WABSettingsModal } from './WABSettingsModal'
 import { UnreadFilterTabs } from './UnreadFilterTabs'
 import { TagFilterChips } from './TagFilterChips'
@@ -115,33 +116,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
   const [tagsManagerOpen, setTagsManagerOpen] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const [localUnreadTotal, setLocalUnreadTotal] = useState(unreadTotal)
-
-  useEffect(() => {
-    setLocalUnreadTotal(unreadTotal)
-  }, [unreadTotal])
-
-  // Escuta status de leitura para atualizar o contador global client-side
-  useEffect(() => {
-    const handleReadUpdate = async () => {
-      try {
-        const res = await fetch('/api/whatsapp/unread-count')
-        if (res.ok) {
-          const data = await res.json()
-          if (typeof data.totalConversations === 'number') {
-            setLocalUnreadTotal(data.totalConversations)
-          }
-        }
-      } catch (err) {
-        console.error('[wab-sidebar] Erro ao atualizar contador global:', err)
-      }
-    }
-
-    window.addEventListener('wab-conversation-read-update', handleReadUpdate)
-    return () => {
-      window.removeEventListener('wab-conversation-read-update', handleReadUpdate)
-    }
-  }, [])
+  const localUnreadTotal = useWabUnread()?.totalConversations ?? unreadTotal
 
   const doSearch = useCallback(async (q: string) => {
     if (q.length < 2) { setResults(null); return }

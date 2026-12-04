@@ -13,6 +13,7 @@ import { useInsertText } from './InsertTextContext'
 import { perfEnd, perfHas } from '@/lib/client-perf'
 import { clearPendingChatPreview } from './chat-preview'
 import { OLDER_PAGE_SIZE } from './chat-constants'
+import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 
 const WINDOW_MS = 24 * 60 * 60 * 1000 // 24 horas em ms
 const REACTIONS = ['✅', '💚', '🤝', '🙏'] as const
@@ -266,10 +267,6 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
     const prevScrollHeight = el?.scrollHeight ?? 0
     const prevScrollTop = el?.scrollTop ?? 0
 
-    // Snapshot do estado pré-load para rollback em caso de erro parcial
-    const prevHasMore = hasMore
-    const prevMessages = messages
-
     try {
       const before = encodeURIComponent(parseMessageTimestamp(oldest.timestamp).toISOString())
       const res = await fetch(`/api/whatsapp/conversations/${conversationId}?before=${before}&limit=${OLDER_PAGE_SIZE}`)
@@ -297,9 +294,6 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       })
     } catch (err) {
       console.error('[ChatWindow] loadMore error:', err)
-      // Rollback: restaura estado pré-load para consistência
-      setHasMore(prevHasMore)
-      setMessages(prevMessages)
       setLoadError(true)
     } finally {
       isLoadingMoreRef.current = false
@@ -323,11 +317,45 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
 
   // Realtime: escuta eventos globais emitidos pelo centralizador central ConversationListRealtimeSync
   useEffect(() => {
+    const consulta = reconciliarAoRetomar(async (signal) => {
+      const resposta = await fetch(`/api/whatsapp/conversations/${conversationId}?limit=100`, {
+        cache: 'no-store', signal,
+      })
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`)
+      return await resposta.json() as { conversation: { messages: WaMessage[] }; hasMore: boolean }
+    }, ({ conversation, hasMore: serverHasMore }) => {
+      const anteriores = messagesRef.current
+      const recentes = conversation.messages
+      const idsRecentes = new Set(recentes.map((m) => m.id))
+      const idsExibidos = new Set(anteriores.map((m) => m.id))
+      const houveSobreposicao = recentes.some((m) => idsExibidos.has(m.id))
+      const primeiro = recentes[0]
+      const inicio = primeiro ? parseMessageTimestamp(primeiro.timestamp).getTime() : 0
+      // Se a página inteira é nova, as anteriores voltam pela paginação, sem criar um salto no histórico.
+      const historico = anteriores.filter((m) =>
+        !idsRecentes.has(m.id) && houveSobreposicao && parseMessageTimestamp(m.timestamp).getTime() < inicio,
+      )
+      const pendentesLocais = anteriores.filter((m) =>
+        !idsRecentes.has(m.id) && m.status === 'pending' && !historico.includes(m),
+      )
+      const novas = recentes.filter((m) => !idsExibidos.has(m.id))
+      if (novas.length > 0) {
+        if (isAtBottomRef.current) {
+          acompanharFimRef.current = true
+        } else {
+          const recebidas = novas.filter((m) => m.direction === 'inbound').length
+          if (recebidas > 0) setPendingCount((prev) => prev + recebidas)
+        }
+      }
+      if (historico.length === 0) setHasMore(serverHasMore)
+      setMessages([...historico, ...recentes, ...pendentesLocais])
+    })
 
     const handleGlobalNewMessage = (e: Event) => {
       const customEvent = e as CustomEvent<WaMessage>
       const newMsg = customEvent.detail
       if (newMsg && newMsg.conversation_id === conversationId) {
+        consulta.mudouDuranteConsulta()
         const jaExibida = messagesRef.current.some((m) => m.id === newMsg.id)
         if (!jaExibida && isAtBottomRef.current) acompanharFimRef.current = true
         setMessages((prev) => {
@@ -355,6 +383,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       }>
       const updated = customEvent.detail
       if (updated && updated.conversation_id === conversationId) {
+        consulta.mudouDuranteConsulta()
         setMessages((prev) =>
           prev.map((m) =>
             m.id === updated.id
@@ -374,10 +403,13 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
 
     window.addEventListener('wab-new-message', handleGlobalNewMessage)
     window.addEventListener('wab-message-update', handleGlobalMessageUpdate)
+    window.addEventListener(WAB_RETOMADA, consulta.atualizar)
 
     return () => {
+      consulta.parar()
       window.removeEventListener('wab-new-message', handleGlobalNewMessage)
       window.removeEventListener('wab-message-update', handleGlobalMessageUpdate)
+      window.removeEventListener(WAB_RETOMADA, consulta.atualizar)
     }
   }, [conversationId])
 

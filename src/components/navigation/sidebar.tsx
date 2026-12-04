@@ -5,14 +5,14 @@ import { usePathname } from 'next/navigation';
 import { Home, PieChart, Settings, LogOut, FileText, LayoutDashboard, Wrench, Users, ScrollText } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/whatsapp-icon';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useWabUnreadTotal } from '@/hooks/use-wab-unread-total';
+import { useWabUnread } from './wab-unread-provider';
 import { cn } from '@/lib/utils';
 import { logoutAction } from '@/app/(auth)/logout/actions';
 
 export function Sidebar() {
     const pathname = usePathname();
     const { isGerente, isAdmin, isSuperAdmin, isLoading } = usePermissions();
-    const wabUnread = useWabUnreadTotal(isGerente);
+    const wabUnread = useWabUnread()?.total ?? 0;
 
     const handleLogout = async () => {
         await logoutAction();

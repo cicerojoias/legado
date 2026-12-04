@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { parseMessageTimestamp } from '@/lib/utils'
+import { observarRetomada, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 
 // Colunas `timestamp` (sem fuso) chegam do realtime como "2026-10-17T01:59:30.444", sem o "Z".
 // O browser interpretaria como horário local (+3h no Brasil); normalizamos para ISO UTC
@@ -28,6 +29,7 @@ function normalizeTimestamps<T extends Record<string, unknown>>(row: T): T {
 export function ConversationListRealtimeSync() {
   useEffect(() => {
     const supabase = createClient()
+    const retomada = observarRetomada(() => window.dispatchEvent(new Event(WAB_RETOMADA)))
 
 
     const channel = supabase
@@ -82,14 +84,19 @@ export function ConversationListRealtimeSync() {
       )
       .subscribe((status, err) => {
         // Só falhas aparecem no console; CLOSED é o fluxo normal ao desmontar
-        if (status === 'CHANNEL_ERROR') {
+        if (status === 'SUBSCRIBED') {
+          retomada.agendar()
+        } else if (status === 'CHANNEL_ERROR') {
           console.error('[wab-realtime-list] Erro no canal realtime:', err)
         } else if (status === 'TIMED_OUT') {
           console.error('[wab-realtime-list] Timeout ao subscrever no canal realtime')
         }
       })
 
+    retomada.agendar()
+
     return () => {
+      retomada.parar()
       supabase.removeChannel(channel)
     }
   }, [])

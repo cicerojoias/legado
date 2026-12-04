@@ -2,10 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 import { VirtualizedConversationList } from './VirtualizedConversationList'
 import type { ConversationWithPreview } from './types'
 
 const DEFAULT_KEY = 'all-notag'
+const EVENTOS_DA_LISTA = [
+  'wab-new-message', 'wab-message-update', 'wab-conversation-update', 'wab-conversation-read-update',
+]
+
+interface ListaAtualizada {
+  conversations: ConversationWithPreview[]
+  revisao: number
+}
 
 interface InboxConversationListProps {
   initialConversations: ConversationWithPreview[]
@@ -26,38 +35,58 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
   const key = `${filter}-${filterTagId || 'notag'}`
   const activeId = pathname.startsWith('/inbox/') ? pathname.split('/')[2] : undefined
 
-  const [lists, setLists] = useState<Record<string, ConversationWithPreview[]>>({})
+  const [lists, setLists] = useState<Record<string, ListaAtualizada>>({})
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const skipInitialFetch = useRef(key === DEFAULT_KEY)
+  const listaVazia = useRef(false)
 
   useEffect(() => {
-    // A lista padrão do primeiro render já veio do servidor; trocas posteriores revalidam via API
-    if (skipInitialFetch.current) {
-      skipInitialFetch.current = false
-      return
-    }
-
-    let cancelled = false
     const isFiltered = filterUnread || (!!filterTagId && !filterAguardando)
     const qs = new URLSearchParams({ status: 'all', limit: isFiltered ? '1000' : '50' })
     if (filterUnread) qs.set('filter', 'unread')
     if (filterAguardando) qs.set('filter', 'aguardando')
     if (filterTagId) qs.set('tag', filterTagId)
 
-    fetch(`/api/whatsapp/conversations?${qs}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((data: { conversations: ConversationWithPreview[] }) => {
-        if (!cancelled) setLists((prev) => ({ ...prev, [key]: data.conversations }))
-      })
-      .catch((err) => {
-        console.error('[InboxConversationList] Erro ao carregar lista:', err)
-        if (!cancelled) setErrorKey(key)
-      })
+    const consulta = reconciliarAoRetomar(async (signal) => {
+      const resposta = await fetch(`/api/whatsapp/conversations?${qs}`, { cache: 'no-store', signal })
+      if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`)
+      return await resposta.json() as { conversations: ConversationWithPreview[] }
+    }, ({ conversations }) => {
+      setErrorKey(null)
+      setLists((prev) => ({
+        ...prev,
+        [key]: { conversations, revisao: (prev[key]?.revisao ?? 0) + 1 },
+      }))
+    }, () => setErrorKey(key))
 
-    return () => { cancelled = true }
+    function aoReceberMudanca() {
+      if (listaVazia.current) {
+        void consulta.atualizar()
+      } else {
+        consulta.mudouDuranteConsulta()
+      }
+    }
+
+    // A lista padrão já veio do servidor; a retomada repõe o que não chegou pelo WebSocket.
+    if (skipInitialFetch.current) skipInitialFetch.current = false
+    else void consulta.atualizar()
+    window.addEventListener(WAB_RETOMADA, consulta.atualizar)
+    for (const evento of EVENTOS_DA_LISTA) {
+      window.addEventListener(evento, aoReceberMudanca)
+    }
+
+    return () => {
+      consulta.parar()
+      window.removeEventListener(WAB_RETOMADA, consulta.atualizar)
+      for (const evento of EVENTOS_DA_LISTA) {
+        window.removeEventListener(evento, aoReceberMudanca)
+      }
+    }
   }, [key, filterUnread, filterTagId, filterAguardando])
 
-  const conversations = lists[key] ?? (key === DEFAULT_KEY ? initialConversations : null)
+  const lista = lists[key]
+  const conversations = lista?.conversations ?? (key === DEFAULT_KEY ? initialConversations : null)
+  listaVazia.current = conversations?.length === 0
   const loadError = errorKey === key
 
   if (!conversations) {
@@ -90,7 +119,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
 
   return (
     <VirtualizedConversationList
-      key={key}
+      key={`${key}:${lista?.revisao ?? 0}`}
       conversations={conversations}
       activeId={activeId}
       userId={userId}

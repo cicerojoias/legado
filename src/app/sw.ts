@@ -24,6 +24,14 @@ const serwist = new Serwist({
       matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith("/api/whatsapp/media/"),
       handler: new NetworkOnly(),
     },
+    // As consultas de retomada pedem o estado atual do Inbox.
+    {
+      matcher: ({ sameOrigin, request, url: { pathname } }) =>
+        sameOrigin && request.cache === "no-store" &&
+        (pathname === "/api/whatsapp/unread-count" ||
+          pathname === "/api/whatsapp/conversations" || pathname.startsWith("/api/whatsapp/conversations/")),
+      handler: new NetworkOnly(),
+    },
     // As regras de navegação do defaultCache (RSC prefetch, RSC e HTML) usam NetworkFirst
     // SEM networkTimeoutSeconds: numa rede instável, o SW espera a resposta de rede
     // indefinidamente e nunca cai pro fallback de cache — a tela de carregamento trava

@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Home, PieChart, User, Plus } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/whatsapp-icon';
 import { usePermissions } from '@/hooks/use-permissions';
-import { useWabUnreadTotal } from '@/hooks/use-wab-unread-total';
+import { useWabUnread } from './wab-unread-provider';
 import { cn } from '@/lib/utils';
 import * as motion from 'framer-motion/client';
 import { Suspense } from 'react';
@@ -33,7 +33,7 @@ export function BottomNav() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { isGerente, isAdmin, isLoading } = usePermissions();
-    const wabUnread = useWabUnreadTotal(isGerente);
+    const wabUnread = useWabUnread()?.total ?? 0;
 
     const defaultLoja: 'JOAO_PESSOA' | 'SANTA_RITA' = 'SANTA_RITA';
     const canSelectLoja = false;
