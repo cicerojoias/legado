@@ -28,6 +28,8 @@ import { TabelaAliancasButton } from './TabelaAliancasButton'
 import { useInsertText } from './InsertTextContext'
 import { perfStart } from '@/lib/client-perf'
 import { useInboxData } from './InboxDataContext'
+import { ResponsavelConversa } from './ResponsavelConversa'
+import type { ResponsavelEfetivo } from '@/lib/whatsapp/responsavel'
 
 type AiActivationPreview = {
   pendingCount: number
@@ -45,9 +47,11 @@ interface ContactHeaderProps {
   conversation:  WaConversation
   showBackButton?: boolean
   currentTags?:  TagWithMeta[]
+  /** Quem vale agora, calculado no servidor (etapa 6). */
+  responsavel?:  ResponsavelEfetivo | null
 }
 
-export function ContactHeader({ contact, conversation, showBackButton, currentTags = [] }: ContactHeaderProps) {
+export function ContactHeader({ contact, conversation, showBackButton, currentTags = [], responsavel = null }: ContactHeaderProps) {
   const router = useRouter()
   const { role, tags } = useInboxData()
   const availableTags = role !== 'OPERADOR' ? tags : []
@@ -224,6 +228,15 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
           <p className="text-xs text-muted-foreground">
             {contact.name ? contact.phone : ''}
           </p>
+          <ResponsavelConversa
+            key={`${conversation.id}:${responsavel?.id ?? ''}`}
+            conversationId={conversation.id}
+            responsavelInicial={responsavel}
+            bruto={{
+              responsavel_id: conversation.responsavel_id,
+              responsavel_desde: conversation.responsavel_desde ? new Date(conversation.responsavel_desde).toISOString() : null,
+            }}
+          />
           {availableTags.length > 0 && (
             <ConversationTagPanel
               conversationId={conversation.id}

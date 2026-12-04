@@ -11,9 +11,11 @@ interface InboxData {
   userId: string
   role:   string | null
   tags:   WaTag[]
+  /** GERENTE+ ativa (id e primeiro nome), para passar a conversa. */
+  equipe: Array<{ id: string; nome: string }>
 }
 
-const InboxDataContext = createContext<InboxData>({ userId: '', role: null, tags: [] })
+const InboxDataContext = createContext<InboxData>({ userId: '', role: null, tags: [], equipe: [] })
 
 export function InboxDataProvider({ value, children }: { value: InboxData; children: React.ReactNode }) {
   return <InboxDataContext.Provider value={value}>{children}</InboxDataContext.Provider>

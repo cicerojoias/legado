@@ -8,7 +8,7 @@ import { ConversationSidebar } from './_components/ConversationSidebar'
 import { ConversationListSkeleton } from './_components/InboxConversationList'
 import { InboxDataProvider } from './_components/InboxDataContext'
 import { InboxShell } from './_components/InboxShell'
-import { getSettings, listTags } from '@/lib/whatsapp/inbox-dados'
+import { getSettings, listarEquipe, listTags } from '@/lib/whatsapp/inbox-dados'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,16 +22,17 @@ export default async function InboxLayout({ children }: { children: React.ReactN
   const { data: { user } } = await timing.measure('auth', supabase.auth.getUser())
   const userId = user?.id ?? ''
 
-  const [unreadTotal, tags, dbUser, settings] = await timing.measure('sidebar-data', Promise.all([
+  const [unreadTotal, tags, dbUser, settings, equipe] = await timing.measure('sidebar-data', Promise.all([
     prisma.waConversationRead.count({ where: { userId, unreadCount: { gt: 0 } } }),
     listTags(),
     userId ? prisma.user.findUnique({ where: { id: userId }, select: { role: true } }) : null,
     getSettings(),
+    listarEquipe(),
   ]))
   timing.log()
 
   return (
-    <InboxDataProvider value={{ userId, role: dbUser?.role ?? null, tags }}>
+    <InboxDataProvider value={{ userId, role: dbUser?.role ?? null, tags, equipe }}>
       <ConversationListRealtimeSync />
       <InboxShell
         sidebar={
