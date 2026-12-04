@@ -5,7 +5,7 @@
 Resumo (04/12/2026):
 - **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15) e "Revisão geral 2" (R16–R22, T-R2), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
 - **No ar:** tabela de alianças e textos da base (v0.21.6). **Nada do módulo foi construído.**
-- **Próximo:** revisões 1, 2 e final feitas em 04/12; R10, R11, R13 e R14 validadas. Próximo: plano detalhado da entrega A (escopo na seção "Entrega A") e correções do webhook e das permissões. Autorizações e limites: M21 e R3.
+- **Próximo:** revisões 1, 2 e final feitas em 04/12; R10, R11, R13 e R14 validadas. Próximo: entrega A, conduzida em [PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md). Autorizações e limites: M21 e R3.
 - **Pendente externo:** ourives (2,7 e 2,9 g), Uber, tom (M16a), política da OpenAI.
 - **Antes da B:** decidir se domingo sem marcação conta como loja aberta para os lembretes de 30 min e 2 h (M8).
 
@@ -283,7 +283,7 @@ Revisão final (04/12/2026, mesmo chat, esforço maior):
 | T-R2.25 | Baixo | Ícone do app conta as 652 abertas (`push-dispatcher.ts:45-47`); resumo diário pode duplicar (GitHub + Supabase, checagem não atômica) | ícone = Aguardando na A; lembretes da B com reserva atômica |
 | T-R2.26 | Baixo | Abrir a conversa manda tique azul ao cliente; lida sem resposta parece descaso | comportamento atual; decidir depois |
 
-## Entrega A — escopo proposto (04/12/2026; detalhar em plano próprio)
+## Entrega A — escopo proposto (04/12/2026; detalhado e acompanhado em [PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md))
 - Correções primeiro: T-R2.1 + T-R2.16 (webhook), T-R2.2 + T-R2.15 (permissões), R17.
 - M1 (lido para todos, com T-R2.20), M2 (selo + filtro; R5, R20 + T-R2.23, T-R2.13, T-R2.17–19, T-R2.24), responsável (M3–M5, M13e/R22, R16 + T-R2.21, soltar desativado), iniciais (R13, T-R2.22), Finalizar (M5a), ativação M10, ícone (T-R2.25).
 - Fora: lembretes, aviso de fechado, follow-up, presença, pausar IA (B).

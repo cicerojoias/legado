@@ -1,0 +1,61 @@
+# Plano — Entrega A do módulo de conversas (sem IA)
+
+Resumo:
+- **O que é:** primeira das três entregas da M19 (A conversas → B avisos → C IA). Só regras, nada pago, nenhum envio automático novo.
+- **Base:** seção "Entrega A" de [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md), com as decisões M, R1–R22 e os achados T-R2. Em conflito, R vence M e M vence T.
+- **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
+- **Estado (04/12/2026):** etapa 1 feita; etapa 2 em andamento.
+- **Limites:** banco só com acréscimos, RLS, backup com restauração verificada, ensaio e ok explícito antes de produção (M21). Push só com ok (webhook, permissões e banco são segurança). Repositório público: sem segredo, nome de pessoa da equipe ou percentual de desconto.
+
+## Fora da A (vão para a B)
+Lembretes de 30 min/2 h, aviso de loja fechada, janela de 24 h, follow-up (R21), presença no chat (T-R2.9), pausar IA (T-R2.3), promessas e "Me lembrar". Fotos de perfil reais (R13: só iniciais na A).
+
+## Etapas
+
+### 1. Este plano ✅
+Pronto quando: plano escrito, com etapas, "pronto quando", arquivos e testes; o plano da triagem aponta para cá.
+
+### 2. Correções sem banco (em andamento)
+- **Webhook (T-R2.1 + T-R2.16):** lê todos os `entry` e `changes`; mensagens de um pacote em sequência (duas do mesmo contato novo não disputam a criação do contato); mensagem já gravada (`wa_message_id`) não refaz nada (nem reabre a conversa); efeitos (boas-vindas, push, contador, transcrição, IA, cópia da mídia) só para mensagem gravada agora; se alguma não gravou, devolve 500 para a Meta reenviar o pacote; falha num efeito não vira 500. Sai o filtro de repetidos em memória (o banco é a trava).
+- **Permissões (T-R2.2 + T-R2.15):** todas as ações do Inbox (IA da conversa, notas, configurações, etiquetas) exigem GERENTE+ lido do banco, por lista de papéis permitidos. As leituras do layout (configurações e etiquetas) saem dos arquivos de ação, para não virarem endpoints públicos.
+- **Limpar/apagar conversa (R17):** só ADMIN+ lido do banco (403 para os demais), ação precisa ser `clear` ou `delete` (antes, sem ação apagava tudo), apagar e `Log` na mesma transação (quem fez, ids e quantidade; sem texto nem telefone). Botões escondidos para quem não é ADMIN+. "Resolver" também confere GERENTE+ no banco.
+- Arquivos: `src/lib/whatsapp/webhook-core.ts` (novo), `src/app/api/whatsapp/webhook/route.ts`, `src/lib/whatsapp/webhook-dedup.ts` (removido), `src/lib/whatsapp/inbox-auth.ts` (novo), `src/lib/whatsapp/inbox-dados.ts` (novo), `src/app/(protected)/inbox/actions/*`, `src/app/(protected)/inbox/layout.tsx`, `src/app/api/whatsapp/conversations/[id]/route.ts`, `src/app/(protected)/inbox/_components/ContactHeader.tsx`.
+- Testes: `npx tsc --noEmit`; `scripts/test-webhook.ts` (fora do git) contra Postgres local descartável: mensagem simples, pacote repetido (em sequência e em paralelo), pacote com 2 mensagens de contato novo, 2 `entry` num pacote, falha de gravação (gatilho no banco local) e reenvio, só status e reação. Permissões: só tsc (exercitar depois, logado, no teste da publicação).
+- Pronto quando: tsc e testes locais passam; commits por item; push com ok.
+
+### 3. Banco (acréscimos)
+Proposta a conferir na etapa (só colunas novas em `wa_conversations`, que já tem RLS; nenhuma tabela nova):
+- `aguardando_desde` (selo; hora de **recebimento**, T-R2.17), `responsavel_id` (FK users, SetNull) e `responsavel_desde`, `finalizada_em` e `finalizada_por` (M5a), `revisar` (M10); índice para o filtro do selo.
+- Reaproveita o que já existe: `wa_messages.created_at` (recebimento), `sent_by` e `forwarded` (quem conta como resposta humana), `wa_conversation_reads.lastReadAt` ("quem viu"), tabela `logs` (passagem, finalizar, desfazer).
+- Pronto quando: SQL aditivo + rollback em `prisma/sql/`; backup em `Documentos/Cícero Joias/Backups` restaurado em Postgres local com contagens iguais; SQL ensaiado na cópia (inclusive rollback); **ok explícito** antes de produção; aplicado numa transação; RLS e grants conferidos.
+
+### 4. Lido para todos (M1 + T-R2.20)
+Abrir a conversa zera o "não lido" de todos; mensagem nova com o chat aberto, no fim da conversa e com a tela ativa, é marcada como lida. "Aguardando" não muda ao abrir.
+Pronto quando: duas contas no mesmo chat veem o mesmo estado; teste local do marcar lida.
+
+### 5. Selo "Aguardando" + filtro (M2)
+Regras: só resposta humana limpa (R5); boas-vindas, menu, IA antiga e encaminhar não limpam (T-R2.13); "ok"/👍 do cliente depois de pergunta, valor em R$ ou mídia nossa volta a "Aguardando" (R20 + T-R2.23); estado recalculado das mensagens com trava na conversa (T-R2.18) e gravado na mesma transação da mensagem (T-R2.16); envio que falha depois devolve o selo (T-R2.19); prazo pela hora de recebimento (T-R2.17); "há X min" formatado no aparelho (T-R2.24). Botão "Não precisa".
+Pronto quando: testes locais dos casos acima, inclusive cliente e atendente no mesmo segundo.
+
+### 6. Responsável (M3–M5, M13e/R22, R16)
+Quem responde primeiro assume; botão assumir/passar; só o responsável passa, e ADMIN+ passa a qualquer momento com registro e aviso (R22). Soltura pelos prazos da M13d calculada na leitura, sem agendador novo (R16 + T-R2.21), com as funções da agenda "aberta agora?" e "expediente completo" (T-R2.5) testadas; responsável desativado é solto.
+Pronto quando: testes da agenda (madrugada de segunda = hoje 9h) e da soltura; passagem registrada em `logs`.
+
+### 7. Iniciais e "quem viu" (R13, T-R2.22)
+Bolinhas com iniciais de quem viu e de quem assumiu; atualizam ao abrir (ao vivo exigiria mudar permissão: perguntar).
+Pronto quando: mesmo HTML no servidor e no aparelho (sem erro de hidratação).
+
+### 8. Finalizar atendimento (M5a)
+Registro só da equipe, solta o responsável, nada ao cliente, reabre com mensagem nova, desfazer, confirma se há pendência.
+Pronto quando: finalizar, desfazer e reabrir testados; `Log` gravado.
+
+### 9. Ícone do app (T-R2.25)
+Número do ícone = conversas "Aguardando", não as abertas.
+Pronto quando: conferido no celular.
+
+### 10. Ativação (M10) e publicação
+Novas + últimos 7 dias em "Revisar", com selo e sem push; mais antigas finalizadas sem apagar; reversível. Marcação em massa pede ok próprio (M21).
+Pronto quando: ensaio na cópia local, ok, publicação, teste das telas e APIs principais em produção.
+
+## Registro
+- 04/12/2026: etapa 1 escrita.
