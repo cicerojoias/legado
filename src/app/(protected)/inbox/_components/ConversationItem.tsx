@@ -5,6 +5,7 @@ import { Check, CheckCheck, Clock } from 'lucide-react'
 import { perfStart } from '@/lib/client-perf'
 import { setPendingChatPreview } from './chat-preview'
 import { AguardandoBadge } from './AguardandoBadge'
+import { useWabUnread } from '@/components/navigation/wab-unread-provider'
 
 interface ConversationItemProps {
   conversation: ConversationWithPreview
@@ -87,7 +88,9 @@ function formatTime(date: Date | string | null): string {
 }
 
 export function ConversationItem({ conversation, isActive, query }: ConversationItemProps) {
-  const { contact, messages, last_message_at, unreadCount, conversation_tags } = conversation
+  const { contact, messages, last_message_at, conversation_tags } = conversation
+  const porConversa = useWabUnread()?.porConversa
+  const unreadCount = porConversa ? (porConversa[conversation.id] ?? 0) : conversation.unreadCount
   const lastMsg = messages[0]
   const hasUnread = unreadCount > 0
   const initials = getContactInitials(contact.name, contact.phone)

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
+import { useWabUnread } from '@/components/navigation/wab-unread-provider'
 import { VirtualizedConversationList } from './VirtualizedConversationList'
 import type { ConversationWithPreview } from './types'
 
@@ -29,6 +30,8 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const filterUnread = searchParams.get('filter') === 'unread'
+  const porConversa = useWabUnread()?.porConversa
+  const idsNaoLidas = filterUnread && porConversa ? Object.keys(porConversa).sort().join(',') : ''
   const filterAguardando = searchParams.get('filter') === 'aguardando'
   const filterTagId = searchParams.get('tag') ?? ''
   const filter = filterAguardando ? 'aguardando' : filterUnread ? 'unread' : 'all'
@@ -82,7 +85,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
         window.removeEventListener(evento, aoReceberMudanca)
       }
     }
-  }, [key, filterUnread, filterTagId, filterAguardando])
+  }, [key, filterUnread, filterTagId, filterAguardando, idsNaoLidas])
 
   const lista = lists[key]
   const conversations = lista?.conversations ?? (key === DEFAULT_KEY ? initialConversations : null)

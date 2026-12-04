@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react'
 import { observarRetomada, reconciliarAoRetomar } from '@/lib/whatsapp/realtime-retomada'
 
-export type WabUnreadCounts = { total: number; totalConversations: number }
+export type WabUnreadCounts = {
+  total: number
+  totalConversations: number
+  porConversa?: Record<string, number>
+}
 
 /**
  * Totais de mensagens e conversas não lidas do WhatsApp, em tempo real.
@@ -22,7 +26,10 @@ export function useWabUnreadTotal(ativo: boolean) {
       const resposta = await fetch('/api/whatsapp/unread-count', { cache: 'no-store', signal })
       if (!resposta.ok) throw new Error('Contador indisponível')
       return await resposta.json() as WabUnreadCounts
-    }, setTotais)
+    }, (dados) => {
+      // O servidor devolve somente os totais se a consulta falhar. Preserva a última leitura válida.
+      if (dados.porConversa) setTotais(dados)
+    })
     const retomada = observarRetomada(consulta.atualizar)
     retomada.agendar()
 

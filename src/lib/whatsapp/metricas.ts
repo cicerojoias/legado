@@ -1,6 +1,6 @@
 import { metric } from '@vercel/functions'
 
-type Operacao = 'leitura' | 'webhook' | 'envio' | 'nao_precisa'
+type Operacao = 'leitura' | 'webhook' | 'envio' | 'nao_precisa' | 'nao_lidas'
 
 export function medirWhatsApp(operacao: Operacao, inicio: number, resultado: 'ok' | 'erro' | undefined) {
   if (!resultado || process.env.WHATSAPP_CUSTOM_METRICS !== '1') return
