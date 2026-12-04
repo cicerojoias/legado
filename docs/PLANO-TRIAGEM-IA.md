@@ -166,7 +166,7 @@ Abertas ("rec." = recomendação, não decisão):
 | M17 | "É robô?" — aberta: silêncio, avisa a equipe e pausa a IA na conversa até alguém assumir; nunca finge ser humano. Fechada: avisa a equipe e, sem resposta após um tempo (proposta: 10 min), confirma que é assistente virtual e informa dia e hora do próximo expediente pela agenda (sem horário confirmado, não inventa); depois segue pausada | confirmado em 03/12/2026; os 10 min e o texto são propostas |
 | M18 | Teste rápido com conversas dos últimos 90 dias: até 100 casos, até R$1 de OpenAI, sem enviar nada e sem nome/telefone nos campos; antes da entrega da IA, sem travar as partes sem IA. O Richard vê o resultado e **revisa as respostas da IA antes de as sugestões irem ao ar** | confirmado em 03/12/2026 |
 | M19 | Três entregas, cada uma publicada e testada antes da próxima: **A** conversas (lido, Aguardando, responsável, fotos, Finalizar) → **B** avisos (lembretes, janela 24 h, promessas, "Me lembrar", loja fechada, pausar IA) → **C** IA (teste rápido → revisão das respostas pelo Richard → sugestões, 👍/👎, orçamento pendente, tom, liberação por assunto) | confirmado em 03/12/2026 |
-| M20 | Guarda | 1 30 dias · 2 90 dias (rec.) · 3 sem prazo |
+| M20 | Guarda de 90 dias para sugestões, decisões, 👍/👎 e custo; depois, limpeza automática, ficando só números sem texto nem cliente. Contagem de acertos por assunto (M15k) preservada; conversas e orçamentos não são apagados | confirmado em 03/12/2026 |
 | M21 | Autorizações | 1 por entrega · 2 para o módulo: banco só com acréscimos e backup, até R$1 OpenAI, publicar; login/permissões à parte (rec.) · 3 só preparar |
 
 ### M6 — como funciona (desenho proposto, a validar em teste)
