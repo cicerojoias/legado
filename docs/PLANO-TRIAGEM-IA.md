@@ -164,7 +164,7 @@ Abertas ("rec." = recomendação, não decisão):
 | M16 | Aprendizado: **não aprende tom com a equipe** (há erros de escrita). Fatos (preço, prazo, serviço, regra) viram proposta e só entram na base com o ok do Richard | confirmado em 03/12/2026 |
 | M16a | Tom da IA definido à parte: jeito de escrever, quebra de texto, resposta dividida em mensagens curtas (sem textão), variação de emojis (coração só 💚) | a decidir depois de M21 |
 | M17 | "É robô?" — aberta: silêncio, avisa a equipe e pausa a IA na conversa até alguém assumir; nunca finge ser humano. Fechada: avisa a equipe e, sem resposta após um tempo (proposta: 10 min), confirma que é assistente virtual e informa dia e hora do próximo expediente pela agenda (sem horário confirmado, não inventa); depois segue pausada | confirmado em 03/12/2026; os 10 min e o texto são propostas |
-| M18 | Medição 90 dias | 1 pular · 2 rápida antes, até 100 casos (rec.) · 3 medir e parar |
+| M18 | Teste rápido com conversas dos últimos 90 dias: até 100 casos, até R$1 de OpenAI, sem enviar nada e sem nome/telefone nos campos; antes da entrega da IA, sem travar as partes sem IA | confirmado em 03/12/2026 |
 | M19 | Ordem | 1 tudo junto · 2 três entregas: conversas → avisos/promessas/pausa → IA (rec.) · 3 IA primeiro |
 | M20 | Guarda | 1 30 dias · 2 90 dias (rec.) · 3 sem prazo |
 | M21 | Autorizações | 1 por entrega · 2 para o módulo: banco só com acréscimos e backup, até R$1 OpenAI, publicar; login/permissões à parte (rec.) · 3 só preparar |
