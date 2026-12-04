@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Eraser, Trash2, Receipt, Bot, Search } from 'lucide-react'
+import { X, Eraser, Trash2, Receipt, Bot, Search, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ConversationActionsModalProps {
@@ -17,6 +17,7 @@ interface ConversationActionsModalProps {
   onClear?:    () => void
   onDelete?:   () => void
   onSearch:    () => void
+  onNaoPrecisa?: () => void
 }
 
 export function ConversationActionsModal({
@@ -29,6 +30,7 @@ export function ConversationActionsModal({
   onClear,
   onDelete,
   onSearch,
+  onNaoPrecisa,
 }: ConversationActionsModalProps) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => { setMounted(true) }, [])
@@ -131,6 +133,18 @@ export function ConversationActionsModal({
                   <p className="text-xs text-muted-foreground mt-0.5">Localizar palavras-chave nesta conversa</p>
                 </div>
               </button>
+
+              {onNaoPrecisa && (
+                <button
+                  onClick={() => { onNaoPrecisa(); onClose() }}
+                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                >
+                  <span className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
+                    <Check className="w-4 h-4 text-muted-foreground" />
+                  </span>
+                  <span className="text-sm font-medium">Não precisa</span>
+                </button>
+              )}
 
               {onClear && onDelete && (
                 <>

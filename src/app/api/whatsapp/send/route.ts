@@ -1,6 +1,7 @@
 import { mensagemErroWhatsApp } from '@/lib/whatsapp/errors'
 import { prisma } from '@/lib/prisma'
 import { sendTextMessage } from '@/lib/whatsapp/meta-client'
+import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
 import { createClient } from '@/lib/supabase/server'
 import { createServerTiming } from '@/lib/server-timing'
 
@@ -65,8 +66,8 @@ export async function POST(req: Request) {
     }))
 
     // Reordenação da lista não precisa esperar a Meta (e vice-versa)
-    const touchConversation = timing.measure('touch-conv', prisma.waConversation.update({
-      where: { id: conversationId },
+    const touchConversation = timing.measure('touch-conv', prisma.waConversation.updateMany({
+      where: { id: conversationId, OR: [{ last_message_at: null }, { last_message_at: { lt: now } }] },
       data: { last_message_at: now },
     })).catch((err) => console.error('[send] Falha ao atualizar last_message_at:', err))
 
@@ -82,22 +83,16 @@ export async function POST(req: Request) {
       ])
 
       // Consolidar a mensagem já exibida como "pending" para o status final.
-      const message = await timing.measure('finalize', prisma.waMessage.update({
-        where: { id: draft.id },
-        data: {
-          wa_message_id: waMessageId || undefined,
-          status: 'sent',
-        },
+      const message = await timing.measure('finalize', registrarEnvioHumano(prisma, conversationId, draft.id, {
+        wa_message_id: waMessageId || undefined,
+        status: 'sent',
       }))
 
       timing.log()
       return Response.json({ message }, { headers: { 'Server-Timing': timing.header() } })
     } catch (error: unknown) {
       await touchConversation
-      await prisma.waMessage.update({
-        where: { id: draft.id },
-        data: { status: 'failed' },
-      }).catch(() => {})
+      await registrarEnvioHumano(prisma, conversationId, draft.id, { status: 'failed' }).catch(() => {})
 
       console.error('=== ERRO NO ENVIO OUTBOUND (Meta/WhatsApp): ===')
       console.error(error)

@@ -1,6 +1,8 @@
 import type { PrismaClient } from '@prisma/client'
 import type { WebhookPayload } from '@/lib/whatsapp/types'
 import { statusSubstituiveis } from '@/lib/whatsapp/status-order'
+import { recalcularAguardando } from '@/lib/whatsapp/aguardando'
+import { travarConversa } from '@/lib/whatsapp/conversa-lock'
 
 /**
  * Núcleo do webhook da Meta (T-R2.1 + T-R2.16), separado da rota para ser testado
@@ -89,108 +91,114 @@ export async function processarWebhook(
   return resultado
 }
 
+async function processarReacao(db: PrismaClient, msg: MensagemMeta) {
+  const waMessageId = msg.reaction?.message_id
+  if (!waMessageId) return
+  const emoji = msg.reaction?.emoji || null
+
+  await db.$transaction(async (tx) => {
+    const alvo = await tx.waMessage.findFirst({
+      where: { wa_message_id: waMessageId, conversation: { contact: { phone: msg.from } } },
+      select: { id: true, conversation_id: true, direction: true },
+    })
+    if (!alvo || !(await travarConversa(tx, alvo.conversation_id))) return
+
+    const { count } = await tx.waMessage.updateMany({
+      where: {
+        id: alvo.id,
+        ...(emoji ? { OR: [{ reaction: null }, { reaction: { not: emoji } }] } : { reaction: { not: null } }),
+      },
+      data: { reaction: emoji, reaction_at: emoji && alvo.direction === 'outbound' ? new Date() : null },
+    })
+    if (count > 0 && alvo.direction === 'outbound') await recalcularAguardando(tx, alvo.conversation_id)
+  })
+}
+
 async function processarMensagem(
   db: PrismaClient,
   msg: MensagemMeta,
   contatos: ContatoMeta[] | undefined,
   efeitos: EfeitosWebhook,
 ): Promise<'gravada' | 'repetida' | 'reacao'> {
-  // Reação: atualiza a mensagem-alvo (idempotente), sem criar mensagem/conversa
   if (msg.type === 'reaction') {
-    const alvo = msg.reaction?.message_id
-    if (alvo) {
-      await db.waMessage.updateMany({
-        where: { wa_message_id: alvo },
-        data: { reaction: msg.reaction?.emoji || null },
-      })
-    }
+    await processarReacao(db, msg)
     return 'reacao'
   }
 
-  // Já gravada (reenvio da Meta): não toca em nada
-  const jaGravada = await db.waMessage.findUnique({
-    where: { wa_message_id: msg.id },
-    select: { id: true },
-  })
-  if (jaGravada) {
-    console.log(`[webhook] Mensagem ${msg.id} já gravada — ignorada`)
+  const porIdMeta = { wa_message_id: msg.id }
+  if (await db.waMessage.findUnique({ where: porIdMeta, select: { id: true } })) {
     return 'repetida'
   }
 
+  const recebidoEm = new Date()
   const waId = msg.from
-  const name = contatos?.find((c) => c.wa_id === msg.from)?.profile?.name || waId
-
-  const waContact = await db.waContact.upsert({
-    where: { phone: waId },
-    update: { name },
-    create: { phone: waId, name, wa_id: waId },
-  })
-
-  // Estado anterior da conversa (para as boas-vindas)
-  const existingConv = await db.waConversation.findUnique({
-    where: { contact_id: waContact.id },
-    select: { id: true, last_message_at: true, welcome_sent_at: true },
-  })
-
-  const messageTimestamp = msg.timestamp ? new Date(Number(msg.timestamp) * 1000) : new Date()
-  // Só avança last_message_at (mensagens podem chegar fora de ordem)
-  const lastMessageAt =
-    !existingConv?.last_message_at || messageTimestamp > existingConv.last_message_at
-      ? messageTimestamp
-      : existingConv.last_message_at
-
-  const waConversation = await db.waConversation.upsert({
-    where: { contact_id: waContact.id },
-    update: { status: 'open', last_message_at: lastMessageAt },
-    create: { contact_id: waContact.id, status: 'open', last_message_at: lastMessageAt },
-  })
-
+  const name = contatos?.find((c) => c.wa_id === waId)?.profile?.name || waId
+  const messageTimestamp = msg.timestamp ? new Date(Number(msg.timestamp) * 1000) : recebidoEm
   const { content, mediaId, mimeType } = conteudoDaMensagem(msg)
-  // mediaUrl aponta para nosso proxy: busca da Meta sob demanda
   const mediaUrl = mediaId ? `/api/whatsapp/media/${mediaId}` : null
 
-  // Cliente citou uma mensagem no WhatsApp dele
-  let replyToId: string | undefined
-  let replyToSnapshot: string | undefined
-  if (msg.context?.id) {
-    const quoted = await db.waMessage.findUnique({
-      where: { wa_message_id: msg.context.id },
-      select: { id: true, content: true, type: true },
-    })
-    if (quoted) {
-      replyToId = quoted.id
-      replyToSnapshot = (quoted.content || `[${quoted.type}]`).slice(0, 500)
-    }
-  }
-
+  let gravacao: { conversationId: string; existingConv: ConversaAnterior }
   try {
-    await db.waMessage.create({
-      data: {
-        wa_message_id: msg.id,
-        conversation_id: waConversation.id,
-        direction: 'inbound',
-        type: msg.type,
-        content,
-        status: 'delivered',
-        timestamp: messageTimestamp,
-        mediaUrl,
-        mediaId: mediaId || undefined,
-        mimeType: mimeType || undefined,
-        replyToId,
-        replyToSnapshot,
-      },
+    gravacao = await db.$transaction(async (tx) => {
+      // O upsert do contato serializa mensagens de um mesmo remetente, inclusive no primeiro contato.
+      const contato = await tx.waContact.upsert({
+        where: { phone: waId },
+        update: { name },
+        create: { phone: waId, name, wa_id: waId },
+      })
+      const chave = { contact_id: contato.id }
+      const anterior = await tx.waConversation.findUnique({ where: chave, select: { id: true } })
+      if (anterior) await travarConversa(tx, anterior.id)
+
+      const existingConv = await tx.waConversation.findUnique({
+        where: chave,
+        select: { id: true, last_message_at: true, welcome_sent_at: true },
+      })
+      const lastMessageAt = existingConv?.last_message_at && existingConv.last_message_at > messageTimestamp
+        ? existingConv.last_message_at : messageTimestamp
+      const conversa = existingConv
+        ? await tx.waConversation.update({
+            where: { id: existingConv.id }, data: { status: 'open', last_message_at: lastMessageAt },
+          })
+        : await tx.waConversation.create({
+            data: { contact_id: contato.id, status: 'open', last_message_at: lastMessageAt },
+          })
+
+      const citada = msg.context?.id ? await tx.waMessage.findFirst({
+        where: { wa_message_id: msg.context.id, conversation_id: conversa.id },
+        select: { id: true, content: true, type: true },
+      }) : null
+
+      await tx.waMessage.create({
+        data: {
+          wa_message_id: msg.id,
+          conversation_id: conversa.id,
+          direction: 'inbound',
+          type: msg.type,
+          content,
+          status: 'delivered',
+          timestamp: messageTimestamp,
+          created_at: recebidoEm,
+          mediaUrl,
+          mediaId: mediaId || undefined,
+          mimeType: mimeType || undefined,
+          replyToId: citada?.id,
+          replyToSnapshot: citada ? (citada.content || `[${citada.type}]`).slice(0, 500) : undefined,
+        },
+      })
+      await recalcularAguardando(tx, conversa.id)
+      return { conversationId: conversa.id, existingConv }
     })
   } catch (err) {
-    // Outro reenvio simultâneo gravou primeiro: não repete os efeitos
-    if (codigoPrisma(err) === 'P2002') {
-      console.log(`[webhook] Mensagem ${msg.id} gravada por outro reenvio — ignorada`)
-      return 'repetida'
-    }
+    // A transação que encontrou o ID duplicado já foi desfeita, incluindo contato e conversa.
+    if (codigoPrisma(err) === 'P2002' && await db.waMessage.findUnique({
+      where: porIdMeta, select: { id: true },
+    })) return 'repetida'
     throw err
   }
 
+  const { conversationId, existingConv } = gravacao
   // ── Efeitos: só para mensagem gravada agora; falha aqui não vira erro para a Meta ──
-  const conversationId = waConversation.id
 
   if (mediaId && mimeType) {
     efeitos.depois(async () => {
@@ -307,17 +315,23 @@ async function atualizarStatus(db: PrismaClient, waMessageId: string, novo: stri
   const ESPERAS_MS = [0, 500, 1000, 2000]
   for (const espera of ESPERAS_MS) {
     if (espera) await new Promise((r) => setTimeout(r, espera))
-    const r = await db.waMessage.updateMany({
-      where: { wa_message_id: waMessageId, status: { in: substituiveis } },
-      data: { status: novo },
-    })
-    if (r.count > 0) return
-    // Existe mas já está no mesmo status ou à frente: nada a fazer
-    const existe = await db.waMessage.findUnique({
+    const mensagem = await db.waMessage.findUnique({
       where: { wa_message_id: waMessageId },
-      select: { id: true },
+      select: { id: true, direction: true, conversation_id: true },
     })
-    if (existe) return
+    if (!mensagem) continue
+
+    const where = { id: mensagem.id, status: { in: substituiveis } }
+    if (novo === 'failed' && mensagem.direction === 'outbound') {
+      await db.$transaction(async (tx) => {
+        if (!(await travarConversa(tx, mensagem.conversation_id))) return
+        const { count } = await tx.waMessage.updateMany({ where, data: { status: novo } })
+        if (count > 0) await recalcularAguardando(tx, mensagem.conversation_id)
+      })
+    } else {
+      await db.waMessage.updateMany({ where, data: { status: novo } })
+    }
+    return
   }
   console.warn('[webhook] Status sem mensagem correspondente após retentativas', { waMessageId, novo })
 }

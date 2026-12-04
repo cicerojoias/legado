@@ -20,8 +20,10 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const filterUnread = searchParams.get('filter') === 'unread'
+  const filterAguardando = searchParams.get('filter') === 'aguardando'
   const filterTagId = searchParams.get('tag') ?? ''
-  const key = `${filterUnread ? 'unread' : 'all'}-${filterTagId || 'notag'}`
+  const filter = filterAguardando ? 'aguardando' : filterUnread ? 'unread' : 'all'
+  const key = `${filter}-${filterTagId || 'notag'}`
   const activeId = pathname.startsWith('/inbox/') ? pathname.split('/')[2] : undefined
 
   const [lists, setLists] = useState<Record<string, ConversationWithPreview[]>>({})
@@ -36,9 +38,10 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
     }
 
     let cancelled = false
-    const isFiltered = filterUnread || !!filterTagId
+    const isFiltered = filterUnread || (!!filterTagId && !filterAguardando)
     const qs = new URLSearchParams({ status: 'all', limit: isFiltered ? '1000' : '50' })
     if (filterUnread) qs.set('filter', 'unread')
+    if (filterAguardando) qs.set('filter', 'aguardando')
     if (filterTagId) qs.set('tag', filterTagId)
 
     fetch(`/api/whatsapp/conversations?${qs}`)
@@ -52,7 +55,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
       })
 
     return () => { cancelled = true }
-  }, [key, filterUnread, filterTagId])
+  }, [key, filterUnread, filterTagId, filterAguardando])
 
   const conversations = lists[key] ?? (key === DEFAULT_KEY ? initialConversations : null)
   const loadError = errorKey === key
@@ -63,7 +66,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
       : <ConversationListSkeleton />
   }
 
-  if (conversations.length === 0) {
+  if (conversations.length === 0 && !filterAguardando) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-sm px-8 text-center gap-2 py-16">
         <p className="text-2xl">{filterUnread || filterTagId ? '🔍' : '💬'}</p>
@@ -91,6 +94,9 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
       conversations={conversations}
       activeId={activeId}
       userId={userId}
+      filterAguardando={filterAguardando}
+      filterTagId={filterTagId}
+      query={searchParams.toString()}
     />
   )
 }

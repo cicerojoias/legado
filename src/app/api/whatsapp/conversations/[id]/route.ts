@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { createServerTiming } from '@/lib/server-timing'
 import { exigirAdmin, exigirGerente } from '@/lib/whatsapp/inbox-auth'
+import { travarConversa } from '@/lib/whatsapp/conversa-lock'
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -67,7 +68,7 @@ export async function POST(_req: Request, { params }: RouteParams) {
 
   const conversation = await prisma.waConversation.update({
     where: { id },
-    data: { status: 'resolved' },
+    data: { status: 'resolved', aguardando_desde: null, finalizada_em: new Date() },
   })
 
   return Response.json({ conversation })
@@ -87,12 +88,18 @@ export async function DELETE(req: Request, { params }: RouteParams) {
   }
 
   const apagadas = await prisma.$transaction(async (tx) => {
+    if (!(await travarConversa(tx, id))) return null
     const conversa = await tx.waConversation.findUnique({ where: { id }, select: { contact_id: true } })
     if (!conversa) return null
 
     // Mensagens não têm cascata no schema: apagar antes da conversa
     const { count } = await tx.waMessage.deleteMany({ where: { conversation_id: id } })
-    if (action === 'delete') await tx.waConversation.delete({ where: { id } })
+    if (action === 'delete') {
+      await tx.waConversation.delete({ where: { id } })
+    } else {
+      await tx.waConversation.update({ where: { id }, data: { aguardando_desde: null } })
+      await tx.waConversationRead.updateMany({ where: { conversationId: id }, data: { unreadCount: 0 } })
+    }
 
     // Só ids e quantidade: nada de texto, nome ou telefone do cliente
     await tx.log.create({

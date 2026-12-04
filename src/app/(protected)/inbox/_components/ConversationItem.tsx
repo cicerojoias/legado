@@ -4,10 +4,12 @@ import { cn, getContactInitials, parseMessageTimestamp } from '@/lib/utils'
 import { Check, CheckCheck, Clock } from 'lucide-react'
 import { perfStart } from '@/lib/client-perf'
 import { setPendingChatPreview } from './chat-preview'
+import { AguardandoBadge } from './AguardandoBadge'
 
 interface ConversationItemProps {
   conversation: ConversationWithPreview
   isActive?: boolean
+  query?: string
 }
 
 // Classes literais para o compilador do Tailwind v4 não purgar
@@ -84,7 +86,7 @@ function formatTime(date: Date | string | null): string {
   })
 }
 
-export function ConversationItem({ conversation, isActive }: ConversationItemProps) {
+export function ConversationItem({ conversation, isActive, query }: ConversationItemProps) {
   const { contact, messages, last_message_at, unreadCount, conversation_tags } = conversation
   const lastMsg = messages[0]
   const hasUnread = unreadCount > 0
@@ -95,7 +97,7 @@ export function ConversationItem({ conversation, isActive }: ConversationItemPro
 
   return (
     <Link
-      href={`/inbox/${conversation.id}`}
+      href={`/inbox/${conversation.id}${query ? `?${query}` : ''}`}
       onClick={() => {
         perfStart('chat-open')
         setPendingChatPreview({ id: conversation.id, name: contact.name ?? contact.phone, initials })
@@ -149,8 +151,9 @@ export function ConversationItem({ conversation, isActive }: ConversationItemPro
         </div>
 
         {/* Tags — máx 2 visíveis + chip +N */}
-        {visibleTags.length > 0 && (
+        {(conversation.aguardando_desde || visibleTags.length > 0) && (
           <div className="flex items-center gap-1 mt-1 flex-wrap">
+            {conversation.aguardando_desde && <AguardandoBadge desde={conversation.aguardando_desde} />}
             {visibleTags.map(ct => (
               <TagBadge key={ct.tagId} name={ct.tag.name} color={ct.tag.color} />
             ))}

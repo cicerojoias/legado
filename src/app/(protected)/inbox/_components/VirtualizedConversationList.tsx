@@ -9,25 +9,68 @@ interface VirtualizedConversationListProps {
   conversations: ConversationWithPreview[]
   activeId?: string
   userId?: string
+  filterAguardando?: boolean
+  filterTagId?: string
+  query?: string
+}
+
+function cursorDaPagina(conversas: ConversationWithPreview[]) {
+  const ultima = conversas.findLast((c) => c.last_message_at)
+  return ultima?.last_message_at ? new Date(ultima.last_message_at).toISOString() : null
 }
 
 /**
  * Renderiza lista de conversas com virtualização via @tanstack/react-virtual
  * e suporte a paginação cursor-based sob rolagem (Scroll Infinito).
  */
-export function VirtualizedConversationList({ conversations, activeId, userId }: VirtualizedConversationListProps) {
+export function VirtualizedConversationList({
+  conversations, activeId, userId, filterAguardando, filterTagId, query,
+}: VirtualizedConversationListProps) {
   const [loadedConversations, setLoadedConversations] = useState<ConversationWithPreview[]>(conversations)
   const [hasMore, setHasMore] = useState(conversations.length === 50)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const loadMoreRef = useRef(false)
+  const cursorRef = useRef(cursorDaPagina(conversations))
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null)
+  const loadedRef = useRef(loadedConversations)
+  loadedRef.current = loadedConversations
 
   // Ouvir eventos realtime client-side e atualizar estado interno localmente
   useEffect(() => {
+    const consultas = new Set<string>()
+    const aguardandoAtual = new Map<string, boolean>()
+    let ativo = true
+
+    const buscarAguardando = (id: string) => {
+      if (consultas.has(id)) return
+      consultas.add(id)
+      const query = new URLSearchParams({ conversationId: id })
+      void fetch(`/api/whatsapp/conversations?${query}`)
+        .then(async (res) => res.ok ? await res.json() as { conversations: ConversationWithPreview[] } : null)
+        .then((data) => {
+          const conversa = data?.conversations[0]
+          if (!ativo || !conversa?.aguardando_desde || aguardandoAtual.get(id) === false) return
+          if (filterTagId && !conversa.conversation_tags.some((tag) => tag.tagId === filterTagId)) return
+          setLoadedConversations((prev) => {
+            if (prev.some((c) => c.id === id)) return prev
+            return [...prev, conversa].sort((a, b) =>
+              (b.last_message_at ? new Date(b.last_message_at).getTime() : 0)
+              - (a.last_message_at ? new Date(a.last_message_at).getTime() : 0),
+            )
+          })
+        })
+        .catch(() => {})
+        .finally(() => consultas.delete(id))
+    }
+
     const handleNewMessage = async (e: Event) => {
       const customEvent = e as CustomEvent<ConversationWithPreview['messages'][number]>
       const newMsg = customEvent.detail
       if (!newMsg) return
+      if (filterAguardando && newMsg.direction === 'inbound'
+          && !loadedRef.current.some((c) => c.id === newMsg.conversation_id)) {
+        buscarAguardando(newMsg.conversation_id)
+      }
 
       setLoadedConversations((prev) => {
         const index = prev.findIndex((c) => c.id === newMsg.conversation_id)
@@ -43,6 +86,7 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
             return dateB - dateA
           })
         } else {
+          if (filterAguardando) return prev
           // Conversa totalmente nova ou fora do Top 50 carregado inicialmente. Busca dados completos da API.
           fetch(`/api/whatsapp/conversations?conversationId=${newMsg.conversation_id}`)
             .then((res) => {
@@ -100,9 +144,17 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
       const customEvent = e as CustomEvent<Partial<ConversationWithPreview> & Pick<ConversationWithPreview, 'id'>>
       const updatedConv = customEvent.detail
       if (!updatedConv) return
+      if (filterAguardando && updatedConv.aguardando_desde !== undefined) {
+        const pendente = Boolean(updatedConv.aguardando_desde)
+        aguardandoAtual.set(updatedConv.id, pendente)
+        if (pendente && !loadedRef.current.some((c) => c.id === updatedConv.id)) buscarAguardando(updatedConv.id)
+      }
 
       setLoadedConversations((prev) => {
         const index = prev.findIndex((c) => c.id === updatedConv.id)
+        if (filterAguardando && updatedConv.aguardando_desde === null) {
+          return index < 0 ? prev : prev.filter((c) => c.id !== updatedConv.id)
+        }
         if (index >= 0) {
           const updatedList = [...prev]
           updatedList[index] = {
@@ -143,12 +195,13 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
     window.addEventListener('wab-conversation-read-update', handleConversationReadUpdate)
 
     return () => {
+      ativo = false
       window.removeEventListener('wab-new-message', handleNewMessage)
       window.removeEventListener('wab-message-update', handleMessageUpdate)
       window.removeEventListener('wab-conversation-update', handleConversationUpdate)
       window.removeEventListener('wab-conversation-read-update', handleConversationReadUpdate)
     }
-  }, [userId])
+  }, [userId, filterAguardando, filterTagId])
 
   useEffect(() => {
     const el = document.getElementById('conversation-list-scroll')
@@ -199,6 +252,7 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
     } else {
       setHasMore(true)
     }
+    cursorRef.current = cursorDaPagina(conversations)
   }, [conversations])
 
   // Busca a próxima página de conversas
@@ -208,17 +262,13 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
     setIsLoadingMore(true)
 
     try {
-      // Acha a última conversa que possui data válida para servir de cursor
-      const lastConvWithDate = [...loadedConversations]
-        .reverse()
-        .find((c) => c.last_message_at)
-
-      if (!lastConvWithDate || !lastConvWithDate.last_message_at) {
+      const cursor = cursorRef.current
+      if (!cursor) {
         setHasMore(false)
         return
       }
 
-      const before = encodeURIComponent(new Date(lastConvWithDate.last_message_at).toISOString())
+      const before = encodeURIComponent(cursor)
       const searchParams = new URLSearchParams(window.location.search)
       const filter = searchParams.get('filter') ?? ''
       const tag = searchParams.get('tag') ?? ''
@@ -236,6 +286,7 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
       if (newConvs.length === 0) {
         setHasMore(false)
       } else {
+        cursorRef.current = cursorDaPagina(newConvs)
         setLoadedConversations((prev) => {
           const existingIds = new Set(prev.map((c) => c.id))
           const unique = newConvs.filter((c) => !existingIds.has(c.id))
@@ -249,7 +300,7 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
       setIsLoadingMore(false)
       loadMoreRef.current = false
     }
-  }, [loadedConversations, hasMore, isLoadingMore])
+  }, [hasMore, isLoadingMore])
 
   // Monitora a rolagem e ativa loadMore ao chegar perto do fim da lista
   const virtualItems = virtualizer.getVirtualItems()
@@ -274,6 +325,14 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
       virtualizer.scrollToIndex(idx, { align: 'center' })
     }
   }, [activeId, loadedConversations]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (filterAguardando && loadedConversations.length === 0 && !hasMore) {
+    return (
+      <p className="px-8 py-16 text-center text-sm text-muted-foreground">
+        Nenhuma conversa aguardando resposta.
+      </p>
+    )
+  }
 
   return (
     <div className="divide-y divide-border/50">
@@ -314,6 +373,7 @@ export function VirtualizedConversationList({ conversations, activeId, userId }:
                 <ConversationItem
                   conversation={conv}
                   isActive={conv.id === activeId}
+                  query={query}
                 />
               </div>
             )

@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { ArrowLeft, MoreVertical } from 'lucide-react'
 import { toast } from 'sonner'
-import { useState } from 'react'
-import { activateIaWithCatchUpAction, getIaActivationPreview, toggleIaAtiva } from '../actions/conversation'
+import { useEffect, useState } from 'react'
+import { activateIaWithCatchUpAction, getIaActivationPreview, naoPrecisaDeResposta, toggleIaAtiva } from '../actions/conversation'
 import { getContactInitials } from '@/lib/utils'
 import type { WaContact, WaConversation } from '@prisma/client'
 import type { TagWithMeta } from './types'
@@ -64,6 +64,35 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [aiPreviewOpen, setAiPreviewOpen] = useState(false)
   const [aiPreview, setAiPreview] = useState<AiActivationPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
+  const [aguardando, setAguardando] = useState(Boolean(conversation.aguardando_desde))
+  const [dispensando, setDispensando] = useState(false)
+
+  useEffect(() => {
+    setAguardando(Boolean(conversation.aguardando_desde))
+  }, [conversation.id, conversation.aguardando_desde])
+
+  useEffect(() => {
+    function atualizar(e: Event) {
+      const { id, aguardando_desde } = (e as CustomEvent<Partial<WaConversation>>).detail
+      if (id === conversation.id && aguardando_desde !== undefined) setAguardando(Boolean(aguardando_desde))
+    }
+    window.addEventListener('wab-conversation-update', atualizar)
+    return () => window.removeEventListener('wab-conversation-update', atualizar)
+  }, [conversation.id])
+
+  async function handleNaoPrecisa() {
+    if (dispensando) return
+    setDispensando(true)
+    try {
+      const { success } = await naoPrecisaDeResposta(conversation.id)
+      if (!success) throw new Error('Falha ao dispensar')
+      toast.success('Marcada como não precisa de resposta')
+    } catch {
+      toast.error('Não foi possível atualizar a conversa')
+    } finally {
+      setDispensando(false)
+    }
+  }
 
   const { active } = useSelectionState()
   const { requestInsert } = useInsertText()
@@ -226,6 +255,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         onClear={podeApagar ? () => { setDialogType('clear'); setDialogOpen(true) } : undefined}
         onDelete={podeApagar ? () => { setDialogType('delete'); setDialogOpen(true) } : undefined}
         onSearch={() => setSearchOpen(true)}
+        onNaoPrecisa={aguardando && !dispensando ? handleNaoPrecisa : undefined}
       />
 
       <OrcamentoModal

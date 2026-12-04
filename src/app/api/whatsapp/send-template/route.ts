@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { sendTemplateMessage, validateTemplate } from '@/lib/whatsapp/meta-client'
 import { createClient } from '@/lib/supabase/server'
 import { WA_TEMPLATES } from '@/lib/whatsapp/templates'
+import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
 
 export async function POST(req: Request) {
   const supabase = await createClient()
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser()
   if (!user) return new Response('Unauthorized', { status: 401 })
 
-  let draftId: string | null = null
+  let draft: { id: string; conversation_id: string } | null = null
   try {
     const body = (await req.json()) as {
       conversationId: string
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
     console.log(`[send-template] Enviando template "${templateName}" para ${conversation.contact.phone}`)
     console.log(`[send-template] Parâmetros:`, params)
 
-    const draft = await prisma.waMessage.create({
+    draft = await prisma.waMessage.create({
       data: {
         conversation_id: conversationId,
         direction: 'outbound',
@@ -83,10 +84,9 @@ export async function POST(req: Request) {
         timestamp: now,
       },
     })
-    draftId = draft.id
 
-    await prisma.waConversation.update({
-      where: { id: conversationId },
+    await prisma.waConversation.updateMany({
+      where: { id: conversationId, OR: [{ last_message_at: null }, { last_message_at: { lt: now } }] },
       data: { last_message_at: now },
     })
 
@@ -101,23 +101,17 @@ export async function POST(req: Request) {
       throw new Error('Meta não retornou o ID da mensagem')
     }
 
-    const message = await prisma.waMessage.update({
-      where: { id: draft.id },
-      data: {
-        wa_message_id: waMessageId,
-        status: 'sent',
-      },
+    const message = await registrarEnvioHumano(prisma, conversationId, draft.id, {
+      wa_message_id: waMessageId,
+      status: 'sent',
     })
 
     console.log(`[send-template] Template enviado com sucesso. wa_message_id: ${waMessageId}`)
     return Response.json({ message })
   } catch (error: unknown) {
     const err = error instanceof Error ? error : new Error(String(error))
-    if (draftId) {
-      await prisma.waMessage.update({
-        where: { id: draftId },
-        data: { status: 'failed' },
-      }).catch(() => {})
+    if (draft) {
+      await registrarEnvioHumano(prisma, draft.conversation_id, draft.id, { status: 'failed' }).catch(() => {})
     }
     console.error('=== ERRO NO ENVIO DE TEMPLATE (Meta/WhatsApp): ===')
     console.error(err)

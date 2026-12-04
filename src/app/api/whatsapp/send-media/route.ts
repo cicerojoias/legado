@@ -5,6 +5,7 @@ import { rateLimit } from '@/lib/rate-limit'
 import { uploadMediaToMeta, sendMediaByMediaId } from '@/lib/whatsapp/meta-client'
 import { getWhatsAppMediaType } from '@/lib/whatsapp/mime-utils'
 import { WhatsAppError } from '@/lib/whatsapp/errors'
+import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
 
 // â”€â”€ Constantes de seguranÃ§a â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -146,8 +147,8 @@ export async function POST(req: Request) {
     })
     draftId = draft.id
 
-    await prisma.waConversation.update({
-      where: { id: conversationId },
+    await prisma.waConversation.updateMany({
+      where: { id: conversationId, OR: [{ last_message_at: null }, { last_message_at: { lt: now } }] },
       data: { last_message_at: now },
     })
 
@@ -161,22 +162,16 @@ export async function POST(req: Request) {
       fileName
     )
 
-    const message = await prisma.waMessage.update({
-      where: { id: draft.id },
-      data: {
-        wa_message_id: waMessageId || undefined,
-        status: 'sent',
-      },
+    const message = await registrarEnvioHumano(prisma, conversationId, draft.id, {
+      wa_message_id: waMessageId || undefined,
+      status: 'sent',
     })
     console.log('[send-media] ok', { to: conversation.contact.phone, mimeType, waMessageId })
 
     return Response.json({ message })
   } catch (error: unknown) {
     if (draftId) {
-      await prisma.waMessage.update({
-        where: { id: draftId },
-        data: { status: 'failed' },
-      }).catch(() => {})
+      await registrarEnvioHumano(prisma, conversationId, draftId, { status: 'failed' }).catch(() => {})
     }
     if (error instanceof WhatsAppError) {
       return Response.json(error.toJSON(), { status: error.statusCode })

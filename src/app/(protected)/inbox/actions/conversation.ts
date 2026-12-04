@@ -4,6 +4,22 @@ import { prisma } from '@/lib/prisma'
 import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { revalidatePath } from 'next/cache'
 import { activateAiWithCatchUp, getAiCatchUpPreview } from '@/lib/whatsapp/ai-responder'
+import { dispensarAguardando } from '@/lib/whatsapp/aguardando'
+import { z } from 'zod'
+
+export async function naoPrecisaDeResposta(conversationId: string) {
+  if (!(await exigirGerente()) || !z.string().uuid().safeParse(conversationId).success) {
+    return { success: false }
+  }
+
+  try {
+    const success = await dispensarAguardando(prisma, conversationId)
+    if (success) revalidatePath(`/inbox/${conversationId}`)
+    return { success }
+  } catch {
+    return { success: false }
+  }
+}
 
 type ToggleResult =
   | { success: true; ia_ativa: boolean }

@@ -1,0 +1,133 @@
+import type { Prisma, PrismaClient } from '@prisma/client'
+import { ehSoConfirmacao } from './confirmacao'
+import { travarConversa } from './conversa-lock'
+import { medirWhatsApp } from './metricas'
+
+const CAMPOS = {
+  id: true,
+  direction: true,
+  type: true,
+  content: true,
+  status: true,
+  sent_by: true,
+  forwarded: true,
+  wa_message_id: true,
+  created_at: true,
+  reaction: true,
+  reaction_at: true,
+  replyToId: true,
+} satisfies Prisma.WaMessageSelect
+
+type Mensagem = Prisma.WaMessageGetPayload<{ select: typeof CAMPOS }>
+
+function ehEnvioAceito(mensagem: Mensagem) {
+  return mensagem.direction === 'outbound' && mensagem.type !== 'deleted'
+    && Boolean(mensagem.wa_message_id) && ['sent', 'delivered', 'read'].includes(mensagem.status)
+}
+
+function pedeRetorno(mensagem: Mensagem) {
+  return mensagem.type !== 'text' || /[?？]|\bR\$\s*\d/i.test(mensagem.content ?? '')
+}
+
+function ehOkOuJoinha(texto: string | null) {
+  return /^(?:ok(?:ay|k|ok)?\b|👍)/iu.test(texto?.trim() ?? '')
+}
+
+function calcularSelo(mensagens: Mensagem[], corte: number): Date | null {
+  const envios = new Map(mensagens.filter(ehEnvioAceito).map((m) => [m.id, m]))
+  const eventos = mensagens.flatMap((mensagem) => {
+    const evento = { mensagem, em: mensagem.created_at, reacao: false }
+    if (mensagem.reaction_at && envios.has(mensagem.id)
+        && mensagem.reaction?.startsWith('👍') && pedeRetorno(mensagem)) {
+      return [evento, { mensagem, em: mensagem.reaction_at, reacao: true }]
+    }
+    return [evento]
+  })
+  eventos.sort((a, b) => {
+    const ordem = a.em.getTime() - b.em.getTime()
+    if (ordem !== 0) return ordem
+    // Na mesma fração de segundo, preservar a pendência quando a ordem for incerta.
+    const peso = (evento: typeof a) => Number(evento.reacao || evento.mensagem.direction === 'inbound')
+    return peso(a) - peso(b) || a.mensagem.id.localeCompare(b.mensagem.id)
+  })
+
+  let aguardando: Date | null = null
+  let ultimoEnvio: Mensagem | undefined
+  for (const { mensagem, em, reacao } of eventos) {
+    if (!reacao && envios.has(mensagem.id)) ultimoEnvio = mensagem
+    if (em.getTime() <= corte) continue
+
+    if (reacao) {
+      aguardando ??= em
+    } else if (mensagem.direction === 'outbound') {
+      if (envios.has(mensagem.id) && mensagem.sent_by && mensagem.sent_by !== 'ai' && !mensagem.forwarded) {
+        aguardando = null
+      }
+    } else if (mensagem.type !== 'deleted') {
+      if (mensagem.type !== 'text' || !ehSoConfirmacao(mensagem.content)) {
+        aguardando ??= em
+      } else if (ehOkOuJoinha(mensagem.content)) {
+        const envio = (mensagem.replyToId && envios.get(mensagem.replyToId)) || ultimoEnvio
+        if (envio && pedeRetorno(envio)) aguardando ??= em
+      }
+    }
+  }
+  return aguardando
+}
+
+/** Chamar dentro da transação que detém a trava da conversa. */
+export async function recalcularAguardando(tx: Prisma.TransactionClient, conversationId: string) {
+  const conversa = await tx.waConversation.findUniqueOrThrow({
+    where: { id: conversationId },
+    select: { aguardando_desde: true, nao_precisa_em: true, finalizada_em: true, status: true },
+  })
+  const corte = Math.max(conversa.nao_precisa_em?.getTime() ?? 0, conversa.finalizada_em?.getTime() ?? 0)
+  const aguardando = conversa.status === 'resolved' ? null : calcularSelo(
+    await tx.waMessage.findMany({ where: { conversation_id: conversationId }, select: CAMPOS }),
+    corte,
+  )
+  if (aguardando?.getTime() !== conversa.aguardando_desde?.getTime()) {
+    await tx.waConversation.update({ where: { id: conversationId }, data: { aguardando_desde: aguardando } })
+  }
+}
+
+export async function registrarEnvioHumano(
+  db: PrismaClient,
+  conversationId: string,
+  messageId: string,
+  data: { status: 'sent' | 'failed'; wa_message_id?: string },
+) {
+  const inicio = performance.now()
+  let resultado: 'ok' | 'erro' = 'erro'
+  try {
+    const mensagem = await db.$transaction(async (tx) => {
+      if (!(await travarConversa(tx, conversationId))) throw new Error('Conversa não encontrada')
+      const salva = await tx.waMessage.update({ where: { id: messageId, conversation_id: conversationId }, data })
+      await recalcularAguardando(tx, conversationId)
+      return salva
+    })
+    if (data.status === 'sent') resultado = 'ok'
+    return mensagem
+  } finally {
+    medirWhatsApp('envio', inicio, resultado)
+  }
+}
+
+export async function dispensarAguardando(db: PrismaClient, conversationId: string) {
+  const inicio = performance.now()
+  let resultado: 'ok' | 'erro' = 'erro'
+  try {
+    const existe = await db.$transaction(async (tx) => {
+      if (!(await travarConversa(tx, conversationId))) return false
+      await tx.waConversation.updateMany({
+        where: { id: conversationId, aguardando_desde: { not: null } },
+        data: { nao_precisa_em: new Date(), aguardando_desde: null },
+      })
+      return true
+    })
+    if (existe) resultado = 'ok'
+    return existe
+  } finally {
+    medirWhatsApp('nao_precisa', inicio, resultado)
+  }
+}

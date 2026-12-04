@@ -4,7 +4,7 @@ Resumo:
 - **O que é:** primeira das três entregas da M19 (A conversas → B avisos → C IA). Só regras, nada pago, nenhum envio automático novo.
 - **Base:** seção "Entrega A" de [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md), com as decisões M, R1–R22 e os achados T-R2. Em conflito, R vence M e M vence T.
 - **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
-- **Estado (04/12/2026):** etapas 1 a 3 publicadas, com teste real do webhook concluído na v0.21.7. SQL aditivo aplicado com ok explícito. RLS ativo e os dois `SELECT` do Realtime preservados. Próximo: lido para todos e selo Aguardando.
+- **Estado (04/12/2026):** etapas 1 a 3 publicadas, com teste real do webhook concluído na v0.21.7. SQL aditivo aplicado com ok explícito. RLS ativo e os dois `SELECT` do Realtime preservados. Etapas 4 e 5 na v0.21.8 local, testadas no Postgres local. Aguarda ok para push e teste logado como GERENTE e ADMIN.
 - **Limites:** banco só com acréscimos, RLS, backup com restauração verificada, ensaio e ok explícito antes de produção (M21). Push só com ok (webhook, permissões e banco são segurança). Repositório público: sem segredo, nome de pessoa da equipe ou percentual de desconto.
 
 ## Fora da A
@@ -30,11 +30,11 @@ Proposta a conferir na etapa (só colunas novas em `wa_conversations`, que já t
 - Reaproveita o que já existe: `wa_messages.created_at` (recebimento), `sent_by` e `forwarded` (quem conta como resposta humana), `wa_conversation_reads.lastReadAt` ("quem viu"), tabela `logs` (passagem, finalizar, desfazer).
 - Pronto quando: SQL aditivo + rollback em `prisma/sql/`; backup em `Documentos/Cícero Joias/Backups` restaurado em Postgres local com contagens iguais; SQL ensaiado na cópia (inclusive rollback); **ok explícito** antes de produção; aplicado numa transação; RLS e grants conferidos.
 
-### 4. Lido para todos (M1 + T-R2.20)
+### 4. Lido para todos (M1 + T-R2.20, implementada localmente)
 Abrir a conversa zera o "não lido" de todos; mensagem nova com o chat aberto, no fim da conversa e com a tela ativa, é marcada como lida. "Aguardando" não muda ao abrir.
 Pronto quando: duas contas no mesmo chat veem o mesmo estado; teste local do marcar lida.
 
-### 5. Selo "Aguardando" + filtro (M2)
+### 5. Selo "Aguardando" + filtro (M2, implementada localmente)
 Regras: só resposta humana limpa (R5); boas-vindas, menu, IA antiga e encaminhar não limpam (T-R2.13); "ok"/👍 do cliente depois de pergunta, valor em R$ ou mídia nossa volta a "Aguardando" (R20 + T-R2.23); estado recalculado das mensagens com trava na conversa (T-R2.18) e gravado na mesma transação da mensagem (T-R2.16); envio que falha depois devolve o selo (T-R2.19); prazo pela hora de recebimento (T-R2.17); "há X min" formatado no aparelho (T-R2.24). Botão "Não precisa".
 Nota da etapa 2: hoje, se a gravação da mensagem falha, contato e conversa já foram atualizados (a conversa sobe na lista sem mensagem nova e, no primeiro contato, o reenvio não manda boas-vindas). Nesta etapa, contato + conversa + mensagem + selo entram numa transação só (P2002 tratado fora dela).
 Pronto quando: testes locais dos casos acima, inclusive cliente e atendente no mesmo segundo.
@@ -69,3 +69,4 @@ Pronto quando: ensaio na cópia local, ok, publicação, teste das telas e APIs 
 - 04/12/2026, etapa 3: aprovado preservar os dois `SELECT` do Realtime, aplicar o SQL e publicar o schema. O ensaio final na cópia preservou 653 conversas e 8.885 mensagens. Aplicado pelo pooler de sessão em uma transação, com conferências antes e depois. Produção: 8 colunas, 2 índices e 2 FKs adicionados, 653 conversas e 8.888 mensagens antes e depois, RLS e políticas iguais, zero grants para `anon` e somente os dois `SELECT` existentes para `authenticated`.
 - 04/12/2026, etapa 3 publicada: deploy do schema `4df22d4` pronto. Sem sessão, `/login` retornou 200, Inbox e APIs de conversas e não lidas retornaram 307 para o login. Webhook sem assinatura retornou 401. O teste logado de GERENTE/ADMIN segue pendente.
 - 04/12/2026, etapa 4 local: abrir o chat em primeiro plano e chegar ao fim marca para todos até a última mensagem exibida. Só a pessoa que abriu atualiza o próprio `lastReadAt`. Teste local com dois papéis, mensagem posterior preservada e selo intacto. `tsc` e script do webhook com 10 casos passaram. Falta o teste logado após publicar.
+- 04/12/2026, etapa 5 local: selo recalculado sob a trava da conversa. Contato, conversa, mensagem recebida e selo entram na mesma transação. Resposta humana confirmada limpa, falha posterior devolve o selo, e "Não precisa" registra o corte. Texto ou reação de confirmação usa R20 após pergunta, preço ou mídia. O filtro usa o estado do banco e acompanha o Realtime. A marcação em massa continua na etapa 10. `tsc` e 13 casos do script passaram, inclusive recebimento e resposta em paralelo no mesmo segundo.
