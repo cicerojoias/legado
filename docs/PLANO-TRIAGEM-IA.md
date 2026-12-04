@@ -98,7 +98,7 @@ Banco (provável nas etapas 1–3): ok explícito, backup com restauração veri
 2. **Geração:** não gera se a equipe já respondeu, se é só "ok" ou com IA automática ligada na conversa. Uma por última mensagem recebida, compartilhada entre aparelhos; mensagem nova invalida. Só GERENTE+ ativo, limite por usuário, teto diário no banco e chave de desligar.
 3. **Tela:** recolhe ao digitar; não cobre o chat no celular; falha da IA não atrapalha o atendimento.
 4. **Sinais:** usada sem mudança = acerto forte; editada = diferença guardada; mudança de preço/prazo/informação = revisão; 👎 pede motivo (informação errada, não entendeu, tom ruim, não precisava); × e ignorar = neutros; resposta sem usar = comparação, não erro.
-5. **Aprendizado:** nesta etapa só coleta. Depois, exemplos de tom sem dados pessoais; fato só muda com aprovação do Richard.
+5. **Aprendizado:** nesta etapa só coleta. Tom não é aprendido com a equipe (M16); fato só muda com aprovação do Richard.
 6. **Banco:** uma tabela nova para sugestão, decisão, sinal, autor, texto final e custo; única por conversa + mensagem; RLS ligado e sem acesso anon/authenticated. Guarda proposta: 90 dias. Backup restaurado antes.
 7. **Teste antes de publicar:** 60 casos (os 40 já usados + 20 de acionar/ignorar), poucos centavos; teste da tela no celular; liberar primeiro só para o Richard.
 
