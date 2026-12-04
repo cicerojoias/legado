@@ -4,7 +4,7 @@ Resumo:
 - **O que é:** primeira das três entregas da M19 (A conversas → B avisos → C IA). Só regras, nada pago, nenhum envio automático novo.
 - **Base:** seção "Entrega A" de [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md), com as decisões M, R1–R22 e os achados T-R2. Em conflito, R vence M e M vence T.
 - **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
-- **Estado (04/12/2026):** etapas 1 a 5 publicadas. Webhook testado na v0.21.7. SQL aditivo aplicado com ok explícito e RLS ativo. Leitura compartilhada, filtro Aguardando, "Não precisa", notas em tempo real e Limpar com log confirmados. A v0.21.11 publicada inclui as correções de idade do selo e fuso de Logs. Falta retestar as duas correções em produção e confirmar a etiqueta como GERENTE.
+- **Estado (04/12/2026):** etapas 1 a 5 publicadas. Webhook testado na v0.21.7. SQL aditivo aplicado com ok explícito e RLS ativo. Leitura compartilhada, filtro Aguardando, "Não precisa", notas em tempo real e Limpar com log confirmados. A v0.21.11 está em produção, com a idade do selo validada. Falta concluir a conferência visual do fuso de Logs e confirmar a etiqueta como GERENTE.
 - **Limites:** banco só com acréscimos, RLS, backup com restauração verificada, ensaio e ok explícito antes de produção (M21). Push só com ok (webhook, permissões e banco são segurança). Repositório público: sem segredo, nome de pessoa da equipe ou percentual de desconto.
 
 ## Fora da A
@@ -80,3 +80,4 @@ Pronto quando: ensaio na cópia local, ok, publicação, teste das telas e APIs 
 - 04/12/2026, teste logado de Limpar como ADMIN+: após a ação, a conversa de teste continuou na lista e o histórico ficou vazio. O registro `WA_CONVERSA_LIMPA` apareceu em Logs. A tela mostrava 18h34 para uma ação às 15h34 no horário da loja. A v0.21.11 local fixa a formatação em `America/Recife`. Com o servidor em UTC, a formatação mostrou 15h34 e exibiu a data local correta na virada do dia. `tsc` ok.
 - 04/12/2026, conferência do deploy: v0.21.10 pronta em produção (commit `eda77fb`). Inclui a correção de idade do selo. Falta o reteste no Inbox.
 - 04/12/2026, v0.21.11 publicada com ok explícito (commit `e1b5af2`). Deploy pronto. Sem sessão, `/login` retornou 200 e `/logs` retornou 307 para login. Falta confirmar no registro original a exibição das 15h34.
+- 04/12/2026, idade do selo validada em produção na v0.21.11. A nova mensagem de teste apareceu na lista antes de abrir o chat, com uma não lida e "Aguardando há 0 min".
