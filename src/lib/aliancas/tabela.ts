@@ -1,11 +1,11 @@
 // Tabela de alianças (valor do PAR) — regras em docs/PLANO-TRIAGEM-IA.md (M15f).
 // 18k = peso × cotação; 16k = peso × 2/3 da cotação. Sem dependências de servidor.
 
-/** Pesos em décimos de grama. `null` = linha ainda não confirmada pelo ourives (não aparece). */
+/** Pesos em décimos de grama. `null` = linha oculta. */
 const LINHAS: { largura: number; d18: number | null; d16: number | null }[] = [
     { largura: 3, d18: 24, d16: 18 },
-    { largura: 3.5, d18: null, d16: 20 }, // 18k: 2,7 g a confirmar
-    { largura: 4, d18: null, d16: 22 }, // 18k: 2,9 g a confirmar
+    { largura: 3.5, d18: 27, d16: 20 },
+    { largura: 4, d18: 29, d16: 22 },
     { largura: 4.5, d18: 32, d16: 24 },
     { largura: 5, d18: 36, d16: 27 },
     { largura: 5.5, d18: 40, d16: 30 },
