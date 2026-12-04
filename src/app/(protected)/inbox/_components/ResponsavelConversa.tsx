@@ -91,9 +91,10 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, bruto 
 
   return (
     <>
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
+      {/* Quebra a linha quando falta espaço (celular), em vez de cortar o nome. */}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
         <UserRound className="w-3 h-3 shrink-0" />
-        <span className="truncate">
+        <span className="whitespace-nowrap">
           {responsavel ? <>Responsável: <span className="font-medium text-foreground">{responsavel.id === userId ? 'você' : responsavel.nome}</span></> : 'Sem responsável'}
         </span>
         {!responsavel && (
