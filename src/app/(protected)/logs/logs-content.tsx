@@ -83,6 +83,7 @@ export async function LogsContent({ usuario, acao, page }: LogsContentProps) {
                                 suppressHydrationWarning
                             >
                                 {log.created_at.toLocaleDateString('pt-BR', {
+                                    timeZone: 'America/Recife',
                                     day: '2-digit',
                                     month: '2-digit',
                                     year: '2-digit',

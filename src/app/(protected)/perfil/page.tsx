@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.11', data: '04/12/2026', resumo: 'Logs: data e hora agora aparecem no horário da loja.' },
     { versao: '0.21.10', data: '04/12/2026', resumo: 'Tabela de alianças: ouro 18k agora tem 3,5 mm (2,7 g) e 4,0 mm (2,9 g).' },
     { versao: '0.21.9', data: '04/12/2026', resumo: 'Inbox: o tempo do selo Aguardando começa com a primeira pendência recebida desde a publicação do recurso.' },
     { versao: '0.21.8', data: '04/12/2026', resumo: 'Inbox: abrir a conversa marca as mensagens como lidas para toda a equipe. O selo Aguardando mostra há quanto tempo falta responder, tem filtro próprio e pode ser removido com Não precisa.' },
