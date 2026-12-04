@@ -178,7 +178,7 @@ Continuação:
 ### M11/M14 — proteções propostas
 Reserva no banco e prioridade à pessoa; cancela se alguém respondeu ou está digitando; aviso "a IA já respondeu" antes de enviar; aviso também entre duas pessoas; uma resposta por conjunto de mensagens; botão "Pausar IA neste chat". Espera de 1–2 min na Vercel ainda a validar (o agendador de 10 min é lento para isso). Custo estimado: até ~R$1,32/mês com 660 mensagens.
 
-**Fato (03/12/2026):** só 3 das 5 contas GERENTE+ têm aparelho inscrito em push, e uma responde ~70% das mensagens. "Todos são avisados" depende de inscrever as demais (a combinar).
+**Fato (03/12/2026):** só 3 das 5 contas GERENTE+ têm aparelho inscrito em push, e uma responde ~70% das mensagens. As outras duas não costumam atender: "todos" = os 3 inscritos (R9).
 
 ## M15 por assunto (decidido)
 **Tom (confirmado):** coração só verde 💚, nunca amarelo.
@@ -214,7 +214,7 @@ Segunda revisão: em chat novo, só leitura, sem presumir que esta está certa.
 | R6 | Alto | M15i "Vou verificar pra você" é promessa: precisa abrir pendência (M9) e vencer a trava antiga contra promessas | permitir só esse texto, sempre com pendência e aviso | confirmado em 04/12/2026 |
 | R7 | Alto | Loja fechada + "é robô?": M13 (2 min) e M17 (10 min) podem mandar duas mensagens | M17 substitui M13 nessa conversa: o cliente recebe só a de M17 | confirmado em 04/12/2026 |
 | R8 | Alto | "Conferência certa" (M15k) não definida: quem conta, se editada conta, se 1 pessoa basta | acerto = usada sem mudar informação (vírgula/emoji pode) ou 👍; mudar preço, prazo ou informação = erro e zera. Qualquer pessoa da equipe conta; um acerto por conversa; ok final do Richard vendo os 5 exemplos | confirmado em 04/12/2026 |
-| R9 | Alto | 2 de 5 contas sem push; "todos avisados" e "equipe já foi avisada" dependem disso | inscrever antes da entrega B | aberto |
+| R9 | Alto | 2 de 5 contas sem push; "todos avisados" e "equipe já foi avisada" dependem disso | seguir com os 3 já inscritos, que são quem atende; "todos" = esses 3; testar o aviso nos 3 antes da entrega B | confirmado em 04/12/2026 |
 | R10 | Médio | Sugestão com preço envelhece se a cotação mudar | invalidar também na mudança de cotação e reconferir ao enviar | proposta técnica |
 | R11 | Médio | Regra "não citar grama" só na FAQ de compra | levar à lista NUNCA | proposta técnica |
 | R12 | Médio | Privacidade: aviso ao cliente e política da OpenAI seguem sem decisão | decidir antes do primeiro envio automático | aberto |
