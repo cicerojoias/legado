@@ -114,7 +114,9 @@ export async function registrarEnvioHumano(
     const mensagem = await db.$transaction(async (tx) => {
       if (!(await travarConversa(tx, conversationId))) throw new Error('Conversa não encontrada')
       // M3: "sem responsável" é conferido antes de gravar o envio, que muda a janela da R16.
-      const livre = data.status === 'sent' && !(await responsavelEfetivo(tx, conversationId))
+      // Responder em conversa finalizada (ex.: "obrigado, volte sempre") não assume: só o cliente reabre (M5a).
+      const { status } = await tx.waConversation.findUniqueOrThrow({ where: { id: conversationId }, select: { status: true } })
+      const livre = data.status === 'sent' && status !== 'resolved' && !(await responsavelEfetivo(tx, conversationId))
       const salva = await tx.waMessage.update({ where: { id: messageId, conversation_id: conversationId }, data })
       await recalcularAguardando(tx, conversationId)
       // A primeira resposta humana aceita pela Meta assume a conversa sem responsável.
