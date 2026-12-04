@@ -9,6 +9,7 @@ import { InsertTextProvider } from '../_components/InsertTextContext'
 import { INITIAL_MESSAGES } from '../_components/chat-constants'
 import type { ConversationNoteWithAuthor } from '../_components/types'
 import { responsavelEfetivo } from '@/lib/whatsapp/responsavel'
+import { quemViu } from '@/lib/whatsapp/quem-viu'
 
 interface PageProps {
   params: Promise<{ conversationId: string }>
@@ -25,7 +26,7 @@ export default async function ConversationPage({ params }: PageProps) {
   const { conversationId } = await params
   const timing = createServerTiming('inbox/chat-page')
 
-  const [conversation, rawMessages, notes, responsavel] = await Promise.all([
+  const [conversation, rawMessages, notes, responsavel, viram] = await Promise.all([
     timing.measure('conversation', prisma.waConversation.findUnique({
       where: { id: conversationId },
       include: {
@@ -58,6 +59,7 @@ export default async function ConversationPage({ params }: PageProps) {
       },
     }) as Promise<ConversationNoteWithAuthor[]>),
     timing.measure('responsavel', responsavelEfetivo(prisma, conversationId)),
+    timing.measure('quem-viu', quemViu(prisma, conversationId)),
   ])
   timing.log()
 
@@ -76,6 +78,7 @@ export default async function ConversationPage({ params }: PageProps) {
             showBackButton
             currentTags={conversation.conversation_tags}
             responsavel={responsavel}
+            viram={viram}
           />
           <ConversationNotesPanel conversationId={conversationId} initialNotes={notes} />
           <ChatWindow

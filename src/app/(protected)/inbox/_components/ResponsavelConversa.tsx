@@ -13,6 +13,8 @@ import { useInboxData } from './InboxDataContext'
 interface Props {
   conversationId: string
   responsavelInicial: ResponsavelEfetivo | null
+  /** Quem da equipe viu (ids), calculado no servidor ao abrir. */
+  viramInicial: string[]
   /** Valores crus do banco, para perceber mudança vinda do Realtime. */
   bruto: { responsavel_id: string | null; responsavel_desde: string | null }
 }
@@ -31,9 +33,10 @@ const ERROS: Record<string, string> = {
  * quando ela muda, busca de novo o valor calculado. Quem renderiza usa `key` com a conversa e o
  * valor do servidor, para recomeçar o estado ao navegar ou atualizar a página.
  */
-export function ResponsavelConversa({ conversationId, responsavelInicial, bruto }: Props) {
+export function ResponsavelConversa({ conversationId, responsavelInicial, viramInicial, bruto }: Props) {
   const { userId, role, equipe } = useInboxData()
   const [responsavel, setResponsavel] = useState(responsavelInicial)
+  const [viram, setViram] = useState(viramInicial)
   const [enviando, setEnviando] = useState(false)
   const [passarAberto, setPassarAberto] = useState(false)
   const brutoRef = useRef(bruto)
@@ -63,14 +66,24 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, bruto 
       brutoRef.current = { responsavel_id: linha.responsavel_id ?? null, responsavel_desde: desde }
       void buscar()
     }
+    // A própria leitura chega pelo Realtime (cada um só recebe a sua linha): entra na hora.
+    // A dos outros aparece ao abrir a conversa de novo (T-R2.22).
+    function aoLer(e: Event) {
+      const linha = (e as CustomEvent<{ userId?: string; conversationId?: string; lastReadAt?: string }>).detail
+      if (!linha || linha.conversationId !== conversationId || linha.userId !== userId || !linha.lastReadAt) return
+      if (new Date(linha.lastReadAt).getTime() <= 0) return
+      setViram((atual) => atual.includes(userId) ? atual : [...atual, userId])
+    }
     window.addEventListener('wab-conversation-update', aoMudarConversa)
+    window.addEventListener('wab-conversation-read-update', aoLer)
     window.addEventListener(WAB_RETOMADA, buscar)
     return () => {
       controller?.abort()
       window.removeEventListener('wab-conversation-update', aoMudarConversa)
+      window.removeEventListener('wab-conversation-read-update', aoLer)
       window.removeEventListener(WAB_RETOMADA, buscar)
     }
-  }, [conversationId])
+  }, [conversationId, userId])
 
   async function aplicar(acao: Promise<ResultadoAcaoResponsavel>, sucesso: string) {
     setEnviando(true)
@@ -88,6 +101,15 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, bruto 
 
   const podePassar = Boolean(responsavel && (responsavel.id === userId || podeAdmin)) || (!responsavel && podeAdmin)
   const destinos = equipe.filter((p) => p.id !== responsavel?.id)
+  const pessoa = (id: string) => equipe.find((p) => p.id === id)
+  // Responsável primeiro (destacado), depois quem viu, na ordem de leitura.
+  const bolinhas = [
+    ...(responsavel ? [{ id: responsavel.id, responsavel: true }] : []),
+    ...viram.filter((id) => id !== responsavel?.id).map((id) => ({ id, responsavel: false })),
+  ].flatMap((b) => {
+    const p = pessoa(b.id)
+    return p ? [{ ...b, nome: p.nome, iniciais: p.iniciais, viu: viram.includes(b.id) }] : []
+  })
 
   return (
     <>
@@ -97,6 +119,23 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, bruto 
         <span className="whitespace-nowrap">
           {responsavel ? <>Responsável: <span className="font-medium text-foreground">{responsavel.id === userId ? 'você' : responsavel.nome}</span></> : 'Sem responsável'}
         </span>
+        {bolinhas.length > 0 && (
+          <span className="flex items-center -space-x-1 ml-0.5" aria-label="Quem assumiu e quem viu">
+            {bolinhas.map((b) => (
+              <button
+                type="button"
+                key={b.id}
+                title={`${b.nome}${b.responsavel ? ' (responsável)' : ''}${b.viu ? ' · viu' : ''}`}
+                onClick={() => toast(`${b.nome}${b.responsavel ? ' é a pessoa responsável' : ''}${b.responsavel && b.viu ? ' e' : ''}${b.viu ? ' viu a conversa' : ''}`)}
+                className={b.responsavel
+                  ? 'w-5 h-5 rounded-full bg-[#C79A34] text-white ring-2 ring-card flex items-center justify-center text-[9px] font-semibold'
+                  : 'w-5 h-5 rounded-full bg-primary/15 text-primary ring-2 ring-card flex items-center justify-center text-[9px] font-semibold'}
+              >
+                {b.iniciais}
+              </button>
+            ))}
+          </span>
+        )}
         {!responsavel && (
           <button
             type="button"

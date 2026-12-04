@@ -11,8 +11,8 @@ interface InboxData {
   userId: string
   role:   string | null
   tags:   WaTag[]
-  /** GERENTE+ ativa (id e primeiro nome), para passar a conversa. */
-  equipe: Array<{ id: string; nome: string }>
+  /** GERENTE+ ativa (id, primeiro nome e iniciais), para passar a conversa e as bolinhas. */
+  equipe: Array<{ id: string; nome: string; iniciais: string }>
 }
 
 const InboxDataContext = createContext<InboxData>({ userId: '', role: null, tags: [], equipe: [] })

@@ -49,9 +49,11 @@ interface ContactHeaderProps {
   currentTags?:  TagWithMeta[]
   /** Quem vale agora, calculado no servidor (etapa 6). */
   responsavel?:  ResponsavelEfetivo | null
+  /** Ids de quem da equipe viu a conversa (etapa 7), calculado no servidor. */
+  viram?:        string[]
 }
 
-export function ContactHeader({ contact, conversation, showBackButton, currentTags = [], responsavel = null }: ContactHeaderProps) {
+export function ContactHeader({ contact, conversation, showBackButton, currentTags = [], responsavel = null, viram = [] }: ContactHeaderProps) {
   const router = useRouter()
   const { role, tags } = useInboxData()
   const availableTags = role !== 'OPERADOR' ? tags : []
@@ -229,9 +231,10 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
             {contact.name ? contact.phone : ''}
           </p>
           <ResponsavelConversa
-            key={`${conversation.id}:${responsavel?.id ?? ''}`}
+            key={`${conversation.id}:${responsavel?.id ?? ''}:${viram.join(',')}`}
             conversationId={conversation.id}
             responsavelInicial={responsavel}
+            viramInicial={viram}
             bruto={{
               responsavel_id: conversation.responsavel_id,
               responsavel_desde: conversation.responsavel_desde ? new Date(conversation.responsavel_desde).toISOString() : null,
