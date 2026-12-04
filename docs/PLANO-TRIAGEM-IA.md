@@ -1,12 +1,13 @@
 # Plano — Triagem da IA e lembretes de resposta
 
-> 03/12/2026. Decisões M1–M21 fechadas, em revisão (seção "Revisão geral"); só a tabela de alianças e os textos da base estão no ar. Começa **depois** de [PLANO-SEGURANCA-REPO.md](./PLANO-SEGURANCA-REPO.md). Contexto da IA: [PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md).
+> 04/12/2026. Decisões M, R1–R22 fechadas após duas revisões (M21 cumprida); só a tabela de alianças e os textos da base estão no ar. Começa **depois** de [PLANO-SEGURANCA-REPO.md](./PLANO-SEGURANCA-REPO.md). Contexto da IA: [PLANO-ATENDENTE-IA.md](./PLANO-ATENDENTE-IA.md).
 
 Resumo (04/12/2026):
-- **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15) e "Revisão geral 2" (R16–R21, T-R2), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
+- **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15) e "Revisão geral 2" (R16–R22, T-R2), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
 - **No ar:** tabela de alianças e textos da base (v0.21.6). **Nada do módulo foi construído.**
-- **Próximo:** revisão 2 feita em 04/12 (seção "Revisão geral 2"; decisões R16–R21 fechadas). R10, R11, R13 e R14 validadas. Próximo: proposta da entrega A. Autorizações e limites: M21 e R3.
-- **Pendente externo:** ourives (2,7 e 2,9 g), Uber, tom (M16a), política da OpenAI. R10, R11, R13 e R14 são propostas técnicas ainda não feitas.
+- **Próximo:** revisões 1, 2 e final feitas em 04/12; R10, R11, R13 e R14 validadas. Próximo: plano detalhado da entrega A (escopo na seção "Entrega A") e correções do webhook e das permissões. Autorizações e limites: M21 e R3.
+- **Pendente externo:** ourives (2,7 e 2,9 g), Uber, tom (M16a), política da OpenAI.
+- **Antes da B:** decidir se domingo sem marcação conta como loja aberta para os lembretes de 30 min e 2 h (M8).
 
 ## Pedido do Richard
 - A IA avalia se consegue responder sem erro. Se sim, responde.
@@ -239,6 +240,7 @@ Decisões (confirmadas em 04/12/2026):
 | R18 | Aviso de fechado (M13) e texto da M17 nunca citam domingo (C6); domingo sem marcação não manda aviso, só avisa a equipe (C4) | confirmado |
 | R19 | Na B, sem IA, o aviso de fechado vai para tudo que espera resposta, menos agradecimento, figurinha e número do menu; na C, as fáceis liberadas passam a ser respondidas. Proteções da M13c valem | confirmado |
 | R20 | "Ok"/👍 depois de pergunta, valor em R$ ou mídia nossa vira "Aguardando nós" (exceção à T7) | confirmado |
+| R22 | "Ausência" do responsável (M13e): ADMIN+ pode passar a conversa a qualquer momento, com registro e aviso ao responsável | confirmado |
 | R21 | Follow-up de orçamento: valor em R$ enviado por humano e sem resposta entra na lista "Retomar contato" e avisa a equipe uma vez, em horário de loja, antes de fechar a janela de 24 h; uma pessoa decide e envia; sai ao responder ou "Não precisa". Entrega B. Modelo pago da Meta após 24 h = decisão à parte | confirmado |
 
 Achados técnicos (propostas; fato = arquivo:linha na data):
@@ -264,3 +266,25 @@ Conferências:
 - M21 não cobre: limpeza de 90 dias, agendador de 1 min, espaço de fotos e marcação em massa da M10: pedir ok em cada.
 - R9: 3 aparelhos só com vigilância; sair da conta apaga os aparelhos da pessoa (`perfil/actions.ts:259`). Avisar abaixo de 3; responsável sem push = todos na hora.
 - 1–2 min: hora marcada no banco + tarefa de 1 min (na prática 2–3 min); alerta se o agendador parar.
+
+Revisão final (04/12/2026, mesmo chat, esforço maior):
+| # | Nível | Achado | Proposta |
+|---|---|---|---|
+| T-R2.15 | Alto | T-R2.2 é maior: notas também só conferem `ativo` (`inbox/actions/notes.ts:19-22`); server actions rodam de qualquer tela | todas as ações do Inbox exigem GERENTE+ do banco; rota de apagar confere ADMIN+ (R17) |
+| T-R2.16 | Alto | Com T-R2.1, a Meta reenvia o pacote inteiro | mensagem já gravada não repete push, contador nem IA; selo gravado na mesma transação da mensagem |
+| T-R2.17 | Alto | Hora da Meta pode ser antiga em reenvio: aviso de 2 h sairia na hora | prazos pela hora de recebimento; hora da Meta só para exibir |
+| T-R2.18 | Alto | Cliente e atendente no mesmo segundo podem sobrescrever o selo | estado recalculado das mensagens, com trava na conversa |
+| T-R2.19 | Alto | Envio que falha depois (`status-order.ts:15`) não devolve o selo | falha volta a "Aguardando" |
+| T-R2.20 | Alto | Mensagem nova com o chat aberto não é marcada como lida (`ChatWindow.tsx:284-300`) | marcar lida se está no fim da conversa e com a tela ativa |
+| T-R2.21 | Alto | R16 depende de "expediente completo": T-R2.5 entra na A, não na B | funções da agenda na A; soltura calculada na leitura, sem agendador novo |
+| T-R2.22 | Médio | "Quem viu": cada um só lê o próprio registro (`rls-seguranca.sql:76`) | na A, bolinhas atualizam ao abrir; ao vivo exigiria mudar permissão (perguntar) |
+| T-R2.23 | Médio | 👍 do cliente em orçamento é ignorado (`webhook/route.ts:180-190`) | R20 vale também para reação |
+| T-R2.24 | Médio | Selo "há X min" quebra a hidratação | formatar no aparelho |
+| T-R2.25 | Baixo | Ícone do app conta as 652 abertas (`push-dispatcher.ts:45-47`); resumo diário pode duplicar (GitHub + Supabase, checagem não atômica) | ícone = Aguardando na A; lembretes da B com reserva atômica |
+| T-R2.26 | Baixo | Abrir a conversa manda tique azul ao cliente; lida sem resposta parece descaso | comportamento atual; decidir depois |
+
+## Entrega A — escopo proposto (04/12/2026; detalhar em plano próprio)
+- Correções primeiro: T-R2.1 + T-R2.16 (webhook), T-R2.2 + T-R2.15 (permissões), R17.
+- M1 (lido para todos, com T-R2.20), M2 (selo + filtro; R5, R20 + T-R2.23, T-R2.13, T-R2.17–19, T-R2.24), responsável (M3–M5, M13e/R22, R16 + T-R2.21, soltar desativado), iniciais (R13, T-R2.22), Finalizar (M5a), ativação M10, ícone (T-R2.25).
+- Fora: lembretes, aviso de fechado, follow-up, presença, pausar IA (B).
+- Banco: acréscimos com RLS, backup restaurado, ensaio e ok explícito ao aplicar (M21).
