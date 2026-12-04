@@ -15,6 +15,7 @@ export function Sidebar() {
     const wabUnread = useWabUnread()?.total ?? 0;
 
     const handleLogout = async () => {
+        await removerPushDoAparelho();
         await logoutAction();
     };
 
@@ -168,4 +169,28 @@ export function Sidebar() {
             </div>
         </aside>
     );
+}
+
+/**
+ * Ao sair, este aparelho para de receber push com nome e texto dos clientes.
+ * Remove só a inscrição deste aparelho (os outros aparelhos da pessoa continuam).
+ * Nunca impede o logout: falha ou demora aqui só segue para a saída.
+ */
+async function removerPushDoAparelho() {
+    try {
+        if (!('serviceWorker' in navigator)) return;
+        const registro = await navigator.serviceWorker.getRegistration();
+        const inscricao = await registro?.pushManager.getSubscription();
+        if (!inscricao) return;
+        // Cancelar no navegador já corta a entrega; a linha que sobrar no banco é apagada no próximo envio (410).
+        await fetch('/api/whatsapp/push-subscribe', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ endpoint: inscricao.endpoint }),
+            signal: AbortSignal.timeout(3000),
+        }).catch(() => {});
+        await inscricao.unsubscribe();
+    } catch {
+        // segue para o logout
+    }
 }

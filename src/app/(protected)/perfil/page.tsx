@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.14', data: '04/12/2026', resumo: 'Notificações: sair pelo menu desliga o push deste aparelho, e os logs não guardam mais nome, texto nem telefone de clientes.' },
     { versao: '0.21.13', data: '04/12/2026', resumo: 'Inbox: o contador de cada conversa usa a mesma consulta que os totais de mensagens e conversas não lidas.' },
     { versao: '0.21.12', data: '04/12/2026', resumo: 'Inbox: a lista, o chat aberto e os contadores recuperam as atualizações ao voltar para o app ou reconectar.' },
     { versao: '0.21.11', data: '04/12/2026', resumo: 'Logs: data e hora agora aparecem no horário da loja.' },
