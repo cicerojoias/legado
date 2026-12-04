@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
+  provider = "postgresql"
 }
 
 enum Role {
@@ -25,32 +25,34 @@ enum TipoLancamento {
 }
 
 model User {
-  id           String      @id @default(uuid())
-  email        String      @unique
-  nome         String
-  role         Role        @default(OPERADOR)
+  id             String    @id @default(uuid())
+  email          String    @unique
+  nome           String
+  role           Role      @default(OPERADOR)
   lojaAutorizada Loja      @default(SANTA_RITA)
-  lojaPadrao   Loja?       // Preferência legada do usuário: Santa Rita ou nulo.
-  pin_hash       String?     // PIN de 4 dígitos (hashed) p/ fast-auth
-  pin_tentativas Int         @default(0)
-  bloqueado_ate  DateTime?   // Timestamp para cooldown (lockout)
-  ativo          Boolean     @default(true)
-  notif_push     Boolean     @default(false)  // Recebe push notification diária
-  notif_horario  String      @default("18:00") // Horário da notificação (HH:MM)
-  
+  lojaPadrao     Loja? // Preferência legada do usuário: Santa Rita ou nulo.
+  pin_hash       String? // PIN de 4 dígitos (hashed) p/ fast-auth
+  pin_tentativas Int       @default(0)
+  bloqueado_ate  DateTime? // Timestamp para cooldown (lockout)
+  ativo          Boolean   @default(true)
+  notif_push     Boolean   @default(false) // Recebe push notification diária
+  notif_horario  String    @default("18:00") // Horário da notificação (HH:MM)
+
   lancamentos           Lancamento[]
   logs                  Log[]
   custos_fixos          CustoFixo[]
   compras_parceladas    CompraParcelada[]
   dias_loja_marcados    LojaDiaEspecial[]
   cotacoes_ouro         CotacaoOuro[]
-  push_subscriptions   WaPushSubscription[]
+  push_subscriptions    WaPushSubscription[]
   conversation_reads    WaConversationRead[]
-  assigned_tags         ConversationTag[]     @relation("assigned_tags")
-  conversation_notes    WaConversationNote[]  @relation("conversation_note_author")
+  assigned_tags         ConversationTag[]    @relation("assigned_tags")
+  conversation_notes    WaConversationNote[] @relation("conversation_note_author")
+  conversas_responsavel WaConversation[]     @relation("conversa_responsavel")
+  conversas_finalizadas WaConversation[]     @relation("conversa_finalizada_por")
 
-  created_at   DateTime    @default(now())
-  updated_at   DateTime    @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@index([email])
   @@index([lojaAutorizada])
@@ -58,24 +60,24 @@ model User {
 }
 
 model Lancamento {
-  id           String         @id @default(uuid())
-  tipo         TipoLancamento
-  valor        Decimal        @db.Decimal(10, 2)
-  descricao    String?
-  metodo_pgto  String?        // Pix, Débito, Crédito, Dinheiro
-  loja         Loja
-  data_ref     DateTime       // A data que o lançamento se refere (Dashboard "Hoje")
+  id          String         @id @default(uuid())
+  tipo        TipoLancamento
+  valor       Decimal        @db.Decimal(10, 2)
+  descricao   String?
+  metodo_pgto String? // Pix, Débito, Crédito, Dinheiro
+  loja        Loja
+  data_ref    DateTime // A data que o lançamento se refere (Dashboard "Hoje")
 
   // Soft-delete: null = ativo, preenchido = excluído (ADR-0001)
   // NUNCA deletar fisicamente — integridade financeira e auditoria
-  deletado_at  DateTime?
+  deletado_at DateTime?
 
-  usuario_id   String
-  usuario      User           @relation(fields: [usuario_id], references: [id])
+  usuario_id     String
+  usuario        User           @relation(fields: [usuario_id], references: [id])
   parcela_compra ParcelaCompra? // preenchido quando o lançamento nasceu da confirmação de uma parcela
 
-  created_at   DateTime       @default(now())
-  updated_at   DateTime       @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   // Índice composto inclui deletado_at: queries sempre filtram por NULL (registros ativos)
   // Planner usa o índice para loja + data_ref + deletado_at IS NULL sem full scan
@@ -102,20 +104,20 @@ model CompraParcelada {
   primeiro_vencimento DateTime @db.Date
 
   // Identificação do cartão (sem número, validade ou CVV). Titular pode não ser usuário.
-  cartao_titular      String
-  cartao_banco        String?
-  cartao_bandeira     String?
-  observacao          String?
+  cartao_titular  String
+  cartao_banco    String?
+  cartao_bandeira String?
+  observacao      String?
 
   // Cancelamento encerra só as parcelas pendentes (ADR-0001: nada é apagado)
-  cancelado_at        DateTime?
+  cancelado_at DateTime?
 
-  usuario_id          String
-  usuario             User     @relation(fields: [usuario_id], references: [id])
-  parcelas            ParcelaCompra[]
+  usuario_id String
+  usuario    User            @relation(fields: [usuario_id], references: [id])
+  parcelas   ParcelaCompra[]
 
-  created_at          DateTime @default(now())
-  updated_at          DateTime @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@index([loja, cancelado_at])
   @@index([usuario_id])
@@ -123,22 +125,22 @@ model CompraParcelada {
 }
 
 model ParcelaCompra {
-  id            String          @id @default(uuid())
-  compra_id     String
-  compra        CompraParcelada @relation(fields: [compra_id], references: [id])
-  numero        Int             // 1..qtd_parcelas
-  valor         Decimal         @db.Decimal(10, 2)
-  vencimento    DateTime        @db.Date
+  id         String          @id @default(uuid())
+  compra_id  String
+  compra     CompraParcelada @relation(fields: [compra_id], references: [id])
+  numero     Int // 1..qtd_parcelas
+  valor      Decimal         @db.Decimal(10, 2)
+  vencimento DateTime        @db.Date
 
   // Pendente = lancamento_id nulo e cancelada_at nulo.
   // @unique garante no banco que uma parcela vira no máximo um lançamento (sem duplicidade).
-  lancamento_id String?         @unique
-  lancamento    Lancamento?     @relation(fields: [lancamento_id], references: [id])
+  lancamento_id String?     @unique
+  lancamento    Lancamento? @relation(fields: [lancamento_id], references: [id])
   paga_at       DateTime?
   cancelada_at  DateTime?
 
-  created_at    DateTime        @default(now())
-  updated_at    DateTime        @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@unique([compra_id, numero])
   @@index([vencimento, lancamento_id, cancelada_at])
@@ -154,14 +156,14 @@ model LojaDiaEspecial {
   id          String   @id @default(uuid())
   data        DateTime @unique @db.Date
   aberto      Boolean
-  abre        String?  // "HH:MM"; vazio = horário normal do dia
-  fecha       String?  // "HH:MM"
-  observacao  String?  // só a equipe vê
+  abre        String? // "HH:MM"; vazio = horário normal do dia
+  fecha       String? // "HH:MM"
+  observacao  String? // só a equipe vê
   marcado_por String
   marcador    User     @relation(fields: [marcado_por], references: [id])
 
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@map("loja_dias_especiais")
 }
@@ -187,18 +189,18 @@ model LojaLembrete {
 }
 
 model CustoFixo {
-  id           String    @id @default(uuid())
-  nome         String
-  valor        Decimal   @db.Decimal(10, 2)
-  loja         Loja
-  dia_venc     Int       // Dia do mês que costuma vencer
-  ativo        Boolean   @default(true) // false = desativado temporariamente sem excluir
+  id       String  @id @default(uuid())
+  nome     String
+  valor    Decimal @db.Decimal(10, 2)
+  loja     Loja
+  dia_venc Int // Dia do mês que costuma vencer
+  ativo    Boolean @default(true) // false = desativado temporariamente sem excluir
 
-  usuario_id   String
-  usuario      User      @relation(fields: [usuario_id], references: [id])
+  usuario_id String
+  usuario    User   @relation(fields: [usuario_id], references: [id])
 
-  created_at   DateTime  @default(now())
-  updated_at   DateTime  @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@index([loja])
   @@index([ativo])
@@ -206,14 +208,14 @@ model CustoFixo {
 }
 
 model Log {
-  id           String    @id @default(uuid())
-  acao         String    // "LOGIN_SUCESSO", "LANCAMENTO_CRIADO", "LANCAMENTO_DELETADO"
-  detalhe      String?   @db.Text
-  
-  usuario_id   String?
-  usuario      User?     @relation(fields: [usuario_id], references: [id], onDelete: SetNull)
+  id      String  @id @default(uuid())
+  acao    String // "LOGIN_SUCESSO", "LANCAMENTO_CRIADO", "LANCAMENTO_DELETADO"
+  detalhe String? @db.Text
 
-  created_at   DateTime  @default(now())
+  usuario_id String?
+  usuario    User?   @relation(fields: [usuario_id], references: [id], onDelete: SetNull)
+
+  created_at DateTime @default(now())
 
   @@index([acao, created_at])
   @@map("logs")
@@ -222,12 +224,12 @@ model Log {
 // ─── WhatsApp ────────────────────────────────────────────────────────────────
 
 model WaContact {
-  id         String           @id @default(uuid())
-  phone      String           @unique // "5583911800251" (sem + e sem espaços)
-  name       String?                  // nome que a Meta retorna
-  wa_id      String           @unique // ID interno da Meta
-  created_at DateTime         @default(now())
-  updated_at DateTime         @updatedAt
+  id         String   @id @default(uuid())
+  phone      String   @unique // "5583911800251" (sem + e sem espaços)
+  name       String? // nome que a Meta retorna
+  wa_id      String   @unique // ID interno da Meta
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   conversations WaConversation[]
 
@@ -235,16 +237,27 @@ model WaContact {
 }
 
 model WaConversation {
-  id              String     @id @default(uuid())
-  contact_id      String     @unique
-  contact         WaContact  @relation(fields: [contact_id], references: [id])
-  status          String     @default("open") // open | resolved | waiting
+  id              String    @id @default(uuid())
+  contact_id      String    @unique
+  contact         WaContact @relation(fields: [contact_id], references: [id])
+  status          String    @default("open") // open | resolved | waiting
   last_message_at DateTime?
-  created_at      DateTime   @default(now())
-  updated_at      DateTime   @updatedAt
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
 
-  welcome_sent_at    DateTime?          // trava de dedup para mensagem de boas-vindas
-  ia_ativa           Boolean    @default(false) // IA responde automaticamente nesta conversa
+  welcome_sent_at DateTime? // trava de dedup para mensagem de boas-vindas
+  ia_ativa        Boolean   @default(false) // IA responde automaticamente nesta conversa
+
+  // Entrega A (docs/PLANO-ENTREGA-A.md). status 'resolved' = finalizada; mensagem nova volta a 'open'.
+  aguardando_desde  DateTime? // selo "Aguardando": recebimento da 1ª mensagem do cliente sem resposta (T-R2.17)
+  nao_precisa_em    DateTime? // último "Não precisa": corte do selo
+  finalizada_em     DateTime? // último Finalizar (M5a): corte do selo, vale mesmo após reabrir
+  finalizada_por    String?
+  finalizador       User?     @relation("conversa_finalizada_por", fields: [finalizada_por], references: [id], onDelete: SetNull)
+  responsavel_id    String? // M3–M5
+  responsavel       User?     @relation("conversa_responsavel", fields: [responsavel_id], references: [id], onDelete: SetNull)
+  responsavel_desde DateTime? // piso da soltura (R16): assumir tarde não solta na hora
+  revisar           Boolean   @default(false) // M10: conversa recente a revisar na ativação
 
   messages           WaMessage[]
   notes              WaConversationNote[]
@@ -253,6 +266,8 @@ model WaConversation {
 
   @@index([last_message_at(sort: Desc)])
   @@index([status])
+  @@index([aguardando_desde])
+  @@index([responsavel_id])
   @@map("wa_conversations")
 }
 
@@ -261,42 +276,43 @@ model WaMessage {
   conversation_id String
   conversation    WaConversation @relation(fields: [conversation_id], references: [id])
   wa_message_id   String?        @unique // ID da Meta (dedup)
-  direction       String                 // inbound | outbound
+  direction       String // inbound | outbound
   type            String         @default("text")
   content         String?        @db.Text
   mediaUrl        String?
-  mediaId         String?                // Meta media ID — permite reprocessar se mediaUrl for null
+  mediaId         String? // Meta media ID — permite reprocessar se mediaUrl for null
   mimeType        String?
   status          String         @default("sent") // sent | delivered | read | failed
-  sent_by         String?                // user id do operador (outbound)
+  sent_by         String? // user id do operador (outbound)
   timestamp       DateTime
   created_at      DateTime       @default(now())
 
   // Reply
   replyToId       String?
-  replyTo         WaMessage?     @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies         WaMessage[]    @relation("MessageReply")
-  replyToSnapshot String?        @db.VarChar(500) // snapshot do conteúdo citado no momento do envio
+  replyTo         WaMessage?  @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies         WaMessage[] @relation("MessageReply")
+  replyToSnapshot String?     @db.VarChar(500) // snapshot do conteúdo citado no momento do envio
 
   // Reaction
-  reaction        String?        // emoji da reação — null = sem reação
+  reaction    String? // emoji da reação — null = sem reação (em mensagem nossa = do cliente)
+  reaction_at DateTime? // recebimento da reação (R20 + T-R2.23)
 
   // Forward
-  forwarded       Boolean        @default(false)
+  forwarded Boolean @default(false)
 
   @@index([conversation_id, timestamp(sort: Desc)])
   @@map("wa_messages")
 }
 
 model WaConversationRead {
-  id              String         @id @default(uuid())
-  userId          String
-  conversationId  String
-  lastReadAt      DateTime       @default(now())
-  unreadCount     Int            @default(0)
+  id             String   @id @default(uuid())
+  userId         String
+  conversationId String
+  lastReadAt     DateTime @default(now())
+  unreadCount    Int      @default(0)
 
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  conversation    WaConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation WaConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@unique([userId, conversationId])
   @@index([userId])
@@ -320,10 +336,10 @@ model WaPushSubscription {
 }
 
 model WaSettings {
-  id               String   @id @default("singleton")
-  welcome_enabled  Boolean  @default(false)
-  welcome_message  String?  @db.Text
-  updated_at       DateTime @updatedAt
+  id              String   @id @default("singleton")
+  welcome_enabled Boolean  @default(false)
+  welcome_message String?  @db.Text
+  updated_at      DateTime @updatedAt
 
   @@map("wa_settings")
 }
@@ -331,7 +347,7 @@ model WaSettings {
 model WaTag {
   id         String   @id @default(uuid())
   name       String
-  color      String   // "amber"|"rose"|"sky"|"violet"|"orange"|"teal"|"pink"|"indigo"|"lime"|"cyan"
+  color      String // "amber"|"rose"|"sky"|"violet"|"orange"|"teal"|"pink"|"indigo"|"lime"|"cyan"
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
@@ -360,12 +376,12 @@ model ConversationTag {
 
 model WaMessageGeneration {
   id                String   @id @default(uuid())
-  service_type      String   // banho_ouro | alianca | conserto | followup | outro
+  service_type      String // banho_ouro | alianca | conserto | followup | outro
   input_context     String   @db.Text
   generated_message String   @db.Text
   was_used          Boolean  @default(false)
   client_name       String?
-  created_by        String?  // user id do operador
+  created_by        String? // user id do operador
   created_at        DateTime @default(now())
 
   @@map("wa_message_generations")
@@ -385,4 +401,3 @@ model WaConversationNote {
   @@index([conversation_id, deleted_at, created_at])
   @@map("wa_conversation_notes")
 }
-
