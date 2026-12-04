@@ -22,7 +22,7 @@ export const MENU_RESPONSE_TEMPLATES: Record<string, string> = {
     '• *Básico* 🥉 – sem garantia\n' +
     '• *Intermediário* 🥈 – garantia de 6 meses\n' +
     '• *Avançado* 🥇 – garantia de 1 ano\n\n' +
-    '• *Prazo de serviço:* até 15 dias, podendo ficar pronto antes conforme a demanda ⏳\n' +
+    '• *Prazo de serviço:* normalmente até 15 dias úteis, podendo ficar pronto antes conforme a demanda ⏳\n' +
     '• *Preço:* sob consulta (varia conforme a peça)\n\n' +
     'Envie uma foto que mostre a peça inteira (se puder, também de perto e com a mão ou uma moeda ao lado, para termos noção do tamanho) para enviarmos o orçamento. 📸',
   '3':

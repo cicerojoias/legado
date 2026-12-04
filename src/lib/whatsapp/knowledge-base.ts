@@ -19,14 +19,14 @@ export const SERVICE_POLICY: {
         'Ouro 16k, ouro 18k e prata 990',
         'Feitas sem emenda (não quebram), no tamanho do dedo',
         'Garantia eterna (ouro e prata), caixinha de veludo e gravação interna grátis (nomes e data)',
-        'Prazo médio de 7 dias úteis; sob medida/peça especial em média 15 dias; pode variar conforme a demanda',
+        'Prazo médio de 7 dias úteis; sob medida/peça especial em média 15 dias úteis; pode variar conforme a demanda',
       ],
     },
     {
       servico: 'Banho de ouro amarelo (cor do ouro 18k)',
       notas: [
         'Níveis: Básico 5 milésimos (sem garantia), Intermediário 10 milésimos (6 meses), Avançado 20 milésimos (1 ano)',
-        'Prazo de até 15 dias, podendo ficar pronto antes conforme a urgência e a demanda',
+        'Prazo: normalmente até 15 dias úteis, podendo ficar pronto antes conforme a urgência e a demanda',
         'Aceita (sempre com foto): prata, folheado, bijuteria, Rommanel/Pandora, aço inox, moeda antiga, armação de óculos, medalhas e outras peças de metal (canetas, talheres, peças de instrumento, peças eletrônicas), conforme tamanho e quantidade',
       ],
     },

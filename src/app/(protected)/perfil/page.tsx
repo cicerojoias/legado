@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.4', data: '03/12/2026', resumo: 'WAB: prazos corrigidos para dias úteis na IA e no menu (banho: normalmente até 15; joia sob medida: em média 15).' },
     { versao: '0.21.3', data: '03/12/2026', resumo: 'WAB: o link da aliança de prata 990 que a IA envia também abre na largura de 3 mm.' },
     { versao: '0.21.2', data: '03/12/2026', resumo: 'WAB: o link da aliança 16k que a IA envia abre na largura de 3 mm, a mesma do valor inicial.' },
     { versao: '0.21.1', data: '03/12/2026', resumo: 'Segurança: Next atualizado para a 16.4.6, fora da faixa com falhas conhecidas.' },
