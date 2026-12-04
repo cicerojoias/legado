@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.6', data: '03/12/2026', resumo: 'WAB: na compra de ouro, a IA orienta a falar diretamente com o Cícero e não cita grama se o cliente não falar primeiro.' },
     { versao: '0.21.5', data: '03/12/2026', resumo: 'WAB: prazo do banho passa a "em média 15 dias úteis" na IA e no menu.' },
     { versao: '0.21.4', data: '03/12/2026', resumo: 'WAB: prazos corrigidos para dias úteis na IA e no menu (banho: normalmente até 15; joia sob medida: em média 15).' },
     { versao: '0.21.3', data: '03/12/2026', resumo: 'WAB: o link da aliança de prata 990 que a IA envia também abre na largura de 3 mm.' },

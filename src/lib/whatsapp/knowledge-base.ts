@@ -123,7 +123,7 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   { pergunta: 'Como pago a encomenda?', resposta: 'Uma entrada para iniciar; o restante no cartão em até 10x sem juros, ou à vista (dinheiro ou Pix) com desconto. Boleto não.' },
   { pergunta: 'Fazem igual à minha aliança?', resposta: 'Na maioria dos casos sim: trazer a peça ou mandar fotos. Alguns modelos muito específicos talvez não; a equipe confirma.' },
   // Compra de ouro
-  { pergunta: 'Vocês compram ouro / compram joias?', resposta: `Compramos só ouro, com avaliação na loja; pagamos em dinheiro ou Pix. O valor da grama é com o Cícero: ${LOJA.linkCicero}` },
+  { pergunta: 'Vocês compram ouro / compram joias?', resposta: `Compramos só ouro, com avaliação na loja; pagamos em dinheiro ou Pix. Para saber o valor, é diretamente com o Cícero: ${LOJA.linkCicero} . Nunca informe quanto pagamos nem use a palavra "grama" se o cliente não tiver falado em grama primeiro.` },
   { pergunta: 'Vocês compram prata, folheado, pedras ou relógios?', resposta: 'Não. Compramos só ouro.' },
   // Outros
   { pergunta: 'Vocês buscam/entregam a peça em casa?', resposta: 'Depende de alguns fatores; a equipe combina com você. (Não ofereça isso se o cliente não perguntar.)' },
