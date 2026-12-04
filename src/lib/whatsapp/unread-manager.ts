@@ -20,7 +20,8 @@ export async function sincronizarNaoLidas(db: PrismaClient, conversationId: stri
       await tx.waConversationRead.upsert({
         where: { userId_conversationId: { userId, conversationId } },
         update: { unreadCount },
-        create: { userId, conversationId, unreadCount },
+        // Data zero = ainda não leu (a linha nasce na chegada da mensagem, não numa leitura: etapa 7).
+        create: { userId, conversationId, unreadCount, lastReadAt: new Date(0) },
       })
     }
   })
