@@ -493,7 +493,7 @@ export async function maybeRespondWithAI(
       conversation?.welcome_sent_at ?? null
     )
     if (menuResponse) {
-      console.log(`[ai-responder] Menu automático processado para ${waId}`)
+      console.log(`[ai-responder] Menu automático processado na conversa ${conversationId}`)
       return
     }
   }
@@ -543,7 +543,7 @@ export async function maybeRespondWithAI(
     },
   })
 
-  console.log(`[ai-responder] Resposta enviada para ${waId}`)
+  console.log(`[ai-responder] Resposta enviada na conversa ${conversationId}`)
 }
 
 export async function activateAiWithCatchUp(conversationId: string, waId: string) {
@@ -654,7 +654,7 @@ async function tryHandleWelcomeMenu(
     },
   })
 
-  console.log(`[ai-responder] Menu option ${option} - resposta automática enviada para ${waId}`)
+  console.log(`[ai-responder] Menu option ${option} - resposta automática enviada na conversa ${conversationId}`)
   return true
 }
 

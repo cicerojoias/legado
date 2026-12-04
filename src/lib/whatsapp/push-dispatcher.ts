@@ -56,8 +56,8 @@ export async function dispatchPushForConversation(
       unreadCount,
     }
 
-    console.log(`[push-dispatcher] Enviando push para ${subscriptions.length} dispositivo(s)`)
-    console.log(`[push-dispatcher] Payload:`, JSON.stringify({ title: payload.title, body: payload.body, conversationId: payload.conversationId }))
+    // Sem nome, texto ou telefone do cliente nos logs: só a conversa e as contagens.
+    console.log(`[push-dispatcher] Enviando push da conversa ${conversationId} para ${subscriptions.length} dispositivo(s)`)
 
     const results = await Promise.allSettled(
       subscriptions.map((sub) => sendPush(sub.endpoint, sub.p256dh, sub.auth, payload))
@@ -69,11 +69,17 @@ export async function dispatchPushForConversation(
     console.log(`[push-dispatcher] Resultado: ${succeeded} sucesso(s), ${failed.length} falha(s)`)
     
     if (failed.length > 0) {
-      console.error(`[push-dispatcher] ${failed.length}/${subscriptions.length} pushes falharam`, failed)
+      console.error(`[push-dispatcher] ${failed.length}/${subscriptions.length} pushes falharam`, failed.map(statusDaFalha))
     }
   } catch (error) {
     console.error('[push-dispatcher] Erro ao enviar notificação push:', error)
   }
+}
+
+/** Só o código HTTP da falha: o erro do web-push traz o endereço do aparelho. */
+function statusDaFalha(falha: PromiseRejectedResult): number | string {
+  const statusCode = (falha.reason as { statusCode?: unknown } | null)?.statusCode
+  return typeof statusCode === 'number' ? statusCode : 'sem código'
 }
 
 /**
@@ -253,7 +259,7 @@ export async function dispatchPushResumoDiario(): Promise<{ sentDevices: number;
     const subscription = dueSubscriptions[index]
     if (result.status === 'rejected') {
       failedDevices += 1
-      console.error('[push-dispatcher] Falha em resumo diário para um dispositivo', result.reason)
+      console.error('[push-dispatcher] Falha em resumo diário para um dispositivo', statusDaFalha(result))
       return
     }
 

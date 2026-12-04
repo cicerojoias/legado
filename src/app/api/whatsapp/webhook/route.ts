@@ -56,7 +56,7 @@ async function trySendWelcomeMessage(
 
   // Se count === 0, outro webhook ganhou a corrida — não envia
   if (updated.count === 0) {
-    console.log(`[webhook] Welcome skipped for ${waId}: another webhook won the race`)
+    console.log(`[webhook] Welcome skipped for ${conversationId}: another webhook won the race`)
     return
   }
 
@@ -72,7 +72,7 @@ async function trySendWelcomeMessage(
       timestamp: new Date(),
     },
   })
-  console.log(`[webhook] Welcome message sent to ${waId}`)
+  console.log(`[webhook] Welcome message sent in ${conversationId}`)
 }
 
 const efeitos: EfeitosWebhook = {
