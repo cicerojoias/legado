@@ -4,6 +4,7 @@ import { KNOWLEDGE_BASE_BLOCK } from '@/lib/whatsapp/knowledge-base'
 import { contextoDoDia } from '@/lib/whatsapp/ai-prompt'
 import { createClient } from '@/lib/supabase/server'
 import { carregarMarcacoesIA } from '@/lib/loja/marcacoes-ia'
+import { carregarContextoAliancas } from '@/lib/aliancas/cotacao'
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
@@ -52,6 +53,7 @@ export async function POST(req: NextRequest) {
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'system', content: contextoDoDia(new Date(), await carregarMarcacoesIA()) },
+        { role: 'system', content: await carregarContextoAliancas() },
         { role: 'user', content: fullPrompt },
       ],
       max_completion_tokens: 2000,

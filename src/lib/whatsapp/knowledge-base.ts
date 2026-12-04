@@ -113,11 +113,11 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   // Alianças
   {
     pergunta: 'Preço de aliança / tem catálogo?',
-    resposta: `Responda com este texto (pode ajustar a saudação), mantendo os dois links completos: "O preço depende do peso e da largura. Como referência, o par em ouro 16k sai a partir de R$1.000 — veja o modelo: ${LOJA.modelosAlianca.ouro16k} — e em prata 990 a partir de R$300: ${LOJA.modelosAlianca.prata990} . Outros modelos em ${LOJA.portfolio}, ou mande um print do modelo que você gostou que a equipe faz o orçamento."`,
+    resposta: `Responda com este texto (pode ajustar a saudação), mantendo os dois links completos: "O preço depende do peso e da largura. Como referência, o par em ouro 16k sai a partir de [valor do 16k em VALORES DE ALIANÇAS] — veja um modelo de 3,5 mm como exemplo: ${LOJA.modelosAlianca.ouro16k} — e em prata 990 a partir de R$300: ${LOJA.modelosAlianca.prata990} . Outros modelos em ${LOJA.portfolio}, ou mande um print do modelo que você gostou que a equipe faz o orçamento." Troque o trecho entre colchetes pelo valor; se VALORES DE ALIANÇAS estiver indisponível, não cite valor de ouro. Nunca envie colchetes. O modelo do link é de 3,5 mm: não diga que ele custa o valor inicial.`,
   },
   {
     pergunta: 'Preço de aliança em ouro 18k (ou outro material/modelo)?',
-    resposta: `Os valores "a partir de" valem SÓ para ouro 16k e prata 990. Para ouro 18k não há valor a partir de: diga que depende do peso e da largura e que a equipe faz o orçamento; peça o modelo desejado (print ou ${LOJA.portfolio}). Nunca use o link ou o preço do 16k como se fosse 18k.`,
+    resposta: `Para ouro 18k, informe o valor "a partir de" do 18k em VALORES DE ALIANÇAS (par); diga que depende do peso e da largura e que a equipe faz o orçamento; peça o modelo desejado (print ou ${LOJA.portfolio}). Nunca use o link ou o preço do 16k como se fosse 18k.`,
   },
   { pergunta: 'Tem aliança pronta?', resposta: 'Não, fabricamos sob encomenda; na loja temos amostras.' },
   { pergunta: 'Como pago a encomenda?', resposta: 'Uma entrada para iniciar; o restante no cartão em até 10x sem juros, ou à vista (dinheiro ou Pix) com desconto. Boleto não.' },

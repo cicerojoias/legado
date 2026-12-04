@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { downloadMediaBuffer, sendTextMessage } from './meta-client'
 import { SEM_RESPOSTA, SYSTEM_PROMPT, contextoDoDia, ehSoConfirmacao, formatarParaWhatsApp } from './ai-prompt'
 import { carregarMarcacoesIA } from '@/lib/loja/marcacoes-ia'
+import { carregarContextoAliancas } from '@/lib/aliancas/cotacao'
 import { MENU_RESPONSE_TEMPLATES } from './menu-templates'
 import { transcricaoDoAudio } from './transcricao'
 
@@ -294,7 +295,8 @@ async function generateSingleReply(history: TextMessageRow[], conversationId: st
   if (messages.length === 0) return null
 
   // Agenda da loja (com as marcações da equipe) calculada uma vez por resposta
-  const contexto = contextoDoDia(new Date(), await carregarMarcacoesIA())
+  const [marcacoes, aliancas] = await Promise.all([carregarMarcacoesIA(), carregarContextoAliancas()])
+  const contexto = `${contextoDoDia(new Date(), marcacoes)}\n\n${aliancas}`
 
   // Estima tokens de input: system prompt + mensagens de contexto
   const systemTokens = estimateTokens(SYSTEM_PROMPT + contexto)
@@ -337,7 +339,8 @@ async function generateCatchUpReplies(history: TextMessageRow[], conversationId:
   if (messages.length === 0) return []
 
   // Agenda da loja (com as marcações da equipe) calculada uma vez por resposta
-  const contexto = contextoDoDia(new Date(), await carregarMarcacoesIA())
+  const [marcacoes, aliancas] = await Promise.all([carregarMarcacoesIA(), carregarContextoAliancas()])
+  const contexto = `${contextoDoDia(new Date(), marcacoes)}\n\n${aliancas}`
 
   // Estima tokens de input: prompts do sistema + mensagens de contexto
   const systemTokens = estimateTokens(SYSTEM_PROMPT + contexto + CATCH_UP_STYLE_PROMPT + CATCH_UP_JSON_PROMPT)

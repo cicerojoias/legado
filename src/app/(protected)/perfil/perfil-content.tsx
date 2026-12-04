@@ -183,6 +183,18 @@ export function PerfilContent({
                     </div>
                 )}
 
+                {/* Cotação do ouro (tabela de alianças) — ADMIN+ */}
+                {canReceiveDailySummary && (
+                    <Link
+                        href="/tabela-aliancas"
+                        className="w-full flex items-center gap-3 px-4 py-3 bg-card rounded-xl border text-sm hover:bg-accent/10 transition-colors"
+                    >
+                        <span aria-hidden>💍</span>
+                        <span className="flex-1 text-left font-medium">Cotação do ouro e tabela de alianças</span>
+                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    </Link>
+                )}
+
                 {/* Sistema — SUPER_ADMIN */}
                 {isSuperAdmin && (
                     <div className="space-y-1">

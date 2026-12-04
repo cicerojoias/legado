@@ -43,6 +43,7 @@ model User {
   custos_fixos          CustoFixo[]
   compras_parceladas    CompraParcelada[]
   dias_loja_marcados    LojaDiaEspecial[]
+  cotacoes_ouro         CotacaoOuro[]
   push_subscriptions   WaPushSubscription[]
   conversation_reads    WaConversationRead[]
   assigned_tags         ConversationTag[]     @relation("assigned_tags")
@@ -163,6 +164,18 @@ model LojaDiaEspecial {
   updated_at  DateTime @updatedAt
 
   @@map("loja_dias_especiais")
+}
+
+// Cotação do ouro da loja (tabela de alianças): só acrescenta; a mais nova vale.
+model CotacaoOuro {
+  id             String   @id @default(uuid())
+  valor_centavos Int
+  criado_por     String?
+  autor          User?    @relation(fields: [criado_por], references: [id], onDelete: SetNull)
+  created_at     DateTime @default(now())
+
+  @@index([created_at(sort: Desc)])
+  @@map("cotacoes_ouro")
 }
 
 // Uma linha = lembrete já enviado para aquele dia alvo (idempotência do cron).

@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
@@ -48,6 +49,13 @@ export default async function HojePage({
              * so the navigation arrows are always responsive and feel instant.
              */}
             <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b pb-2 pt-4 px-4 shadow-sm">
+                <Link
+                    href="/tabela-aliancas"
+                    aria-label="Tabela de alianças"
+                    className="absolute right-4 top-5 z-10 h-10 w-10 rounded-full border bg-card flex items-center justify-center text-lg active:scale-95"
+                >
+                    💍
+                </Link>
                 <Suspense fallback={null}>
                     <LojaHeader
                         lojaSelecionada={targetLoja}

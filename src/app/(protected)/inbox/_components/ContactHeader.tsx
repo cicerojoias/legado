@@ -24,6 +24,7 @@ import {
 import { useSelectionState } from './SelectionContext'
 import { SelectionHeaderOverlay } from './SelectionHeaderOverlay'
 import { OrcamentoModal } from './OrcamentoModal'
+import { TabelaAliancasButton } from './TabelaAliancasButton'
 import { useInsertText } from './InsertTextContext'
 import { perfStart } from '@/lib/client-perf'
 import { useInboxData } from './InboxDataContext'
@@ -196,6 +197,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
             />
           )}
         </div>
+
+        <TabelaAliancasButton />
 
         {/* Ações — três pontinhos */}
         <button

@@ -98,6 +98,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/lib/whatsapp/meta-client.ts` | `sendTextMessage`, `sendMediaByMediaId`, `uploadMediaToMeta`, `downloadMediaBuffer`, `markAsRead` |
 | `src/lib/whatsapp/media-handler.ts` | Download Meta → magic bytes → Supabase Storage (usado apenas em contextos futuros de arquivo permanente) |
 | `src/lib/whatsapp/knowledge-base.ts` | **Base única do atendimento** (serviços, FAQ, pagamento, "nunca"), aprovada pelo Richard (`docs/ATENDENTE-IA-FAQ.md`). Para mudar o que a IA/rascunho sabem, editar aqui, não o prompt |
+| `src/lib/aliancas/` | Tabela de alianças (pesos em `tabela.ts`, cotação da loja em `cotacao.ts`/tabela `cotacoes_ouro`, só ADMIN+ muda). Fonte dos valores na tela `/tabela-aliancas`, no chat e no "a partir de" da IA; não escrever preço de ouro na base |
 | `src/lib/whatsapp/loja-info.ts` | Endereço, horário, links (site, modelos de aliança, Cícero) — usado pela base, menu e respostas prontas |
 | `src/lib/whatsapp/menu-templates.ts` | Textos das opções 0–5 do menu e do /endereco (ai-responder e `inbox/_components/templates.ts`) |
 | `src/lib/whatsapp/agenda-loja.ts` | Agenda da loja p/ a IA: horário semanal, feriados (nacionais, móveis, municipais), domingo via env, marcações da equipe; tudo no fuso de Recife. Plano: `docs/PLANO-CALENDARIO-LOJA.md` |
