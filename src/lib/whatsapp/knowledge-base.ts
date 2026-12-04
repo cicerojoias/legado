@@ -26,7 +26,7 @@ export const SERVICE_POLICY: {
       servico: 'Banho de ouro amarelo (cor do ouro 18k)',
       notas: [
         'Níveis: Básico 5 milésimos (sem garantia), Intermediário 10 milésimos (6 meses), Avançado 20 milésimos (1 ano)',
-        'Prazo: normalmente até 15 dias úteis, podendo ficar pronto antes conforme a urgência e a demanda',
+        'Prazo: em média 15 dias úteis, podendo ficar pronto antes conforme a urgência e a demanda',
         'Aceita (sempre com foto): prata, folheado, bijuteria, Rommanel/Pandora, aço inox, moeda antiga, armação de óculos, medalhas e outras peças de metal (canetas, talheres, peças de instrumento, peças eletrônicas), conforme tamanho e quantidade',
       ],
     },
