@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.1', data: '03/12/2026', resumo: 'Segurança: Next atualizado para a 16.4.6, fora da faixa com falhas conhecidas.' },
     { versao: '0.21.0', data: '03/12/2026', resumo: 'Tabela de alianças no app: botão 💍 em Hoje e na conversa do WhatsApp, com largura, peso e valor do par em 16k e 18k. ADMIN muda a cotação do ouro (Perfil ou na própria tabela) e os valores e o "a partir de" da IA atualizam juntos.' },
     { versao: '0.20.1', data: '29/11/2026', resumo: 'WAB: corrige o tique único nas mensagens enviadas. O aviso de "entregue" era descartado como duplicado quando vinha logo após o "enviado", podia chegar antes de a mensagem ser gravada, e um aviso atrasado podia fazer o tique voltar para trás. Agora o status só avança (enviado → entregue → lido) e espera a mensagem ser gravada.' },
     { versao: '0.20.0', data: '29/11/2026', resumo: 'Dias da loja: a equipe marca se a loja abre no domingo ou no feriado (aberto com horário ou fechado) num cartão em Hoje e na nova tela Dias da loja (Perfil). A IA do WhatsApp passa a usar o que foi marcado nos próximos 10 dias, sem revelar observações nem quem marcou. Lembrete no celular a partir das 10h quando falta marcar, enviado uma vez só.' },
