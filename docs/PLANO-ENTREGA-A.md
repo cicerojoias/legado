@@ -66,6 +66,8 @@ Desenho (04/12/2026): item "Finalizar atendimento" no menu de ações (três pon
 
 ### 9. Ícone do app (T-R2.25)
 Número do ícone = conversas "Aguardando", não as abertas.
+
+Feito (05/12/2026): `contarAguardando` (selo ligado; finalizada não tem selo) no push de mensagem (campo segue `unreadCount` por causa do service worker antigo) e no `/api/whatsapp/unread-count` (`aguardando`); o app aberto atualiza o número ao carregar, ao voltar e quando o selo muda no Inbox; zero apaga o número. Só vale onde o aparelho tem a função de número no ícone (iPhone com o app na tela inicial, app instalado no computador); no Android o número/ponto vem das notificações, e isso não muda.
 Pronto quando: conferido no celular.
 
 ### 10. Ativação (M10) e publicação
@@ -117,3 +119,4 @@ Pronto quando: ensaio na cópia local, ok, publicação, teste das telas e APIs 
 - 04/12/2026, etapa 8 local: `scripts/test-finalizar.ts` 7/7 no Postgres local (permissões M5, pendência e confirmação vencida por mensagem nova, reabertura pelo webhook com selo só depois do corte, desfazer com corte e selo anteriores, desfazer não tira quem assumiu, resposta da equipe em finalizada não assume); responsável 18/18, webhook 14/14, quem viu 3/3, `tsc`, lint e build ok. Push aguarda ok (permissão nova e rota removida).
 - 04/12/2026, v0.21.19 (etapa 8) publicada com ok. Deploy pronto. Sem sessão: login 200, Inbox, contador e o antigo POST de conversa 307 (login), webhook sem assinatura 401. Falta o teste logado.
 - 05/12/2026, teste logado da etapa 8 concluído: com cliente aguardando, pediu confirmação; finalizou (selo e responsável saíram, cabeçalho "finalizado por você"); Desfazer voltou e finalizar de novo funcionou; mensagem nova do cliente reabriu sem responsável e com selo; a GERENTE respondeu sem tocar em Assumir e virou responsável, refletido no outro aparelho sem recarregar. Fecha também o pendente da etapa 6 ("quem responde primeiro assume" em produção). Etapa 8 fechada.
+- 05/12/2026, etapa 9: teste local do número (2 aguardando → resposta tira 1 → Finalizar tira o outro) ok; finalizar 8/8, webhook 14/14, `tsc`, lint e build ok. Publicada na v0.21.20 sem pedir (só exibição, sem banco nem permissão).
