@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.21', data: '05/12/2026', resumo: 'Perfil: versão do app visível para toda a equipe.' },
     { versao: '0.21.20', data: '05/12/2026', resumo: 'App: o número no ícone mostra as conversas aguardando resposta.' },
     { versao: '0.21.19', data: '04/12/2026', resumo: 'Inbox: finalizar atendimento, com confirmação se o cliente aguarda resposta e opção de desfazer.' },
     { versao: '0.21.18', data: '04/12/2026', resumo: 'Inbox: bolinhas de quem viu lado a lado, sem sobrepor.' },
@@ -193,7 +194,9 @@ export default async function PerfilPage() {
                         role={dbUser.role}
                         notifPush={dbUser.notif_push}
                         notifHorario={dbUser.notif_horario}
-                        changelog={CHANGELOG_RESUMIDO}
+                        versao={CHANGELOG_RESUMIDO[0].versao}
+                        // O histórico só vai para o SUPER_ADMIN (não pesa nem aparece para os demais).
+                        changelog={dbUser.role === 'SUPER_ADMIN' ? CHANGELOG_RESUMIDO.slice(0, 3) : []}
                     />
                 </div>
             </Suspense>

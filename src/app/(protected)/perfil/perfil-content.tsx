@@ -34,6 +34,8 @@ interface PerfilContentProps {
     role: 'SUPER_ADMIN' | 'ADMIN' | 'GERENTE' | 'OPERADOR';
     notifPush: boolean;
     notifHorario: string;
+    /** Versão do app, para todos (conferir se o aparelho pegou a atualização). */
+    versao: string;
     changelog: ChangelogEntry[];
 }
 
@@ -64,6 +66,7 @@ export function PerfilContent({
     role, 
     notifPush, 
     notifHorario,
+    versao,
     changelog,
 }: PerfilContentProps) {
     const [openSection, setOpenSection] = useState<OpenSection>(null);
@@ -204,7 +207,7 @@ export function PerfilContent({
                         <div className="bg-card rounded-xl border p-4 space-y-3">
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-muted-foreground">Versão</span>
-                                <span className="text-sm font-medium">{changelog[0].versao}</span>
+                                <span className="text-sm font-medium">{versao}</span>
                             </div>
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-muted-foreground">Ambiente</span>
@@ -229,6 +232,10 @@ export function PerfilContent({
                             ))}
                         </div>
                     </div>
+                )}
+
+                {!isSuperAdmin && (
+                    <p className="text-center text-xs text-muted-foreground pt-2">Versão {versao}</p>
                 )}
             </div>
         </div>
