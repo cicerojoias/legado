@@ -7,6 +7,16 @@ export type WabUnreadCounts = {
   total: number
   totalConversations: number
   porConversa?: Record<string, number>
+  /** Conversas "Aguardando": número do ícone do app (etapa 9). */
+  aguardando?: number
+}
+
+/** Número no ícone do app instalado, onde o aparelho aceita (iPhone, computador; Android usa as notificações). */
+function atualizarIcone(n: number | undefined) {
+  if (n === undefined || typeof navigator === 'undefined') return
+  const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
+  const pedido = n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.()
+  pedido?.catch(() => {})
 }
 
 /**
@@ -28,10 +38,19 @@ export function useWabUnreadTotal(ativo: boolean) {
       return await resposta.json() as WabUnreadCounts
     }, (dados) => {
       // O servidor devolve somente os totais se a consulta falhar. Preserva a última leitura válida.
-      if (dados.porConversa) setTotais(dados)
+      if (dados.porConversa) {
+        setTotais(dados)
+        atualizarIcone(dados.aguardando)
+      }
     })
     const retomada = observarRetomada(consulta.atualizar)
     retomada.agendar()
+    // Selo mudou numa conversa (resposta, Finalizar, "Não precisa"): o número do ícone muda junto.
+    // O evento vem do Realtime do Inbox, quando ele está aberto.
+    const aoMudarConversa = (e: Event) => {
+      if ((e as CustomEvent<{ aguardando_desde?: unknown }>).detail?.aguardando_desde !== undefined) retomada.agendar()
+    }
+    window.addEventListener('wab-conversation-update', aoMudarConversa)
 
     import('@/lib/supabase/client').then(({ createClient }) => {
       if (cancelado) return
@@ -48,6 +67,7 @@ export function useWabUnreadTotal(ativo: boolean) {
 
     return () => {
       cancelado = true
+      window.removeEventListener('wab-conversation-update', aoMudarConversa)
       retomada.parar()
       consulta.parar()
       limpar?.()

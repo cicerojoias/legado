@@ -150,3 +150,8 @@ export async function dispensarAguardando(db: PrismaClient, conversationId: stri
     medirWhatsApp('nao_precisa', inicio, resultado)
   }
 }
+
+/** Número do ícone do app (etapa 9, T-R2.25): conversas com o selo "Aguardando" (finalizada não tem selo). */
+export function contarAguardando(db: Pick<PrismaClient, 'waConversation'>) {
+  return db.waConversation.count({ where: { aguardando_desde: { not: null } } })
+}

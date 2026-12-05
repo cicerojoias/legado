@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { medirWhatsApp } from '@/lib/whatsapp/metricas'
+import { contarAguardando } from '@/lib/whatsapp/aguardando'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,16 +15,19 @@ export async function GET() {
     if (!user) return NextResponse.json({ total: 0 })
 
     resultado = 'erro'
-    const reads = await prisma.waConversationRead.findMany({
-      where: { userId: user.id, unreadCount: { gt: 0 } },
-      select: { conversationId: true, unreadCount: true },
-    })
+    const [reads, aguardando] = await Promise.all([
+      prisma.waConversationRead.findMany({
+        where: { userId: user.id, unreadCount: { gt: 0 } },
+        select: { conversationId: true, unreadCount: true },
+      }),
+      contarAguardando(prisma),
+    ])
 
     const total = reads.reduce((sum, r) => sum + r.unreadCount, 0)
     const porConversa = Object.fromEntries(reads.map(({ conversationId, unreadCount }) => [conversationId, unreadCount]))
     resultado = 'ok'
     return NextResponse.json(
-      { total, totalConversations: reads.length, porConversa },
+      { total, totalConversations: reads.length, porConversa, aguardando },
       { headers: { 'Cache-Control': 'private, no-store' } },
     )
   } catch {

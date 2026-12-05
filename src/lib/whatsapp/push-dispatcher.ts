@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
+import { contarAguardando } from './aguardando'
 import { sendPush } from './push-client'
 
 /**
@@ -41,10 +42,9 @@ export async function dispatchPushForConversation(
       return
     }
 
-    // Conta conversas abertas para atualizar o badge do app
-    const unreadCount = await prisma.waConversation.count({
-      where: { status: 'open' },
-    })
+    // Número do ícone do app = conversas "Aguardando" (etapa 9). O campo mantém o nome
+    // `unreadCount` porque aparelhos com o service worker antigo leem esse nome.
+    const unreadCount = await contarAguardando(prisma)
 
     const payload = {
       title: contactName,

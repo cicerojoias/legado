@@ -148,14 +148,15 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(
     (async () => {
-      // Update app badge (feature-detect: not available in all browsers/OS)
-      if ('setAppBadge' in self.navigator && payload.unreadCount > 0) {
+      // Número do ícone (etapa 9): só o push de mensagem traz a contagem de conversas "Aguardando".
+      // Zero apaga o número. Onde o aparelho não tem a função (Android), nada muda.
+      const nav = self.navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
+      if (!('type' in payload) && nav.setAppBadge) {
         try {
-          await (self.navigator as Navigator & { setAppBadge(n: number): Promise<void> }).setAppBadge(
-            payload.unreadCount
-          )
+          if (payload.unreadCount > 0) await nav.setAppBadge(payload.unreadCount)
+          else await nav.clearAppBadge?.()
         } catch {
-          // Badge API present but failed (e.g. permission revoked) — non-fatal
+          // Função presente mas falhou (ex.: permissão revogada): segue com a notificação
         }
       }
 
@@ -252,7 +253,7 @@ self.addEventListener('push', (event) => {
 
 // ─── Notification click handler ───────────────────────────────────────────────
 // Focus existing inbox tab (and postMessage to navigate) or open new window.
-// Does NOT clear badge here — badge is managed by push payload (unreadCount).
+// Não mexe no número do ícone: ele vem do push de mensagem e do app aberto (conversas "Aguardando").
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
