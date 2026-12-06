@@ -4,8 +4,8 @@
 
 Resumo (04/12/2026):
 - **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15) e "Revisão geral 2" (R16–R22, T-R2), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
-- **No ar:** tabela de alianças e textos da base (v0.21.6). **Nada do módulo foi construído.**
-- **Próximo:** revisões 1, 2 e final feitas em 04/12; R10, R11, R13 e R14 validadas. Próximo: entrega A, conduzida em [PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md). Autorizações e limites: M21 e R3.
+- **No ar:** tabela de alianças e textos da base (v0.21.6) e a **entrega A** (v0.21.22, concluída em 06/12/2026; ver [PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md)). B e C não foram construídas.
+- **Próximo:** entrega B (avisos). Antes: decisão do domingo (M8, abaixo) e teste do aviso nos 3 aparelhos inscritos (R9). Autorizações e limites: M21 e R3.
 - **Pendente externo:** Uber, tom (M16a), política da OpenAI.
 - **Antes da B:** decidir se domingo sem marcação conta como loja aberta para os lembretes de 30 min e 2 h (M8).
 
