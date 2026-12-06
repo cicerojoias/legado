@@ -74,6 +74,8 @@ Pronto quando: conferido no celular.
 Novas + últimos 7 dias em "Revisar", com selo e sem push; mais antigas finalizadas sem apagar; reversível. Marcação em massa pede ok próprio (M21).
 Pronto quando: ensaio na cópia local, ok, publicação, teste das telas e APIs principais em produção.
 
+Decisões (06/12/2026): (1) sai do "Revisar" sozinha quando alguém responde, finaliza ou marca "Não precisa". (2) "Revisar" é fila de arrumação de uso único: depois que esvaziar, o filtro e a coluna `revisar` saem numa versão seguinte (retirar a coluna é mudança em produção: ok próprio, backup com restauração verificada e SQL de volta pronto). Até lá, o filtro só aparece enquanto houver conversa nele.
+
 ## Registro
 - 04/12/2026: etapa 1 escrita. Etapa 2 em 3 commits (webhook, permissões, R17); `scripts/test-webhook.ts` 9/9 ok no Postgres local (banco `webhook_teste`); tsc e lint ok. Permissões e R17 conferidos só por tsc (exercitar logado no teste da publicação).
 - 04/12/2026: push com ok e deploy pronto. Produção sem login: `/login` 200, `/inbox` → login, webhook sem assinatura 401, verificação com token errado 403, DELETE de conversa → login. Sem mensagem real no webhook novo até a conferência (madrugada).
@@ -120,3 +122,4 @@ Pronto quando: ensaio na cópia local, ok, publicação, teste das telas e APIs 
 - 04/12/2026, v0.21.19 (etapa 8) publicada com ok. Deploy pronto. Sem sessão: login 200, Inbox, contador e o antigo POST de conversa 307 (login), webhook sem assinatura 401. Falta o teste logado.
 - 05/12/2026, teste logado da etapa 8 concluído: com cliente aguardando, pediu confirmação; finalizou (selo e responsável saíram, cabeçalho "finalizado por você"); Desfazer voltou e finalizar de novo funcionou; mensagem nova do cliente reabriu sem responsável e com selo; a GERENTE respondeu sem tocar em Assumir e virou responsável, refletido no outro aparelho sem recarregar. Fecha também o pendente da etapa 6 ("quem responde primeiro assume" em produção). Etapa 8 fechada.
 - 05/12/2026, etapa 9: teste local do número (2 aguardando → resposta tira 1 → Finalizar tira o outro) ok; finalizar 8/8, webhook 14/14, `tsc`, lint e build ok. Publicada na v0.21.20 sem pedir (só exibição, sem banco nem permissão).
+- 05/12/2026, etapa 9: conferência do número no iPhone adiada (Jordson ocupado); fica pendente, sem bloquear a etapa 10. v0.21.21: versão do app visível no Perfil para toda a equipe.
