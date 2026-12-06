@@ -4,8 +4,15 @@ import { travarConversa } from './conversa-lock'
 import { medirWhatsApp } from './metricas'
 import { assumirAoResponder, responsavelEfetivo } from './responsavel'
 
-// Publicação da v0.21.8. A revisão das pendências anteriores é a etapa 10 (M10).
+// Publicação da v0.21.8: antes disso o selo não existia.
 const PUBLICACAO_DO_SELO = Date.parse('2026-12-04T06:39:48.893Z')
+
+/**
+ * Ativação (etapa 10, M10): conversas marcadas em "Revisar" contam o selo desde este instante fixo
+ * (00h de Recife de 30/11/2026), para mostrar o que ficou sem resposta na última semana.
+ * As demais seguem em PUBLICACAO_DO_SELO. Igual no código e no script de ativação; nunca `now()`.
+ */
+export const INICIO_DA_REVISAO = Date.parse('2026-11-30T03:00:00.000Z')
 
 const CAMPOS = {
   id: true,
@@ -86,10 +93,10 @@ function calcularSelo(mensagens: Mensagem[], corte: number): Date | null {
 export async function recalcularAguardando(tx: Prisma.TransactionClient, conversationId: string) {
   const conversa = await tx.waConversation.findUniqueOrThrow({
     where: { id: conversationId },
-    select: { aguardando_desde: true, nao_precisa_em: true, finalizada_em: true, status: true },
+    select: { aguardando_desde: true, nao_precisa_em: true, finalizada_em: true, status: true, revisar: true },
   })
   const corte = Math.max(
-    PUBLICACAO_DO_SELO,
+    conversa.revisar ? INICIO_DA_REVISAO : PUBLICACAO_DO_SELO,
     conversa.nao_precisa_em?.getTime() ?? 0,
     conversa.finalizada_em?.getTime() ?? 0,
   )
@@ -118,9 +125,14 @@ export async function registrarEnvioHumano(
       const { status } = await tx.waConversation.findUniqueOrThrow({ where: { id: conversationId }, select: { status: true } })
       const livre = data.status === 'sent' && status !== 'resolved' && !(await responsavelEfetivo(tx, conversationId))
       const salva = await tx.waMessage.update({ where: { id: messageId, conversation_id: conversationId }, data })
+      // Resposta humana aceita pela Meta tira a conversa do "Revisar" (M10); antes do recálculo, que usa o corte normal.
+      const respostaHumana = ehEnvioAceito(salva) && Boolean(salva.sent_by) && salva.sent_by !== 'ai' && !salva.forwarded
+      if (respostaHumana) {
+        await tx.waConversation.updateMany({ where: { id: conversationId, revisar: true }, data: { revisar: false } })
+      }
       await recalcularAguardando(tx, conversationId)
       // A primeira resposta humana aceita pela Meta assume a conversa sem responsável.
-      if (ehEnvioAceito(salva) && salva.sent_by && salva.sent_by !== 'ai' && !salva.forwarded) {
+      if (respostaHumana && salva.sent_by) {
         await assumirAoResponder(tx, conversationId, salva.sent_by, livre)
       }
       return salva
@@ -140,7 +152,7 @@ export async function dispensarAguardando(db: PrismaClient, conversationId: stri
       if (!(await travarConversa(tx, conversationId))) return false
       await tx.waConversation.updateMany({
         where: { id: conversationId, aguardando_desde: { not: null } },
-        data: { nao_precisa_em: new Date(), aguardando_desde: null },
+        data: { nao_precisa_em: new Date(), aguardando_desde: null, revisar: false },
       })
       return true
     })

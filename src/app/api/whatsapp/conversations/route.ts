@@ -23,6 +23,7 @@ export async function GET(req: Request) {
         ...(status !== 'all' ? { status } : {}),
         ...(filter === 'unread' ? { conversation_reads: { some: { userId, unreadCount: { gt: 0 } } } } : {}),
         ...(filter === 'aguardando' ? { aguardando_desde: { not: null } } : {}),
+        ...(filter === 'revisar' ? { revisar: true } : {}),
         ...(tagId ? { conversation_tags: { some: { tagId } } } : {}),
         ...(before ? { last_message_at: { lt: before } } : {}),
       }

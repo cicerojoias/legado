@@ -9,6 +9,8 @@ export type WabUnreadCounts = {
   porConversa?: Record<string, number>
   /** Conversas "Aguardando": número do ícone do app (etapa 9). */
   aguardando?: number
+  /** Conversas no filtro "Revisar" (ativação M10); some da tela quando chega a zero. */
+  revisar?: number
 }
 
 /** Número no ícone do app instalado, onde o aparelho aceita (iPhone, computador; Android usa as notificações). */
@@ -48,7 +50,8 @@ export function useWabUnreadTotal(ativo: boolean) {
     // Selo mudou numa conversa (resposta, Finalizar, "Não precisa"): o número do ícone muda junto.
     // O evento vem do Realtime do Inbox, quando ele está aberto.
     const aoMudarConversa = (e: Event) => {
-      if ((e as CustomEvent<{ aguardando_desde?: unknown }>).detail?.aguardando_desde !== undefined) retomada.agendar()
+      const linha = (e as CustomEvent<{ aguardando_desde?: unknown; revisar?: unknown }>).detail
+      if (linha?.aguardando_desde !== undefined || linha?.revisar !== undefined) retomada.agendar()
     }
     window.addEventListener('wab-conversation-update', aoMudarConversa)
 

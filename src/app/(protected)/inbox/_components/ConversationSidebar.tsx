@@ -117,6 +117,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const localUnreadTotal = useWabUnread()?.totalConversations ?? unreadTotal
+  const revisarTotal = useWabUnread()?.revisar ?? 0
 
   const doSearch = useCallback(async (q: string) => {
     if (q.length < 2) { setResults(null); return }
@@ -201,7 +202,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
       {!isSearching && (
         <>
           <Suspense fallback={null}>
-            <UnreadFilterTabs unreadTotal={localUnreadTotal} />
+            <UnreadFilterTabs unreadTotal={localUnreadTotal} revisarTotal={revisarTotal} />
           </Suspense>
           {tags.length > 0 && (
             <Suspense fallback={null}>

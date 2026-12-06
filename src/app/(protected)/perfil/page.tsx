@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.22', data: '06/12/2026', resumo: 'Inbox: filtro "Revisar" para a ativação do selo; sai da lista ao responder, finalizar ou marcar "Não precisa".' },
     { versao: '0.21.21', data: '05/12/2026', resumo: 'Perfil: versão do app visível para toda a equipe.' },
     { versao: '0.21.20', data: '05/12/2026', resumo: 'App: o número no ícone mostra as conversas aguardando resposta.' },
     { versao: '0.21.19', data: '04/12/2026', resumo: 'Inbox: finalizar atendimento, com confirmação se o cliente aguarda resposta e opção de desfazer.' },

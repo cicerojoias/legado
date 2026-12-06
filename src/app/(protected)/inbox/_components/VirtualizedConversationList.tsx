@@ -10,6 +10,7 @@ interface VirtualizedConversationListProps {
   activeId?: string
   userId?: string
   filterAguardando?: boolean
+  filterRevisar?: boolean
   filterTagId?: string
   query?: string
 }
@@ -24,7 +25,7 @@ function cursorDaPagina(conversas: ConversationWithPreview[]) {
  * e suporte a paginação cursor-based sob rolagem (Scroll Infinito).
  */
 export function VirtualizedConversationList({
-  conversations, activeId, userId, filterAguardando, filterTagId, query,
+  conversations, activeId, userId, filterAguardando, filterRevisar, filterTagId, query,
 }: VirtualizedConversationListProps) {
   const [loadedConversations, setLoadedConversations] = useState<ConversationWithPreview[]>(conversations)
   const [hasMore, setHasMore] = useState(conversations.length === 50)
@@ -86,7 +87,7 @@ export function VirtualizedConversationList({
             return dateB - dateA
           })
         } else {
-          if (filterAguardando) return prev
+          if (filterAguardando || filterRevisar) return prev
           // Conversa totalmente nova ou fora do Top 50 carregado inicialmente. Busca dados completos da API.
           fetch(`/api/whatsapp/conversations?conversationId=${newMsg.conversation_id}`)
             .then((res) => {
@@ -152,7 +153,7 @@ export function VirtualizedConversationList({
 
       setLoadedConversations((prev) => {
         const index = prev.findIndex((c) => c.id === updatedConv.id)
-        if (filterAguardando && updatedConv.aguardando_desde === null) {
+        if ((filterAguardando && updatedConv.aguardando_desde === null) || (filterRevisar && updatedConv.revisar === false)) {
           return index < 0 ? prev : prev.filter((c) => c.id !== updatedConv.id)
         }
         if (index >= 0) {
@@ -201,7 +202,7 @@ export function VirtualizedConversationList({
       window.removeEventListener('wab-conversation-update', handleConversationUpdate)
       window.removeEventListener('wab-conversation-read-update', handleConversationReadUpdate)
     }
-  }, [userId, filterAguardando, filterTagId])
+  }, [userId, filterAguardando, filterRevisar, filterTagId])
 
   useEffect(() => {
     const el = document.getElementById('conversation-list-scroll')
@@ -326,10 +327,10 @@ export function VirtualizedConversationList({
     }
   }, [activeId, loadedConversations]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (filterAguardando && loadedConversations.length === 0 && !hasMore) {
+  if ((filterAguardando || filterRevisar) && loadedConversations.length === 0 && !hasMore) {
     return (
       <p className="px-8 py-16 text-center text-sm text-muted-foreground">
-        Nenhuma conversa aguardando resposta.
+        {filterRevisar ? 'Nenhuma conversa para revisar.' : 'Nenhuma conversa aguardando resposta.'}
       </p>
     )
   }

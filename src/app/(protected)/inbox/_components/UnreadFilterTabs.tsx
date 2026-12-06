@@ -5,16 +5,19 @@ import { cn } from '@/lib/utils'
 
 interface UnreadFilterTabsProps {
   unreadTotal: number
+  /** Conversas em "Revisar" (ativação M10). A aba só aparece enquanto houver. */
+  revisarTotal?: number
 }
 
-export function UnreadFilterTabs({ unreadTotal }: UnreadFilterTabsProps) {
+export function UnreadFilterTabs({ unreadTotal, revisarTotal = 0 }: UnreadFilterTabsProps) {
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
   const isUnread = searchParams.get('filter') === 'unread'
   const isAguardando = searchParams.get('filter') === 'aguardando'
+  const isRevisar = searchParams.get('filter') === 'revisar'
 
-  const setFilter = (filter: 'all' | 'unread' | 'aguardando') => {
+  const setFilter = (filter: 'all' | 'unread' | 'aguardando' | 'revisar') => {
     const params = new URLSearchParams(searchParams.toString())
     if (filter === 'all') params.delete('filter')
     else params.set('filter', filter)
@@ -26,10 +29,10 @@ export function UnreadFilterTabs({ unreadTotal }: UnreadFilterTabsProps) {
     <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b shrink-0">
       <button
         onClick={() => setFilter('all')}
-        aria-pressed={!isUnread && !isAguardando}
+        aria-pressed={!isUnread && !isAguardando && !isRevisar}
         className={cn(
           'h-8 px-4 rounded-full text-sm font-medium transition-colors',
-          !isUnread && !isAguardando
+          !isUnread && !isAguardando && !isRevisar
             ? 'bg-primary text-primary-foreground'
             : 'text-muted-foreground hover:bg-muted/60'
         )}
@@ -68,6 +71,26 @@ export function UnreadFilterTabs({ unreadTotal }: UnreadFilterTabsProps) {
       >
         Aguardando
       </button>
+      {(revisarTotal > 0 || isRevisar) && (
+        <button
+          onClick={() => setFilter('revisar')}
+          aria-pressed={isRevisar}
+          className={cn(
+            'h-8 px-3 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5',
+            isRevisar ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60',
+          )}
+        >
+          Revisar
+          {revisarTotal > 0 && (
+            <span className={cn(
+              'min-w-[18px] h-[18px] rounded-full text-[11px] font-bold flex items-center justify-center px-1 leading-none',
+              isRevisar ? 'bg-white/30 text-white' : 'bg-[#C79A34] text-white',
+            )}>
+              {revisarTotal > 99 ? '99+' : revisarTotal}
+            </span>
+          )}
+        </button>
+      )}
     </div>
   )
 }

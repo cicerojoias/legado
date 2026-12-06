@@ -15,19 +15,20 @@ export async function GET() {
     if (!user) return NextResponse.json({ total: 0 })
 
     resultado = 'erro'
-    const [reads, aguardando] = await Promise.all([
+    const [reads, aguardando, revisar] = await Promise.all([
       prisma.waConversationRead.findMany({
         where: { userId: user.id, unreadCount: { gt: 0 } },
         select: { conversationId: true, unreadCount: true },
       }),
       contarAguardando(prisma),
+      prisma.waConversation.count({ where: { revisar: true } }),
     ])
 
     const total = reads.reduce((sum, r) => sum + r.unreadCount, 0)
     const porConversa = Object.fromEntries(reads.map(({ conversationId, unreadCount }) => [conversationId, unreadCount]))
     resultado = 'ok'
     return NextResponse.json(
-      { total, totalConversations: reads.length, porConversa, aguardando },
+      { total, totalConversations: reads.length, porConversa, aguardando, revisar },
       { headers: { 'Cache-Control': 'private, no-store' } },
     )
   } catch {

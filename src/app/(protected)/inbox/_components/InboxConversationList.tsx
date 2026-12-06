@@ -33,8 +33,9 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
   const porConversa = useWabUnread()?.porConversa
   const idsNaoLidas = filterUnread && porConversa ? Object.keys(porConversa).sort().join(',') : ''
   const filterAguardando = searchParams.get('filter') === 'aguardando'
+  const filterRevisar = searchParams.get('filter') === 'revisar'
   const filterTagId = searchParams.get('tag') ?? ''
-  const filter = filterAguardando ? 'aguardando' : filterUnread ? 'unread' : 'all'
+  const filter = filterRevisar ? 'revisar' : filterAguardando ? 'aguardando' : filterUnread ? 'unread' : 'all'
   const key = `${filter}-${filterTagId || 'notag'}`
   const activeId = pathname.startsWith('/inbox/') ? pathname.split('/')[2] : undefined
 
@@ -44,10 +45,11 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
   const listaVazia = useRef(false)
 
   useEffect(() => {
-    const isFiltered = filterUnread || (!!filterTagId && !filterAguardando)
+    const isFiltered = filterUnread || filterRevisar || (!!filterTagId && !filterAguardando)
     const qs = new URLSearchParams({ status: 'all', limit: isFiltered ? '1000' : '50' })
     if (filterUnread) qs.set('filter', 'unread')
     if (filterAguardando) qs.set('filter', 'aguardando')
+    if (filterRevisar) qs.set('filter', 'revisar')
     if (filterTagId) qs.set('tag', filterTagId)
 
     const consulta = reconciliarAoRetomar(async (signal) => {
@@ -85,7 +87,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
         window.removeEventListener(evento, aoReceberMudanca)
       }
     }
-  }, [key, filterUnread, filterTagId, filterAguardando, idsNaoLidas])
+  }, [key, filterUnread, filterTagId, filterAguardando, filterRevisar, idsNaoLidas])
 
   const lista = lists[key]
   const conversations = lista?.conversations ?? (key === DEFAULT_KEY ? initialConversations : null)
@@ -96,6 +98,10 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
     return loadError
       ? <p className="py-12 text-center text-sm text-muted-foreground">Erro ao carregar conversas.</p>
       : <ConversationListSkeleton />
+  }
+
+  if (conversations.length === 0 && filterRevisar) {
+    return <p className="py-12 text-center text-sm text-muted-foreground">Nenhuma conversa para revisar.</p>
   }
 
   if (conversations.length === 0 && !filterAguardando) {
@@ -127,6 +133,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
       activeId={activeId}
       userId={userId}
       filterAguardando={filterAguardando}
+      filterRevisar={filterRevisar}
       filterTagId={filterTagId}
       query={searchParams.toString()}
     />
