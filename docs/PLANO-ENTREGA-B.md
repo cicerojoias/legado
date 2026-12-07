@@ -14,13 +14,13 @@ Resumo:
 - **Domingo (M8, 06/12/2026):** domingo sem marcação conta como **aberto** no horário habitual para os lembretes da equipe. "Melhor ser chato do que perder cliente." Não muda R18: o aviso de fechado ao cliente nunca cita domingo, e domingo sem marcação não manda aviso ao cliente.
 - **Aviso nos aparelhos (R9, 06/12/2026):** mensagem real às 22h08 saiu para **2 aparelhos** (eram 3 em 04/12); Cícero e Jordson receberam. A inscrição do celular do Richard parece ter saído. Conferir depois (reativar no Perfil e ver 3 nos logs); não trava a B.
 - **Agendador (R4, 07/12/2026):** tarefa no Supabase (pg_cron) **a cada 1 min**, criada na B (etapa 2) e reaproveitada na C (sugestão em 1 min, IA aos 2 min). Ela só confere o que venceu; as esperas seguem as regras (aviso de fechado: 2 min, saindo até 3). Idempotente, com a reserva atômica. Mexe no banco: ensaio local, backup, ok e comando rodado pelo Richard.
+- **Promessas (M9, 07/12/2026):** na B, botão "Me lembrar" + detecção por texto simples ("já te aviso", "vou verificar", "te retorno"…) que sugere o lembrete em 1 toque; sem custo. Na C a IA soma (frases variadas e áudios enviados); o texto simples fica como reserva se a OpenAI cair.
 - **Sem horário de silêncio (M13a):** cada um silencia o próprio celular.
 - **Modo antigo da IA (R1):** desligado na B; o botão vira "Pausar / Retomar IA" (T-R2.3: campo novo de pausa, sem herdar `ia_ativa`).
 
 ## Decisões abertas (perguntar uma por vez)
-1. **Promessas sem IA (R2/R3):** na B só o botão "Me lembrar" (manual, com prazo em 1 toque) e, opcional, detectar por texto simples ("já te aviso", "vou verificar"); a detecção por IA fica para depois do teste M18.
-2. **Texto e ativação do aviso de fechado (M13, M21):** texto da M13 com a reabertura da agenda; liga só com ok, por chave (R14).
-3. **Follow-up de orçamento (R21):** entra na B como lista "Retomar contato" ou fica para depois.
+1. **Texto e ativação do aviso de fechado (M13, M21):** texto da M13 com a reabertura da agenda; liga só com ok, por chave (R14).
+2. **Follow-up de orçamento (R21):** entra na B como lista "Retomar contato" ou fica para depois.
 
 ## Etapas
 Cada etapa: tsc, testes locais da área (Postgres 55433, dados sintéticos), commit por item, versão nova, push (com ok quando a regra pede), deploy acompanhado e teste logado com o Richard.
@@ -52,7 +52,7 @@ Pronto quando: plano escrito e apontado pelo plano da triagem.
 - Botão por conversa (GERENTE+); modo antigo da IA desligado; boas-vindas e menu seguem.
 - Pronto quando: tela e permissão testadas; nenhuma resposta automática além de boas-vindas/menu.
 
-### 7. Promessas e "Me lembrar" (M9, conforme decisão 2)
+### 7. Promessas e "Me lembrar" (M9; botão + detecção por texto)
 - Botão na conversa: prazo sugerido ("já te aviso" = 2 h de loja; data = manhã do dia; sem data = 1 dia aberto), ajustável em 1 toque. Avisa quem prometeu e o responsável; +2 h, todos.
 - Pronto quando: testes locais dos prazos e do cancelamento.
 
