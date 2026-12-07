@@ -5,7 +5,7 @@
 Resumo (04/12/2026):
 - **Vale:** tabelas M0–M22 e M15a–k + "Revisão geral 1" (R1–R15) e "Revisão geral 2" (R16–R22, T-R2), no fim. Onde houver conflito, R vence M, e M vence T, Etapa 1 e riscos antigos.
 - **No ar:** tabela de alianças e textos da base (v0.21.6) e a **entrega A** (v0.21.22, concluída em 06/12/2026; ver [PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md)). B e C não foram construídas.
-- **Próximo:** entrega B (avisos). Antes: teste do aviso nos 3 aparelhos inscritos (R9). Autorizações e limites: M21 e R3.
+- **Próximo:** entrega B (avisos), planejada em [PLANO-ENTREGA-B.md](./PLANO-ENTREGA-B.md). Teste R9 de 06/12: push saiu para 2 aparelhos (celular do Richard a reinscrever). Autorizações e limites: M21 e R3.
 - **Pendente externo:** Uber, tom (M16a), política da OpenAI.
 - **Domingo (M8, decidido em 06/12/2026):** domingo sem marcação conta como **aberto** no horário habitual para os lembretes de 30 min e 2 h. Richard: "melhor ser chato do que perder cliente"; mesmo sem abrir, a equipe pode responder.
 
