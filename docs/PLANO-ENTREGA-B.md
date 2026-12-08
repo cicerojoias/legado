@@ -4,7 +4,7 @@ Resumo:
 - **O que é:** segunda das três entregas da M19 (A conversas → **B avisos** → C IA). Avisa a equipe quando um cliente espera e, com a loja fechada, avisa o cliente uma vez. Sem IA paga.
 - **Base:** [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md) (M8, M9, M13–M13c, M17, R1–R9, R14, R18–R21, T-R2.3–T-R2.25). Em conflito, R vence M e M vence T. A entrega A está concluída ([PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md)).
 - **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
-- **Estado (06/12/2026):** plano escrito; nenhuma etapa começada. Decisões abertas listadas abaixo, uma por vez.
+- **Estado (08/12/2026):** plano escrito; decididos domingo, agendador de 1 min e promessas; nenhuma etapa começada. Próximo: decisão aberta 1 (mensagem com loja fechada), depois 2 (follow-up), e começar a etapa 2.
 - **Limites:** banco só com acréscimos (RLS, backup restaurado, ensaio local na porta 55433, ok explícito; o Richard roda o comando de produção). Push com ok para banco, segurança, permissões e **qualquer envio automático ao cliente** (M21). Sem OpenAI.
 
 ## Seções
@@ -19,7 +19,7 @@ Resumo:
 - **Modo antigo da IA (R1):** desligado na B; o botão vira "Pausar / Retomar IA" (T-R2.3: campo novo de pausa, sem herdar `ia_ativa`).
 
 ## Decisões abertas (perguntar uma por vez)
-1. **Texto e ativação do aviso de fechado (M13, M21):** texto da M13 com a reabertura da agenda; liga só com ok, por chave (R14).
+1. **Mensagem automática com a loja fechada (muda a M13, em aberto desde 07/12/2026):** o Richard recusou o texto da M13 ("nossa equipe já foi avisada..." soa como robô de fora da equipe; a IA deve falar como um atendente da loja, em primeira pessoa) e também não quer abrir anunciando "loja fechada", porque o atendimento pode continuar. Direção: puxar a conversa e adiantar ("Oi! Me conta o que você precisa 😊 Se for conserto ou banho, já pode mandar uma foto da peça que eu adianto por aqui"). Opções em aberto: (1) só isso, horário só se perguntarem (recomendado); (2) idem + horário leve no fim; (3) nada automático na B, só push à equipe. Proteções da M13c e chave desligada seguem.
 2. **Follow-up de orçamento (R21):** entra na B como lista "Retomar contato" ou fica para depois.
 
 ## Etapas
