@@ -4,7 +4,7 @@ Resumo:
 - **O que é:** segunda das três entregas da M19 (A conversas → **B avisos** → C IA). Avisa a equipe quando um cliente espera e, com a loja fechada, avisa o cliente uma vez. Sem IA paga.
 - **Base:** [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md) (M8, M9, M13–M13c, M17, R1–R9, R14, R18–R21, T-R2.3–T-R2.25). Em conflito, R vence M e M vence T. A entrega A está concluída ([PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md)).
 - **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
-- **Estado (08/12/2026):** plano escrito; decididos domingo, agendador de 1 min, promessas e loja fechada; Loja fechada decidida (só push à equipe). Follow-up (R21) fica para a C. Etapa 2: SQL escrito e ensaiado; Etapa 2 concluída (SQL aplicado e conferido em produção). Próximo: etapa 3 (lembretes de 30 min e 2 h).
+- **Estado (08/12/2026):** plano escrito; decididos domingo, agendador de 1 min, promessas e loja fechada; Loja fechada decidida (só push à equipe). Follow-up (R21) fica para a C. Etapa 2: SQL escrito e ensaiado; Etapas 1 e 2 revisadas e concluídas (SQL aplicado e conferido em produção; 5 commits locais sem push). Próximo: etapa 3 (lembretes de 30 min e 2 h).
 - **Limites:** banco só com acréscimos (RLS, backup restaurado, ensaio local na porta 55433, ok explícito; o Richard roda o comando de produção). Push com ok para banco, segurança, permissões e **qualquer envio automático ao cliente** (M21). Sem OpenAI.
 
 ## Seções
@@ -35,15 +35,15 @@ Cada etapa: tsc, testes locais da área (Postgres 55433, dados sintéticos), com
 Pronto quando: plano escrito e apontado pelo plano da triagem.
 
 ### 2. Base dos avisos (banco, acréscimos)
-- Tabela de avisos enviados com **chave única** (conversa + tipo + referência de tempo) para reserva atômica: grava antes de enviar, repetição não envia de novo (T-R2.25). Resumo diário passa a usar a mesma reserva.
+- Tabela de avisos enviados com **chave única** (conversa + tipo + referência de tempo) para reserva atômica: grava antes de enviar, repetição não envia de novo (T-R2.25). (O resumo diário passa a usar a mesma reserva na etapa 3.)
 - Campos novos: pausa da IA por conversa (T-R2.3), presença (T-R2.9), promessas/"Me lembrar", chaves gerais (R14: avisos de fechado, envio automático).
-- `dispatchPush` devolve quantos saíram (T-R2.10): "equipe já foi avisada" só se saiu.
 - Pronto quando: SQL aditivo + rollback em `prisma/sql/`, RLS ligado e revoke para anon/authenticated, backup restaurado, ensaio local, ok explícito, aplicado.
 
 ### 3. Lembretes de 30 min e 2 h (M8)
 - Só conversas "Aguardando nós", contando tempo de **loja aberta** (agenda da A; domingo sem marcação = aberto).
 - 30 min: responsável (todos, se não houver). 2 h: todos (hoje, os inscritos GERENTE+).
 - Agrupado num push por pessoa; reconferido antes de enviar; responder, "Não precisa" ou Finalizar cancela.
+- Código-base desta etapa (saiu da 2, que ficou só no banco): `/api/cron/avisos`, `dispatchPush` devolvendo quantos aparelhos receberam (T-R2.10: "equipe já foi avisada" só se saiu) e resumo diário trocando `loja_lembretes` pela reserva em `wa_avisos` (T-R2.25).
 - Pronto quando: testes locais com relógio simulado (loja aberta, fechada, virada de dia, domingo, feriado, cancelamento, cron repetido não duplica).
 
 ### 4. Janela de 24 h (M13b)
