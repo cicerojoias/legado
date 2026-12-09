@@ -50,6 +50,9 @@ model User {
   conversation_notes    WaConversationNote[] @relation("conversation_note_author")
   conversas_responsavel WaConversation[]     @relation("conversa_responsavel")
   conversas_finalizadas WaConversation[]     @relation("conversa_finalizada_por")
+  conversas_ia_pausada  WaConversation[]     @relation("conversa_ia_pausada_por")
+  presencas_chat        WaPresenca[]
+  promessas_criadas     WaPromessa[]         @relation("promessa_criada_por")
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -259,10 +262,18 @@ model WaConversation {
   responsavel_desde DateTime? // piso da soltura (R16): assumir tarde não solta na hora
   revisar           Boolean   @default(false) // M10: conversa recente a revisar na ativação
 
+  // Entrega B (docs/PLANO-ENTREGA-B.md, etapa 2)
+  ia_pausada_em  DateTime? // T-R2.3: pausa da IA nesta conversa (nulo = não pausada; não herda ia_ativa)
+  ia_pausada_por String?
+  ia_pausou      User?     @relation("conversa_ia_pausada_por", fields: [ia_pausada_por], references: [id], onDelete: SetNull)
+
   messages           WaMessage[]
   notes              WaConversationNote[]
   conversation_reads WaConversationRead[]
   conversation_tags  ConversationTag[]
+  avisos             WaAviso[]
+  presencas          WaPresenca[]
+  promessas          WaPromessa[]
 
   @@index([last_message_at(sort: Desc)])
   @@index([status])
@@ -341,7 +352,63 @@ model WaSettings {
   welcome_message String?  @db.Text
   updated_at      DateTime @updatedAt
 
+  // R14: chaves conferidas a cada envio; todas desligadas até o ok do Richard. Só ADMIN+ muda.
+  chave_sugestoes        Boolean @default(false)
+  chave_envio_automatico Boolean @default(false)
+  chave_aviso_fechado    Boolean @default(false)
+
   @@map("wa_settings")
+}
+
+// Reserva atômica de avisos (T-R2.25): grava a chave ANTES de enviar; chave repetida = já reservado.
+// chave = "<tipo>:<conversa ou ->:<referência de tempo>". Resumo diário usa a mesma tabela.
+model WaAviso {
+  id           String          @id @default(uuid())
+  chave        String          @unique
+  tipo         String
+  conversa_id  String?
+  conversa     WaConversation? @relation(fields: [conversa_id], references: [id], onDelete: Cascade)
+  reservado_em DateTime        @default(now())
+  concluido_em DateTime? // preenchido depois do envio
+  enviados     Int? // quantos aparelhos receberam (T-R2.10)
+
+  @@index([conversa_id])
+  @@index([tipo, reservado_em])
+  @@map("wa_avisos")
+}
+
+// T-R2.9: quem está com a conversa aberta e ativa; a batida expira sozinha (lida por visto_em recente).
+model WaPresenca {
+  user_id         String
+  conversation_id String
+  visto_em        DateTime       @default(now())
+  user            User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  conversation    WaConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, conversation_id])
+  @@index([conversation_id, visto_em])
+  @@map("wa_presencas")
+}
+
+// M9: "Me lembrar" / promessa detectada. origem = botao | texto (na C: ia).
+model WaPromessa {
+  id               String         @id @default(uuid())
+  conversation_id  String
+  conversation     WaConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  criada_por       String?
+  criador          User?          @relation("promessa_criada_por", fields: [criada_por], references: [id], onDelete: SetNull)
+  origem           String
+  trecho           String?        @db.VarChar(200)
+  vence_em         DateTime
+  avisada_em       DateTime? // aviso a quem prometeu e ao responsável
+  avisada_todos_em DateTime? // +2 h: todos
+  cumprida_em      DateTime?
+  cancelada_em     DateTime?
+  created_at       DateTime       @default(now())
+
+  @@index([conversation_id])
+  @@index([vence_em])
+  @@map("wa_promessas")
 }
 
 model WaTag {

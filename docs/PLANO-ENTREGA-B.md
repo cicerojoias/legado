@@ -4,7 +4,7 @@ Resumo:
 - **O que é:** segunda das três entregas da M19 (A conversas → **B avisos** → C IA). Avisa a equipe quando um cliente espera e, com a loja fechada, avisa o cliente uma vez. Sem IA paga.
 - **Base:** [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md) (M8, M9, M13–M13c, M17, R1–R9, R14, R18–R21, T-R2.3–T-R2.25). Em conflito, R vence M e M vence T. A entrega A está concluída ([PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md)).
 - **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
-- **Estado (08/12/2026):** plano escrito; decididos domingo, agendador de 1 min, promessas e loja fechada; nenhuma etapa começada. Loja fechada decidida (só push à equipe). Follow-up (R21) fica para a C. Sem decisões abertas; próximo: etapa 2 (banco).
+- **Estado (08/12/2026):** plano escrito; decididos domingo, agendador de 1 min, promessas e loja fechada; nenhuma etapa começada. Loja fechada decidida (só push à equipe). Follow-up (R21) fica para a C. Etapa 2: SQL escrito e ensaiado; falta backup, ok e aplicar em produção.
 - **Limites:** banco só com acréscimos (RLS, backup restaurado, ensaio local na porta 55433, ok explícito; o Richard roda o comando de produção). Push com ok para banco, segurança, permissões e **qualquer envio automático ao cliente** (M21). Sem OpenAI.
 
 ## Seções
@@ -22,6 +22,9 @@ Resumo:
 
 ## Decisões abertas
 Nenhuma.
+
+## Andamento
+- 09/12/2026, etapa 2 (até o ensaio): `prisma/sql/entrega-b-avisos.sql` (gerado com `prisma migrate diff`, + CHECKs e RLS). Acrescenta 5 colunas em `wa_conversations`/`wa_settings` (`ia_pausada_em/por`; chaves R14 `chave_sugestoes`, `chave_envio_automatico`, `chave_aviso_fechado`, todas desligadas) e 3 tabelas vazias: `wa_avisos` (reserva atômica por `chave` única), `wa_presencas`, `wa_promessas`. Ensaio na cópia `entrega_b_copia` (dump de 06/12, UTC; 661 conversas, 8.959 mensagens): aplicar, diff do Prisma vazio, RLS ligado, 0 grants para anon/authenticated, reserva repetida = 0 linhas, CHECK recusa origem inválida, rollback, reaplicar, contagens iguais. `tsc` limpo. `prisma/sql/agendador-1min.sql` escrito, **não aplicar** antes da rota `/api/cron/avisos` (etapa 3). Backup de produção: `scripts/backup-producao.sh`.
 
 ## Etapas
 Cada etapa: tsc, testes locais da área (Postgres 55433, dados sintéticos), commit por item, versão nova, push (com ok quando a regra pede), deploy acompanhado e teste logado com o Richard.
