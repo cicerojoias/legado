@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { processarLembretes } from '@/lib/whatsapp/avisos'
+import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
+import { sendPush } from '@/lib/whatsapp/push-client'
+import { dispatchLembreteDiasLoja } from '@/lib/loja/lembrete'
+
+/**
+ * Cron de 1 min (pg_cron no Supabase; entrega B, R4). Idempotente: tudo passa pela reserva atômica de
+ * `wa_avisos`, então rodar duas vezes ou junto com /api/cron/daily-summary não duplica nada.
+ * Segurança: Authorization Bearer com CRON_SECRET. Cada parte roda isolada: falha numa não derruba as outras.
+ */
+export async function POST(req: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret || req.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+    console.warn('[cron/avisos] Tentativa não autorizada de acesso')
+    return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+  }
+
+  const agora = new Date()
+  const executar = async <T,>(nome: string, fn: () => Promise<T>): Promise<T | { erro: true }> => {
+    try {
+      return await fn()
+    } catch (error) {
+      console.error(`[cron/avisos] Erro em ${nome}:`, error instanceof Error ? error.message : 'desconhecido')
+      return { erro: true }
+    }
+  }
+
+  const lembretes = await executar('lembretes', () =>
+    processarLembretes(prisma, agora, (a, payload) => sendPush(a.endpoint, a.p256dh, a.auth, payload)))
+  const resumo = await executar('resumo', () => dispatchPushResumoDiario())
+  const diasLoja = await executar('dias da loja', () => dispatchLembreteDiasLoja(prisma, agora))
+
+  return NextResponse.json({ success: true, lembretes, resumo, diasLoja, timestamp: agora.toISOString() })
+}
+
+/** Teste manual só em desenvolvimento. */
+export async function GET(req: NextRequest) {
+  if (process.env.NODE_ENV !== 'development') {
+    return NextResponse.json({ error: 'Método não permitido em produção' }, { status: 405 })
+  }
+  return POST(req)
+}

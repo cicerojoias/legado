@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { contarAguardando } from './aguardando'
+import { concluirAviso, liberarAviso, reservarAviso } from './avisos'
 import { sendPush } from './push-client'
+
+/** Quantos aparelhos aceitaram o push (T-R2.10: "equipe já foi avisada" só se saiu). */
+export type ResultadoPush = { enviados: number; falhas: number }
 
 /**
  * Envia alertas para os dispositivos inscritos de todos os usuários ativos,
@@ -15,7 +19,7 @@ export async function dispatchPushForConversation(
   conversationId: string,
   contactName: string,
   messageContent: string
-): Promise<void> {
+): Promise<ResultadoPush> {
   try {
     console.log(`[push-dispatcher] Iniciando envio para conversa ${conversationId}`)
     
@@ -39,7 +43,7 @@ export async function dispatchPushForConversation(
 
     if (subscriptions.length === 0) {
       console.log('[push-dispatcher] Nenhuma subscription encontrada. Verifique se os usuários estão ativos e inscreveram seus dispositivos no perfil')
-      return
+      return { enviados: 0, falhas: 0 }
     }
 
     // Número do ícone do app = conversas "Aguardando" (etapa 9). O campo mantém o nome
@@ -71,8 +75,10 @@ export async function dispatchPushForConversation(
     if (failed.length > 0) {
       console.error(`[push-dispatcher] ${failed.length}/${subscriptions.length} pushes falharam`, failed.map(statusDaFalha))
     }
+    return { enviados: succeeded, falhas: failed.length }
   } catch (error) {
     console.error('[push-dispatcher] Erro ao enviar notificação push:', error)
+    return { enviados: 0, falhas: 0 }
   }
 }
 
@@ -84,8 +90,8 @@ export async function dispatchPushParaUsuarios(
   userIds: string[],
   conversationId: string,
   mensagem: (userId: string) => { title: string; body: string },
-): Promise<void> {
-  if (userIds.length === 0) return
+): Promise<ResultadoPush> {
+  if (userIds.length === 0) return { enviados: 0, falhas: 0 }
   try {
     const subscriptions = await prisma.waPushSubscription.findMany({
       where: { userId: { in: userIds }, user: { ativo: true, role: { in: ['GERENTE', 'ADMIN', 'SUPER_ADMIN'] } } },
@@ -102,8 +108,10 @@ export async function dispatchPushParaUsuarios(
     })))
     const failed = results.filter((r) => r.status === 'rejected')
     console.log(`[push-dispatcher] Aviso de responsável da conversa ${conversationId}: ${results.length - failed.length} aceito(s), ${failed.length} falha(s)`, failed.map(statusDaFalha))
+    return { enviados: results.length - failed.length, falhas: failed.length }
   } catch (error) {
     console.error('[push-dispatcher] Erro no aviso de responsável:', error instanceof Error ? error.message : 'desconhecido')
+    return { enviados: 0, falhas: 0 }
   }
 }
 
@@ -243,10 +251,21 @@ export async function dispatchPushResumoDiario(): Promise<{ sentDevices: number;
       .map((log) => log.detalhe)
       .filter((detail): detail is string => Boolean(detail))
   )
-  const dueSubscriptions = subscriptions.filter((sub) => {
+  const candidatas = subscriptions.filter((sub) => {
     const endpointHash = createHash('sha256').update(sub.endpoint).digest('hex')
     return sub.user.notif_horario <= currentTime && !sentEndpoints.has(endpointHash)
   })
+
+  // T-R2.25: reserva atômica por aparelho e dia (as duas rotas de cron podem rodar ao mesmo tempo).
+  // O Log acima segue só como histórico e como trava dos resumos enviados antes desta versão.
+  const diaChave = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  const chaveDe = (endpoint: string) => `resumo:${diaChave}:${createHash('sha256').update(endpoint).digest('hex')}`
+  const dueSubscriptions: typeof candidatas = []
+  for (const sub of candidatas) {
+    if (await reservarAviso(prisma, { chave: chaveDe(sub.endpoint), tipo: 'resumo_diario', conversaId: null, agora: now })) {
+      dueSubscriptions.push(sub)
+    }
+  }
 
   if (dueSubscriptions.length === 0) {
     console.log('[push-dispatcher] Nenhum resumo diário pendente neste horário')
@@ -290,11 +309,13 @@ export async function dispatchPushResumoDiario(): Promise<{ sentDevices: number;
     const subscription = dueSubscriptions[index]
     if (result.status === 'rejected') {
       failedDevices += 1
+      await liberarAviso(prisma, chaveDe(subscription.endpoint)) // não entregou: o próximo ciclo tenta de novo
       console.error('[push-dispatcher] Falha em resumo diário para um dispositivo', statusDaFalha(result))
       return
     }
 
     sentDevices += 1
+    await concluirAviso(prisma, chaveDe(subscription.endpoint), 1, new Date())
     const endpointHash = createHash('sha256').update(subscription.endpoint).digest('hex')
     await prisma.log.create({
       data: {

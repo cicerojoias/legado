@@ -357,3 +357,45 @@ export function houveExpedienteCompleto(desde: Date, ate: Date, marcacoes: Marca
   }
   return false
 }
+
+// ─── Tempo de loja aberta para os lembretes da equipe (entrega B, M8) ───────
+
+/** Plano B do domingo sem marcação quando LOJA_HORARIO_DOMINGO falta ou está malformada: horário de semana. */
+const JANELA_DOMINGO_PADRAO = { abre: 9 * 60, fecha: 17 * 60 }
+
+/** "Xh às Yh" → minutos do dia; fora desse formato = null. */
+function janelaDoTextoHabitual(texto: string | null): { abre: number; fecha: number } | null {
+  if (!texto) return null
+  const [a, f, ...resto] = texto.split(/\s+às\s+/)
+  if (resto.length || !a || !f) return null
+  const abre = minutosDoTexto(a)
+  const fecha = minutosDoTexto(f)
+  return abre !== null && fecha !== null && abre < fecha ? { abre, fecha } : null
+}
+
+/**
+ * Janela do dia SÓ para os lembretes da equipe: igual a `janelaDoDia`, mas domingo sem marcação conta
+ * como aberto no horário habitual (M8, "melhor ser chato do que perder cliente"). Feriado, mesmo no
+ * domingo, segue fechado sem marcação. Não altera `janelaDoDia` (R16 e M13d dependem dela).
+ */
+export function janelaParaLembretes(iso: string, marcacoes: MarcacaoDia[] = []): { abre: number; fecha: number } | null {
+  const s = statusDoDia(iso, marcacoes)
+  if (s.tipo === 'domingo_sem_marcacao') return janelaDoTextoHabitual(s.habitual) ?? JANELA_DOMINGO_PADRAO
+  return janelaDoDia(iso, marcacoes)
+}
+
+/** Minutos de loja aberta entre dois instantes (janela dos lembretes). Olha no máximo 60 dias. */
+export function minutosAbertosEntre(desde: Date, ate: Date, marcacoes: MarcacaoDia[] = []): number {
+  if (ate <= desde) return 0
+  const primeiro = agoraEmRecife(desde).iso
+  const ultimo = agoraEmRecife(ate).iso
+  let ms = 0
+  for (let i = 0, iso = primeiro; i <= 60 && iso <= ultimo; i++, iso = somarDias(primeiro, i)) {
+    const janela = janelaParaLembretes(iso, marcacoes)
+    if (!janela) continue
+    const ini = Math.max(desde.getTime(), instanteEmRecife(iso, janela.abre).getTime())
+    const fim = Math.min(ate.getTime(), instanteEmRecife(iso, janela.fecha).getTime())
+    if (fim > ini) ms += fim - ini
+  }
+  return ms / 60000
+}

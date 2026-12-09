@@ -34,7 +34,7 @@ export interface EfeitosWebhook {
   depois: (tarefa: () => Promise<void>) => void
   enviarBoasVindas: (conversationId: string, waId: string, anterior: ConversaAnterior) => Promise<void>
   incrementarNaoLidas: (conversationId: string) => Promise<void>
-  enviarPush: (conversationId: string, nome: string, texto: string) => Promise<void>
+  enviarPush: (conversationId: string, nome: string, texto: string) => Promise<unknown>
   copiarMidia: (mediaId: string, mimeType: string) => Promise<unknown>
   transcreverAudio: (waMessageId: string, mediaId: string, mimeType: string) => Promise<unknown>
   responderComIA: (conversationId: string, waId: string, trigger: { type: string; waMessageId: string }) => Promise<void>
