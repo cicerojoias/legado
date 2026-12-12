@@ -1,10 +1,10 @@
 # Plano — Entrega B do módulo de conversas (avisos)
 
 Resumo:
-- **O que é:** segunda das três entregas da M19 (A conversas → **B avisos** → C IA). Avisa a equipe quando um cliente espera e, com a loja fechada, avisa o cliente uma vez. Sem IA paga.
+- **O que é:** segunda das três entregas da M19 (A conversas → **B avisos** → C IA). Avisa a equipe quando um cliente espera (inclusive com a loja fechada); nada automático ao cliente. Sem IA paga.
 - **Base:** [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md) (M8, M9, M13–M13c, M17, R1–R9, R14, R18–R21, T-R2.3–T-R2.25). Em conflito, R vence M e M vence T. A entrega A está concluída ([PLANO-ENTREGA-A.md](./PLANO-ENTREGA-A.md)).
 - **Prioridades, nessa ordem:** 1) não perder mensagem de cliente; 2) segurança e permissões; 3) simplicidade.
-- **Estado (12/12/2026):** plano escrito; decididos domingo, agendador de 1 min, promessas e loja fechada; Loja fechada decidida (só push à equipe). Follow-up (R21) fica para a C. Etapa 2: SQL escrito e ensaiado; Etapas 1 e 2 revisadas e concluídas (SQL aplicado e conferido em produção; 5 commits locais sem push). Etapa 3 codificada e testada localmente (v0.21.23, sem push); falta publicar, aplicar o agendador e conferir.
+- **Estado (12/12/2026):** plano escrito; decididos domingo, agendador de 1 min, promessas e loja fechada; Loja fechada decidida (só push à equipe). Follow-up (R21) fica para a C. Etapa 2: SQL escrito e ensaiado; Etapas 1 e 2 revisadas e concluídas (SQL aplicado e conferido em produção). Etapa 3 codificada e testada localmente (v0.21.23, sem push); commits locais sem push; falta publicar, aplicar o agendador e conferir.
 - **Limites:** banco só com acréscimos (RLS, backup restaurado, ensaio local na porta 55433, ok explícito; o Richard roda o comando de produção). Push com ok para banco, segurança, permissões e **qualquer envio automático ao cliente** (M21). Sem OpenAI.
 
 ## Seções
