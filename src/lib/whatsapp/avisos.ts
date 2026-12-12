@@ -16,9 +16,9 @@ import { responsaveisEfetivos } from './responsavel'
 /**
  * Decisão de 09/12/2026: só entram lembretes de esperas iniciadas depois deste instante fixo (a fila
  * antiga fica só com o selo; sem enxurrada na primeira rodada). Fixo no código, nunca `now()`.
- * AJUSTAR para o instante da publicação da etapa 3 antes do push.
+ * É o instante da publicação da etapa 3 (12/12/2026, 20h10 de Recife).
  */
-export const INICIO_DOS_LEMBRETES = Date.parse('2026-12-10T03:00:00.000Z')
+export const INICIO_DOS_LEMBRETES = Date.parse('2026-12-12T23:10:00.000Z')
 
 export const MINUTOS_LEMBRETE_30 = 30
 export const MINUTOS_LEMBRETE_2H = 120

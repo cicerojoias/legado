@@ -8,7 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
-    { versao: '0.21.23', data: '09/12/2026', resumo: 'Inbox: base dos lembretes de 30 min e 2 h para conversas aguardando (conta só o tempo de loja aberta; ainda desligado até o agendador entrar).' },
+    { versao: '0.21.23', data: '12/12/2026', resumo: 'Inbox: base dos lembretes de 30 min e 2 h para conversas aguardando (conta só o tempo de loja aberta; ainda desligado até o agendador entrar).' },
     { versao: '0.21.22', data: '06/12/2026', resumo: 'Inbox: filtro "Revisar" para a ativação do selo; sai da lista ao responder, finalizar ou marcar "Não precisa".' },
     { versao: '0.21.21', data: '05/12/2026', resumo: 'Perfil: versão do app visível para toda a equipe.' },
     { versao: '0.21.20', data: '05/12/2026', resumo: 'App: o número no ícone mostra as conversas aguardando resposta.' },
