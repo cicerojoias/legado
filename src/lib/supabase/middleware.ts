@@ -10,6 +10,7 @@ import {
 } from '@/lib/signed-cookie';
 
 const INATIVO = 'INATIVO';
+const CRON_ROUTES = new Set(['/api/cron/daily-summary', '/api/cron/avisos']);
 
 export async function updateSession(request: NextRequest) {
     const mwStart = performance.now();
@@ -39,8 +40,8 @@ export async function updateSession(request: NextRequest) {
         }
     );
 
-    // The cron endpoint authenticates with its own bearer secret in the route.
-    if (request.nextUrl.pathname === '/api/cron/daily-summary') {
+    // Cron endpoints authenticate with their own bearer secret in the route.
+    if (CRON_ROUTES.has(request.nextUrl.pathname)) {
         return supabaseResponse;
     }
 
