@@ -1,5 +1,5 @@
--- Agendador de 1 min (R4, docs/PLANO-ENTREGA-B.md). NÃO aplicar na etapa 2: só depois de a rota
--- /api/cron/avisos estar publicada e testada (etapa 3). Sem segredo aqui: a chave fica no Vault ('cron_secret').
+-- Agendador de 1 min (R4, docs/PLANO-ENTREGA-B.md). APLICADO em produção em 13/12/2026, depois de a rota
+-- /api/cron/avisos publicada e testada (etapa 3). Sem segredo aqui: a chave fica no Vault ('cron_secret').
 -- O job de 10 min (legado-avisos, agendador.sql) continua até o novo provar o mesmo trabalho; aí é removido.
 -- Rollback: select cron.unschedule('legado-avisos-1min');
 select cron.schedule('legado-avisos-1min', '* * * * *', $job$
