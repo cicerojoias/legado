@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.26', data: '13/12/2026', resumo: 'Inbox: o servidor passa a saber quem está com a conversa aberta e ativa (aba visível, em foco e com uso nos últimos 5 min); base do aviso de loja fechada. Sem mudança visível.' },
     { versao: '0.21.25', data: '13/12/2026', resumo: 'Inbox: aviso à equipe 2 h antes de fechar a janela de 24 h do WhatsApp (às 20h quando cairia de madrugada); lembretes não se misturam mais com as mensagens do cliente.' },
     { versao: '0.21.24', data: '12/12/2026', resumo: 'Inbox: correção para o verificador dos lembretes conseguir ser chamado pelo agendador.' },
     { versao: '0.21.23', data: '12/12/2026', resumo: 'Inbox: base dos lembretes de 30 min e 2 h para conversas aguardando (conta só o tempo de loja aberta; ainda desligado até o agendador entrar).' },

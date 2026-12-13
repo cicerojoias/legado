@@ -13,6 +13,7 @@ import { useInsertText } from './InsertTextContext'
 import { perfEnd, perfHas } from '@/lib/client-perf'
 import { clearPendingChatPreview } from './chat-preview'
 import { OLDER_PAGE_SIZE } from './chat-constants'
+import { usePresencaChat } from './usePresencaChat'
 import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 
 const WINDOW_MS = 24 * 60 * 60 * 1000 // 24 horas em ms
@@ -69,6 +70,7 @@ interface ChatWindowProps {
 }
 
 export function ChatWindow({ conversationId, initialMessages, initialHasMore }: ChatWindowProps) {
+  usePresencaChat(conversationId)
   const [messages, setMessages] = useState<WaMessage[]>(initialMessages)
   const messagesRef = useRef<WaMessage[]>(messages)
   messagesRef.current = messages
