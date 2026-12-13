@@ -59,6 +59,8 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 - Inbox: every server action uses `exigirGerente()`/`exigirAdmin()` from `src/lib/whatsapp/inbox-auth.ts` (role + `ativo` read from the DB, allowlist of roles). Clearing/deleting a conversation is ADMIN+ only, logged as `WA_CONVERSA_LIMPA`/`WA_CONVERSA_EXCLUIDA` (R17). Layout reads (settings, tags) live in `src/lib/whatsapp/inbox-dados.ts`, never in a `'use server'` file.
 - UI visibility: `src/lib/permissoes.ts` (`getPermissoes`, React `cache`) reads role/lojas on the server; the protected layout passes it to `PermissoesProvider`; `usePermissions()` just reads the context (no fetch, `isLoading` always false, same output on server and client). Server Actions enforce action-level RBAC by reading `dbUser.role` and `dbUser.lojaAutorizada` from the DB — never from the client.
 
+**Tipo novo de push:** todo `type` novo no payload precisa de ramo próprio no `push` de `src/app/sw.ts`; sem isso cai no ramo de mensagem e empilha como se o cliente tivesse escrito (os testes com envio simulado não pegam).
+
 ### Rate Limiting
 `src/lib/rate-limit.ts` — in-memory `Map`, not persistent across restarts. Auth uses defaults (5/min, 15min lockout). Financial mutations use `rateLimit(key, 30, 15)`. PIN lockout is stored in `User.bloqueado_ate` (database) — not in-memory.
 
