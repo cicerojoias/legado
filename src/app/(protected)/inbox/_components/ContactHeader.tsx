@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, MoreVertical } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
-import { activateIaWithCatchUpAction, getIaActivationPreview, naoPrecisaDeResposta, toggleIaAtiva } from '../actions/conversation'
+import { naoPrecisaDeResposta, pausarIa, retomarIa } from '../actions/conversation'
 import { getContactInitials } from '@/lib/utils'
 import type { WaContact, WaConversation } from '@prisma/client'
 import type { TagWithMeta } from './types'
@@ -32,17 +32,6 @@ import { ResponsavelConversa } from './ResponsavelConversa'
 import { desfazerFinalizacaoAction, finalizarConversaAction, type ResultadoAcaoFinalizar } from '../actions/finalizar'
 import type { ResponsavelEfetivo } from '@/lib/whatsapp/responsavel'
 
-type AiActivationPreview = {
-  pendingCount: number
-  windowStart: string
-  lastOutboundAt: string | null
-  snippets: Array<{
-    id: string
-    content: string | null
-    timestamp: string
-  }>
-}
-
 interface ContactHeaderProps {
   contact:       WaContact
   conversation:  WaConversation
@@ -66,11 +55,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [dialogType, setDialogType] = useState<'clear' | 'delete' | null>(null)
   const [orcamentoOpen, setOrcamentoOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [iaAtiva, setIaAtiva] = useState(conversation.ia_ativa)
+  const [iaPausada, setIaPausada] = useState(Boolean(conversation.ia_pausada_em))
   const [togglingIa, setTogglingIa] = useState(false)
-  const [aiPreviewOpen, setAiPreviewOpen] = useState(false)
-  const [aiPreview, setAiPreview] = useState<AiActivationPreview | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(false)
   const [aguardando, setAguardando] = useState(Boolean(conversation.aguardando_desde))
   const [dispensando, setDispensando] = useState(false)
   // M5a: finalizar atendimento (etapa 8)
@@ -79,12 +65,13 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [pendencia, setPendencia] = useState<{ desde: string; confirmacao: string } | null>(null)
 
   // Dados novos do servidor (outra conversa ou refresh) substituem o estado local, sem efeito.
-  const chaveServidor = `${conversation.id}|${String(conversation.aguardando_desde)}|${conversation.status}|${conversation.finalizada_por}`
+  const chaveServidor = `${conversation.id}|${String(conversation.aguardando_desde)}|${conversation.status}|${conversation.finalizada_por}|${String(conversation.ia_pausada_em)}`
   const [chaveVista, setChaveVista] = useState(chaveServidor)
   if (chaveVista !== chaveServidor) {
     setChaveVista(chaveServidor)
     setAguardando(Boolean(conversation.aguardando_desde))
     setFinalizada({ status: conversation.status, por: conversation.finalizada_por })
+    setIaPausada(Boolean(conversation.ia_pausada_em))
   }
 
   useEffect(() => {
@@ -160,54 +147,21 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const { requestInsert } = useInsertText()
 
   async function handleToggleIa() {
-    if (!iaAtiva) {
-      setPreviewLoading(true)
-      try {
-        const result = await getIaActivationPreview(conversation.id)
-        if (!result.success) {
-          toast.error('Erro ao preparar a ativação da IA')
-          return
-        }
-
-        setAiPreview(result)
-        setAiPreviewOpen(true)
-      } finally {
-        setPreviewLoading(false)
-      }
-      return
-    }
-
+    if (togglingIa) return
+    const pausar = !iaPausada
     setTogglingIa(true)
-    setIaAtiva((prev) => !prev) // otimista
-    const result = await toggleIaAtiva(conversation.id)
-    if (result.success) {
-      toast.success(result.ia_ativa ? 'IA ativada nesta conversa' : 'IA desativada')
-      setIaAtiva(result.ia_ativa)
-    } else {
-      setIaAtiva((prev) => !prev) // reverter
-      toast.error('Erro ao alterar IA')
-    }
-    setTogglingIa(false)
-  }
-
-  async function handleConfirmAiActivation() {
-    setTogglingIa(true)
+    setIaPausada(pausar) // otimista
     try {
-      const result = await activateIaWithCatchUpAction(conversation.id)
+      const result = pausar ? await pausarIa(conversation.id) : await retomarIa(conversation.id)
       if (result.success) {
-        setIaAtiva(result.ia_ativa)
-        setAiPreviewOpen(false)
-        router.refresh()
-        toast.success(
-          result.sentCount > 0
-            ? `IA ativada e ${result.sentCount} mensagem(ns) enviada(s)`
-            : result.pendingCount > 0
-              ? 'IA ativada, mas não foi possível responder todas as pendências'
-            : 'IA ativada nesta conversa'
-        )
+        toast.success(result.pausada ? 'IA pausada nesta conversa' : 'IA retomada nesta conversa')
       } else {
-        toast.error('Erro ao ativar IA')
+        setIaPausada(!pausar) // reverter
+        toast.error(result.code === 'NAO_AUTORIZADO' ? 'Sem permissão para isso' : 'Não foi possível alterar a IA')
       }
+    } catch {
+      setIaPausada(!pausar)
+      toast.error('Não foi possível alterar a IA')
     } finally {
       setTogglingIa(false)
     }
@@ -335,8 +289,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
       <ConversationActionsModal
         open={actionsOpen}
         onClose={() => setActionsOpen(false)}
-        iaAtiva={iaAtiva}
-        togglingIa={togglingIa || previewLoading}
+        iaPausada={iaPausada}
+        togglingIa={togglingIa}
         onToggleIa={handleToggleIa}
         onOrcamento={() => setOrcamentoOpen(true)}
         onClear={podeApagar ? () => { setDialogType('clear'); setDialogOpen(true) } : undefined}
@@ -404,67 +358,6 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={aiPreviewOpen} onOpenChange={setAiPreviewOpen}>
-        <AlertDialogContent className="max-h-[calc(100vh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl p-4 sm:max-w-lg">
-          <AlertDialogHeader className="items-start text-left">
-            <AlertDialogTitle>Ativar IA e responder pendências?</AlertDialogTitle>
-            <AlertDialogDescription className="text-sm leading-relaxed">
-              A IA vai considerar apenas mensagens das últimas 36 horas, usando o contexto das últimas 15-20 mensagens.
-              Se houver mensagens pendentes, ela responderá em mensagens curtas e mais humanas antes de seguir no automático.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="space-y-3">
-            <div className="rounded-2xl border bg-muted/30 px-3 py-3">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Pendências encontradas</p>
-              <p className="mt-1 text-sm font-medium">
-                {aiPreview?.pendingCount ?? 0} mensagem(ns) sem resposta
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Janela de 36h · ativação visual antes do primeiro envio
-              </p>
-            </div>
-
-            {aiPreview && aiPreview.snippets.length > 0 ? (
-              <div className="max-h-52 space-y-2 overflow-y-auto pr-1">
-                {aiPreview.snippets.map((snippet) => (
-                  <div key={snippet.id} className="rounded-xl border bg-background px-3 py-2">
-                    <p className="text-[11px] text-muted-foreground">
-                      {new Date(snippet.timestamp).toLocaleString('pt-BR', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
-                    <p className="mt-1 text-sm whitespace-pre-wrap">
-                      {snippet.content ?? '[Sem conteúdo]'}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed bg-muted/20 px-3 py-3 text-sm text-muted-foreground">
-                Não há pendências para responder agora. A IA ficará ativa para as próximas mensagens.
-              </div>
-            )}
-          </div>
-
-          <AlertDialogFooter className="mt-2">
-            <AlertDialogCancel disabled={togglingIa}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              variant="default"
-              onClick={(e) => {
-                e.preventDefault()
-                handleConfirmAiActivation()
-              }}
-              disabled={togglingIa}
-            >
-              {togglingIa ? 'Ativando...' : aiPreview?.pendingCount ? 'Ativar e responder' : 'Ativar IA'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
       <SearchChatModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}

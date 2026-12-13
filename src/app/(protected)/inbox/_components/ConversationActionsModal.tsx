@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 interface ConversationActionsModalProps {
   open:        boolean
   onClose:     () => void
-  iaAtiva:     boolean
+  iaPausada:   boolean
   togglingIa:  boolean
   onToggleIa:  () => void
   onOrcamento: () => void
@@ -25,7 +25,7 @@ interface ConversationActionsModalProps {
 export function ConversationActionsModal({
   open,
   onClose,
-  iaAtiva,
+  iaPausada,
   togglingIa,
   onToggleIa,
   onOrcamento,
@@ -81,7 +81,7 @@ export function ConversationActionsModal({
 
             {/* Actions */}
             <div className="py-2">
-              {/* Toggle IA */}
+              {/* Pausar / Retomar IA (R1, T-R2.3) */}
               <button
                 onClick={() => { onToggleIa(); onClose() }}
                 disabled={togglingIa}
@@ -89,23 +89,23 @@ export function ConversationActionsModal({
               >
                 <div className={cn(
                   'w-9 h-9 rounded-full flex items-center justify-center shrink-0',
-                  iaAtiva ? 'bg-emerald-500/10' : 'bg-muted'
+                  iaPausada ? 'bg-amber-500/10' : 'bg-muted'
                 )}>
-                  <Bot className={cn('w-4 h-4', iaAtiva ? 'text-emerald-600' : 'text-muted-foreground')} />
+                  <Bot className={cn('w-4 h-4', iaPausada ? 'text-amber-600' : 'text-muted-foreground')} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium">
-                    {iaAtiva ? 'Desativar IA' : 'Ativar IA'}
+                    {iaPausada ? 'Retomar IA' : 'Pausar IA'}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {iaAtiva ? 'Resposta automática ativa nesta conversa' : 'Ativar resposta automática com IA'}
+                    {iaPausada ? 'A IA está pausada nesta conversa' : 'A IA não vai atuar nesta conversa'}
                   </p>
                 </div>
                 <span className={cn(
                   'shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full',
-                  iaAtiva ? 'bg-emerald-500/15 text-emerald-700' : 'bg-muted text-muted-foreground'
+                  iaPausada ? 'bg-amber-500/15 text-amber-700' : 'bg-muted text-muted-foreground'
                 )}>
-                  {iaAtiva ? 'ON' : 'OFF'}
+                  {iaPausada ? 'PAUSADA' : 'ATIVA'}
                 </span>
               </button>
 
