@@ -34,7 +34,7 @@ No test runner is configured. Type-checking with `npx tsc --noEmit` is the verif
 2. **PIN cookie** — `pin_verified_{userId}`, HMAC-signed (`src/lib/signed-cookie.ts`, 12h TTL). Set in `src/app/(auth)/pin/actions.ts` after scrypt comparison (`src/lib/pin-utils.ts`). Only a valid signature for that `userId` counts — the cookie cannot be forged. The name includes `userId` to prevent session collision between users on the same device.
 3. **Role cookie** — signed cache of `role` (10 min) so the proxy doesn't query `users` on every request. Inactive users (`ativo=false`) get role `INATIVO`: APIs return 403, pages go to `/pin`, PIN cookie is deleted. `pin/actions.ts` also refuses inactive users.
 
-`src/proxy.ts` (Next 16 "proxy", formerly middleware) delegates entirely to `updateSession`. PIN-less users with a valid Supabase session are redirected to `/pin`.
+`src/proxy.ts` (Next 16 "proxy", formerly middleware) delegates entirely to `updateSession`. Cron routes (`/api/cron/*`) skip the login filter only if listed in `CRON_ROUTES` (`src/lib/supabase/middleware.ts`); each checks `CRON_SECRET` itself. A new cron route must be added there, or it redirects to `/login` and never runs. PIN-less users with a valid Supabase session are redirected to `/pin`.
 
 ### Server Actions pattern
 All mutations live in `actions.ts` files co-located with their route. The security chain for financial mutations is:
