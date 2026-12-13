@@ -199,6 +199,20 @@ self.addEventListener('push', (event) => {
         return
       }
 
+      // Lembretes (M8) e janela de 24 h (M13b): notificação própria, sem empilhar com as mensagens do cliente.
+      if ('type' in payload && (payload.type === 'wa-lembrete' || payload.type === 'wa-janela')) {
+        const aviso = payload as unknown as { title: string; body: string; icon: string; badge: string; url: string; conversationId?: string; type: string }
+        await self.registration.showNotification(aviso.title, {
+          body: aviso.body,
+          icon: aviso.icon,
+          badge: aviso.badge,
+          tag: `${aviso.type}-${aviso.conversationId ?? 'grupo'}`,
+          renotify: true,
+          data: { url: aviso.url, conversationId: aviso.conversationId, type: aviso.type },
+        })
+        return
+      }
+
       // WAB conversation notification — suppress only if the exact conversation is visible
       const conversationPayload = payload as PushPayload
       const windowClients = await self.clients.matchAll({
