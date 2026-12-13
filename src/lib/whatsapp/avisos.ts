@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
 import { marcacoesEntre } from '@/lib/loja/dias-core'
-import { agoraEmRecife, minutosAbertosEntre } from './agenda-loja'
+import { agoraEmRecife, instanteEmRecife, minutosAbertosEntre, somarDias } from './agenda-loja'
 import { contarAguardando } from './aguardando'
 import { responsaveisEfetivos } from './responsavel'
 
@@ -122,6 +122,37 @@ export async function processarLembretes(
   }
   if (validas.length === 0) return resultado
 
+  const entregas = await entregar(db, agora, enviar, validas, {
+    chave: (v) => chaveDoLembrete(v.nivel, v.id, v.desde),
+    soResponsavel: (v) => v.nivel === 'm30',
+    montar: montarPush,
+  })
+  for (const { item, chegou } of entregas) {
+    if (chegou === 0) {
+      resultado.liberadas++
+      continue
+    }
+    resultado[item.nivel]++
+    resultado.aparelhos += chegou
+  }
+  return resultado
+}
+
+/**
+ * Envio das reservas já reconferidas: um push por pessoa e por rodada, com todas as conversas dela.
+ * Conclui o que chegou a algum aparelho e libera o que não chegou a nenhum (T-R2.10).
+ */
+async function entregar<T extends { id: string }>(
+  db: PrismaClient,
+  agora: Date,
+  enviar: EnviarPush,
+  itens: T[],
+  regras: {
+    chave: (item: T) => string
+    soResponsavel: (item: T) => boolean
+    montar: (lista: T[], unreadCount: number) => object
+  },
+): Promise<{ item: T; chegou: number }[]> {
   const aparelhos = await db.waPushSubscription.findMany({
     where: { user: { ativo: true, role: { in: ['GERENTE', 'ADMIN', 'SUPER_ADMIN'] } } },
     select: { endpoint: true, p256dh: true, auth: true, userId: true },
@@ -130,50 +161,44 @@ export async function processarLembretes(
   for (const a of aparelhos) porUsuario.set(a.userId, [...(porUsuario.get(a.userId) ?? []), a])
   const todos = [...porUsuario.keys()]
 
-  // 30 min: responsável de hoje (R16); sem responsável, ou sem aparelho, vai a todos. 2 h: todos.
-  const responsaveis = await responsaveisEfetivos(db, validas.map((v) => v.id), agora)
-  const destinatarios = new Map<string, readonly string[]>(validas.map((v) => {
+  // Só o responsável de hoje (R16) quando a regra pede; sem responsável, ou sem aparelho, vai a todos.
+  const responsaveis = await responsaveisEfetivos(db, itens.map((v) => v.id), agora)
+  const destinatarios = new Map<string, readonly string[]>(itens.map((v) => {
     const resp = responsaveis.get(v.id)
-    return [v.id, v.nivel === 'm30' && resp && porUsuario.has(resp.id) ? [resp.id] : todos] as const
+    return [v.id, regras.soResponsavel(v) && resp && porUsuario.has(resp.id) ? [resp.id] : todos] as const
   }))
 
   const unreadCount = await contarAguardando(db)
   const aceitosPorUsuario = new Map<string, number>()
-  // Um push por pessoa e por rodada, com todas as conversas dela.
-  const enviarRodada = async (alvo: typeof validas, dest: Map<string, readonly string[]>) => {
-    const doUsuario = new Map<string, typeof validas>()
+  const enviarRodada = async (alvo: T[], dest: Map<string, readonly string[]>) => {
+    const doUsuario = new Map<string, T[]>()
     for (const v of alvo) for (const u of dest.get(v.id)!) doUsuario.set(u, [...(doUsuario.get(u) ?? []), v])
     for (const [userId, lista] of doUsuario) {
-      const payload = montarPush(lista, unreadCount)
+      const payload = regras.montar(lista, unreadCount)
       const envios = await Promise.allSettled((porUsuario.get(userId) ?? []).map((a) => enviar(a, payload)))
       aceitosPorUsuario.set(userId, (aceitosPorUsuario.get(userId) ?? 0) + envios.filter((e) => e.status === 'fulfilled').length)
     }
   }
   const chegouDe = (id: string) => destinatarios.get(id)!.reduce((soma, u) => soma + (aceitosPorUsuario.get(u) ?? 0), 0)
 
-  await enviarRodada(validas, destinatarios)
+  await enviarRodada(itens, destinatarios)
 
-  // Decisão 3: se o responsável tem aparelho, mas nenhum aceitou, o de 30 min cai para todos na mesma rodada.
-  const semResposta = validas.filter((v) => destinatarios.get(v.id)!.length < todos.length && chegouDe(v.id) === 0)
+  // Decisão 3: se o responsável tem aparelho, mas nenhum aceitou, o aviso dele cai para todos na mesma rodada.
+  const semResposta = itens.filter((v) => destinatarios.get(v.id)!.length < todos.length && chegouDe(v.id) === 0)
   if (semResposta.length > 0) {
     const reserva = new Map(semResposta.map((v) => [v.id, todos.filter((u) => !destinatarios.get(v.id)!.includes(u))] as const))
     await enviarRodada(semResposta, reserva)
     for (const v of semResposta) destinatarios.set(v.id, todos)
   }
 
-  for (const v of validas) {
-    const chegou = chegouDe(v.id)
-    const chave = chaveDoLembrete(v.nivel, v.id, v.desde)
-    if (chegou === 0) {
-      await liberarAviso(db, chave)
-      resultado.liberadas++
-      continue
-    }
-    await concluirAviso(db, chave, chegou, agora)
-    resultado[v.nivel]++
-    resultado.aparelhos += chegou
+  const entregas: { item: T; chegou: number }[] = []
+  for (const item of itens) {
+    const chegou = chegouDe(item.id)
+    if (chegou === 0) await liberarAviso(db, regras.chave(item))
+    else await concluirAviso(db, regras.chave(item), chegou, agora)
+    entregas.push({ item, chegou })
   }
-  return resultado
+  return entregas
 }
 
 /** Um push por pessoa: uma conversa abre ela; várias abrem a lista. */
@@ -194,6 +219,132 @@ function montarPush(lista: { id: string; nome: string; nivel: Nivel }[], unreadC
     ...base,
     title: `${lista.length} conversas esperando resposta`,
     body: lista.length > 3 ? `${nomes} e mais ${lista.length - 3}.` : `${nomes}.`,
+    url: '/inbox',
+  }
+}
+
+// ── Janela de 24 h da Meta (M13b, etapa 4) ─────────────────────────────────────────────────────────
+
+const HORA_MS = 60 * 60 * 1000
+const JANELA_META_MS = 24 * HORA_MS
+const ANTECEDENCIA_JANELA_MS = 2 * HORA_MS
+
+/**
+ * Quando avisar: 2 h antes de a janela vencer, em hora de relógio (a loja fechada não adia). Se cair na
+ * madrugada (22h–7h de Recife, T-R2.14), adianta para as 20h anteriores.
+ */
+export function instanteDoAvisoDaJanela(ultimaDoCliente: Date): Date {
+  const alvo = new Date(ultimaDoCliente.getTime() + JANELA_META_MS - ANTECEDENCIA_JANELA_MS)
+  const { iso, hora } = agoraEmRecife(alvo)
+  if (hora >= 22) return instanteEmRecife(iso, 20 * 60)
+  if (hora < 7) return instanteEmRecife(somarDias(iso, -1), 20 * 60)
+  return alvo
+}
+
+export type ResultadoJanela = { candidatas: number; avisadas: number; liberadas: number; aparelhos: number }
+
+type NaJanela = { id: string; nome: string; ultima: number; vence: Date }
+
+const chaveDaJanela = (v: NaJanela) => `janela24:${v.id}:${v.ultima}`
+
+/** Última mensagem do cliente de cada conversa, só as que ainda estão dentro das 24 h. */
+async function ultimasDoCliente(db: PrismaClient, ids: string[], agora: Date): Promise<Map<string, number>> {
+  const linhas = await db.waMessage.groupBy({
+    by: ['conversation_id'],
+    where: { conversation_id: { in: ids }, direction: 'inbound', timestamp: { gt: new Date(agora.getTime() - JANELA_META_MS) } },
+    _max: { timestamp: true },
+  })
+  return new Map(linhas.map((l) => [l.conversation_id, l._max.timestamp!.getTime()]))
+}
+
+/**
+ * Conversas "Aguardando nós" com a janela vencendo. O relógio é a ÚLTIMA mensagem do cliente (não o
+ * `aguardando_desde`, que marca a primeira sem resposta): mensagem nova reinicia as 24 h e abre chave nova.
+ * Janela já vencida não avisa. Sem corte de publicação (decisão de 13/12/2026).
+ */
+export async function processarJanela24h(db: PrismaClient, agora: Date, enviar: EnviarPush): Promise<ResultadoJanela> {
+  const resultado: ResultadoJanela = { candidatas: 0, avisadas: 0, liberadas: 0, aparelhos: 0 }
+  const pendentes = { status: { not: 'resolved' }, aguardando_desde: { not: null } }
+
+  const conversas = await db.waConversation.findMany({
+    where: pendentes,
+    select: { id: true, contact: { select: { name: true } } },
+  })
+  if (conversas.length === 0) return resultado
+
+  const ultimas = await ultimasDoCliente(db, conversas.map((c) => c.id), agora)
+  const vencendo: NaJanela[] = conversas.flatMap((c) => {
+    const ultima = ultimas.get(c.id)
+    if (ultima === undefined || instanteDoAvisoDaJanela(new Date(ultima)) > agora) return []
+    return [{ id: c.id, nome: c.contact.name?.trim() || 'Cliente', ultima, vence: new Date(ultima + JANELA_META_MS) }]
+  }).sort((a, b) => a.ultima - b.ultima)
+  resultado.candidatas = vencendo.length
+  if (vencendo.length === 0) return resultado
+
+  const reservadas: NaJanela[] = []
+  for (const v of vencendo) {
+    if (await reservarAviso(db, { chave: chaveDaJanela(v), tipo: 'janela24', conversaId: v.id, agora })) reservadas.push(v)
+  }
+  if (reservadas.length === 0) return resultado
+
+  // Reconferido antes de enviar: selo zerado, finalizada ou mensagem nova do cliente cancelam.
+  const ids = reservadas.map((v) => v.id)
+  const aindaPendentes = new Set((await db.waConversation.findMany({
+    where: { id: { in: ids }, ...pendentes },
+    select: { id: true },
+  })).map((c) => c.id))
+  const atuais = await ultimasDoCliente(db, ids, agora)
+  const validas: NaJanela[] = []
+  for (const v of reservadas) {
+    if (aindaPendentes.has(v.id) && atuais.get(v.id) === v.ultima) validas.push(v)
+    else {
+      await liberarAviso(db, chaveDaJanela(v))
+      resultado.liberadas++
+    }
+  }
+  if (validas.length === 0) return resultado
+
+  const entregas = await entregar(db, agora, enviar, validas, {
+    chave: chaveDaJanela,
+    soResponsavel: () => false, // M13b relembra a equipe toda
+    montar: (lista, unreadCount) => montarPushDaJanela(lista, unreadCount, agora),
+  })
+  for (const { chegou } of entregas) {
+    if (chegou === 0) {
+      resultado.liberadas++
+      continue
+    }
+    resultado.avisadas++
+    resultado.aparelhos += chegou
+  }
+  return resultado
+}
+
+function quandoFecha(vence: Date, agora: Date): string {
+  const v = agoraEmRecife(vence)
+  const dia = v.iso === agoraEmRecife(agora).iso ? 'hoje' : 'amanhã'
+  return `${dia} às ${String(v.hora).padStart(2, '0')}:${String(v.minuto).padStart(2, '0')}`
+}
+
+/** `lista` vem ordenada: a primeira é a que fecha antes. */
+function montarPushDaJanela(lista: NaJanela[], unreadCount: number, agora: Date) {
+  const base = { icon: '/icon-192.png', badge: '/notification-badge-v2.png', type: 'wa-janela', unreadCount }
+  if (lista.length === 1) {
+    const [v] = lista
+    return {
+      ...base,
+      title: v.nome,
+      body: `A janela de 24 h fecha ${quandoFecha(v.vence, agora)}. Responda antes disso.`,
+      conversationId: v.id,
+      url: `/inbox/${v.id}`,
+    }
+  }
+  const nomes = lista.slice(0, 3).map((v) => v.nome).join(', ')
+  const resto = lista.length > 3 ? ` e mais ${lista.length - 3}` : ''
+  return {
+    ...base,
+    title: `${lista.length} conversas com a janela de 24 h fechando`,
+    body: `${nomes}${resto}. A primeira fecha ${quandoFecha(lista[0].vence, agora)}.`,
     url: '/inbox',
   }
 }

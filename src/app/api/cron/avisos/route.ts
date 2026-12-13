@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { processarLembretes } from '@/lib/whatsapp/avisos'
+import { processarJanela24h, processarLembretes } from '@/lib/whatsapp/avisos'
 import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
 import { sendPush } from '@/lib/whatsapp/push-client'
 import { dispatchLembreteDiasLoja } from '@/lib/loja/lembrete'
@@ -29,10 +29,12 @@ export async function POST(req: NextRequest) {
 
   const lembretes = await executar('lembretes', () =>
     processarLembretes(prisma, agora, (a, payload) => sendPush(a.endpoint, a.p256dh, a.auth, payload)))
+  const janela = await executar('janela de 24 h', () =>
+    processarJanela24h(prisma, agora, (a, payload) => sendPush(a.endpoint, a.p256dh, a.auth, payload)))
   const resumo = await executar('resumo', () => dispatchPushResumoDiario())
   const diasLoja = await executar('dias da loja', () => dispatchLembreteDiasLoja(prisma, agora))
 
-  return NextResponse.json({ success: true, lembretes, resumo, diasLoja, timestamp: agora.toISOString() })
+  return NextResponse.json({ success: true, lembretes, janela, resumo, diasLoja, timestamp: agora.toISOString() })
 }
 
 /** Teste manual só em desenvolvimento. */
