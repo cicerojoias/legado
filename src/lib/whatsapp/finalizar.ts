@@ -88,6 +88,11 @@ export async function finalizarConversa(
         responsavel_id: null, responsavel_desde: null, revisar: false,
       },
     })
+    // M9 (decisão de 14/12/2026): Finalizar também fecha as promessas abertas da conversa.
+    await tx.waPromessa.updateMany({
+      where: { conversation_id: conversationId, cumprida_em: null, cancelada_em: null },
+      data: { cumprida_em: agora },
+    })
     await tx.log.create({
       data: {
         acao: ACAO_FINALIZADA,
