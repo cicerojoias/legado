@@ -673,7 +673,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       )}
       </div>
 
-      <PromessasCard conversationId={conversationId} />
+      <PromessasCard key={conversationId} conversationId={conversationId} />
 
       {windowExpired ? (
         <TemplateSelector conversationId={conversationId} onMessageSent={handleMessageSent} />
