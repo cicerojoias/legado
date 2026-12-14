@@ -3,6 +3,8 @@
 import { useState, useRef, useLayoutEffect, useCallback, useEffect } from 'react'
 import { Send, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
+import { parecePromessa, prazoSugerido } from '@/lib/whatsapp/promessa-texto'
+import { sugerirLembrete } from './PromessasCard'
 import { useInsertText } from './InsertTextContext'
 import { TemplateMenu } from './TemplateMenu'
 import { Template } from './templates'
@@ -373,6 +375,8 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       })
       if (!res.ok) throw new Error('Falha ao enviar')
       perfEnd(`send-confirm:${clientId}`, 'envio: confirmação do servidor', res.headers.get('server-timing') ?? undefined)
+      // M9: texto que parece promessa só sugere o lembrete (1 toque); nada é criado sozinho.
+      if (parecePromessa(trimmed)) sugerirLembrete(conversationId, trimmed, { tipo: prazoSugerido(trimmed) })
     } catch {
       window.dispatchEvent(new CustomEvent('wab-message-update', {
         detail: {

@@ -14,6 +14,7 @@ import { perfEnd, perfHas } from '@/lib/client-perf'
 import { clearPendingChatPreview } from './chat-preview'
 import { OLDER_PAGE_SIZE } from './chat-constants'
 import { usePresencaChat } from './usePresencaChat'
+import { PromessasCard } from './PromessasCard'
 import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 
 const WINDOW_MS = 24 * 60 * 60 * 1000 // 24 horas em ms
@@ -671,6 +672,8 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
         </div>
       )}
       </div>
+
+      <PromessasCard conversationId={conversationId} />
 
       {windowExpired ? (
         <TemplateSelector conversationId={conversationId} onMessageSent={handleMessageSent} />

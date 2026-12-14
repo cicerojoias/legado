@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Eraser, Trash2, Receipt, Bot, Search, Check, CircleCheckBig } from 'lucide-react'
+import { X, Eraser, Trash2, Receipt, Bot, Search, Check, CircleCheckBig, BellRing } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface ConversationActionsModalProps {
@@ -120,6 +120,20 @@ export function ConversationActionsModal({
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium">Criar orçamento</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Gerar mensagem de orçamento pronto</p>
+                </div>
+              </button>
+
+              {/* Me lembrar (M9): abre o seletor de prazo acima da caixa de mensagem */}
+              <button
+                onClick={() => { window.dispatchEvent(new CustomEvent('wab-me-lembrar')); onClose() }}
+                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+              >
+                <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
+                  <BellRing className="w-4 h-4 text-amber-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium">Me lembrar</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Lembrete de retorno ao cliente</p>
                 </div>
               </button>
 
