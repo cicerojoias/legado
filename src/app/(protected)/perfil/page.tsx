@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.29', data: '16/12/2026', resumo: 'Avisos rápidos com as cores do app: botão verde (como "Me lembrar" e "Desfazer") e texto secundário mais legível.' },
     { versao: '0.21.28', data: '14/12/2026', resumo: 'Inbox: "Me lembrar" em cada conversa. Lembrete de retorno ao cliente (2 h de loja, amanhã cedo, 1 dia ou data), com aviso a quem prometeu e ao responsável e, 2 h depois, a todos. Ao enviar "vou verificar" e parecidos, o app sugere o lembrete. Fecha pelo Feito ou ao finalizar.' },
     { versao: '0.21.27', data: '13/12/2026', resumo: 'Inbox: botão Pausar / Retomar IA em cada conversa (gerentes e acima). O modo antigo de resposta automática com IA saiu: só as boas-vindas e o menu 0–5 respondem sozinhos.' },
     { versao: '0.21.26', data: '13/12/2026', resumo: 'Inbox: o servidor passa a saber quem está com a conversa aberta e ativa (aba visível, em foco e com uso nos últimos 5 min); base do aviso de loja fechada. Sem mudança visível.' },

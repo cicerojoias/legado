@@ -17,6 +17,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      toastOptions={{
+        // Cores do app (verde #184434) e texto secundário legível; o padrão do sonner era botão preto e cinza claro.
+        classNames: {
+          description: "text-foreground/75!",
+          actionButton: "bg-primary! text-primary-foreground! font-semibold! rounded-full! px-3!",
+          cancelButton: "bg-muted! text-foreground! rounded-full!",
+        },
+      }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
