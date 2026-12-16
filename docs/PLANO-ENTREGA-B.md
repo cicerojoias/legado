@@ -21,7 +21,7 @@ Resumo:
 - **Modo antigo da IA (R1):** desligado na B; o botão vira "Pausar / Retomar IA" (T-R2.3: campo novo de pausa, sem herdar `ia_ativa`).
 
 ## Decisões abertas
-- Etapa 8: aviso na chegada com a loja fechada (reaproveitar o push de mensagem ou não) e como reconhecer a etiqueta "não responder" (ver Andamento de 16/12).
+- Etapa 8: como reconhecer a etiqueta "não responder" (ver Andamento de 16/12).
 
 ## Andamento
 - 09/12/2026, etapa 2 (até o ensaio): `prisma/sql/entrega-b-avisos.sql` (gerado com `prisma migrate diff`, + CHECKs e RLS). Acrescenta 5 colunas em `wa_conversations`/`wa_settings` (`ia_pausada_em/por`; chaves R14 `chave_sugestoes`, `chave_envio_automatico`, `chave_aviso_fechado`, todas desligadas) e 3 tabelas vazias: `wa_avisos` (reserva atômica por `chave` única), `wa_presencas`, `wa_promessas`. Ensaio na cópia `entrega_b_copia` (dump de 06/12, UTC; 661 conversas, 8.959 mensagens): aplicar, diff do Prisma vazio, RLS ligado, 0 grants para anon/authenticated, reserva repetida = 0 linhas, CHECK recusa origem inválida, rollback, reaplicar, contagens iguais. `tsc` limpo. `prisma/sql/agendador-1min.sql` escrito, **não aplicar** antes da rota `/api/cron/avisos` (etapa 3). Backup de produção: `scripts/backup-producao.sh`.
@@ -50,6 +50,7 @@ Resumo:
   - **Etiqueta "não responder" não existe no código:** etiquetas são nomes livres (GERENTE+ renomeia e apaga). Definir como reconhecer.
   - **Outros:** `sw.ts` precisa de ramo para o tipo novo; `chave_aviso_fechado` é do envio ao cliente (C) e não trava o push; m30 segue saindo 30 min após abrir (aceito).
   - **Decisões abertas:** (1) o aviso na chegada com a loja fechada; (2) como reconhecer "não responder".
+  - **Decidido (16/12, Richard):** na chegada vale o push de mensagem de hoje, sem mudança (M7); a etapa 8 cria só o push da abertura.
 - Testes locais: `C:\Users\joalh\tools\pgsql17-full\bin\pg_ctl.exe -D C:\Users\joalh\tools\pgdata-cicero-teste -o "-p 55433" start` (parar ao terminar); `scripts/test-avisos.ts` fica fora do git.
 
 ## Etapas
