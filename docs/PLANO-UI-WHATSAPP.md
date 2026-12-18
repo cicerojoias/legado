@@ -1,6 +1,6 @@
 # Interface do WhatsApp
 
-Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com defeito de rolagem corrigido na v0.21.35, conferido no aparelho e **ainda sem publicar** (ver Rolagem). A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
+Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com defeito de rolagem corrigido e publicado na v0.21.35, conferido em produção no aparelho (ver Rolagem). A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
 
 ## Rolagem
 
@@ -42,5 +42,5 @@ Na versão final, 12 cenários em cada largura mantiveram duas linhas sem transb
 
 ## Pendências
 
-- Depois de publicar, recarregar o app no aparelho e conferir cabeçalho e caixa. iPhone sem medição.
+- Rolagem: em produção (v0.21.35, S23 Ultra), 12 recargas e 12 reaberturas com cabeçalho e caixa visíveis, notas abertas e fechadas; Hoje, Relatórios e Perfil rolam até o fim. iPhone sem medição.
 - O ESLint reproduziu os mesmos quatro erros do commit inicial 7ffa07a. ChatWindow tem refs e purity, MessageInput tem set-state-in-effect e immutability. O build passou com valores locais fictícios após a primeira tentativa parar por falta de credenciais.
