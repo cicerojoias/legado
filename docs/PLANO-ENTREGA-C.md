@@ -109,7 +109,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
 
 ### C1: a IA ajuda a equipe (nada vai ao cliente)
 1. **Base e prompt alinhados**, conferência no código e mascaramento. Sem custo. Pronto: testes locais das travas.
-2. **Teste M18** (ok próprio; até 100 casos; até R$1). Cópia local; respostas fora do repo. Cerca de R$0,40 por rodada, então cabem umas 2. Pronto: Richard revisou as respostas e fechou o tom (M16a).
+2. **Teste M18** (ok próprio; até 100 casos; até R$1). Cópia local; respostas fora do repo. Estimativa medida em 18/12: R$0,55 a R$0,65 por rodada de 100, então cabe uma rodada cheia e uma repetição pequena. Pronto: Richard revisou as respostas e fechou o tom (M16a).
 3. **Retomar contato (R21)**, só regras: lista e um push à equipe antes de a janela fechar. Independe da IA. Pronto: testes de horário e de não repetir.
 4. **Banco da C1**: SQL, volta atrás, ensaio, backup restaurado e ok.
 5. **Gasto e chaves (R3, R14)**: controle, tela para ADMIN+, e transcrição e Assistente dentro do limite. Pronto: teto simulado para a IA e mantém os avisos.
@@ -156,7 +156,7 @@ Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11
 
 ## Andamento
 - 18/12/2026, etapa 1 (v0.21.36, local): base e prompt alinhados; `mascara.ts` (telefone, CPF, CNPJ, CEP, e-mail e números longos; dados públicos da loja passam; o rascunho volta com o dado original), `ia-conferencia.ts` (travas) e `ia-analise.ts` (regras grátis, formato fixo, `store: false`, 20 s de limite). Assistente de rascunho com máscara e `store: false`. `scripts/test-ia-travas.ts`: 12 grupos ok; agenda e alianças ok. Limite: nome e endereço escritos no texto não são mascarados; áudio vai inteiro para a transcrição.
-- 18/12/2026, etapa 2 (preparo, sem custo): `scripts/teste-m18.ts` monta 100 casos da cópia local (máx. 2 por conversa, 10 com foto, só o aviso da foto); nenhum dado pessoal restante na conferência automática. Em 90 dias, 207 blocos se resolvem por regra, sem IA. Primeira tentativa: erro 401, chave expirada, R$0 gasto. Trava de gasto em R$0,95.
+- 18/12/2026, etapa 2 (preparo, sem custo): `scripts/teste-m18.ts` monta 100 casos da cópia local (máx. 2 por conversa, 10 com foto, só o aviso da foto); nenhum dado pessoal restante na conferência automática. Em 90 dias, 207 blocos se resolvem por regra, sem IA. Primeira tentativa: erro 401, chave do `.env.local` expirada, R$0 gasto. Produção: última transcrição certa em 14/12, sem áudio até o backup de 18/12; não se sabe se a chave da Vercel é a mesma. Trava de gasto em R$0,95.
 - 18/12/2026, barras cinza: `scrollbar-none` não gerava CSS e a lista e os filtros não tinham estilo; trocado por `no-scrollbar` (na lista, só no celular).
 - 18/12/2026: investigação e plano. Leitura dos planos e do código, contagens na cópia local do backup, páginas oficiais da OpenAI, Meta e Uber. Nada codificado.
 - 18/12/2026: decisão 1 fechada (C1 e depois C2). Falha do cliente sem telefone confirmada em teste local; sem caso na produção em 30 dias.
