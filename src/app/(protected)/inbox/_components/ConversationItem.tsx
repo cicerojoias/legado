@@ -30,8 +30,8 @@ const TAG_COLOR_CLASSES: Record<string, { bg: string; text: string }> = {
 function TagBadge({ name, color }: { name: string; color: string }) {
   const colors = TAG_COLOR_CLASSES[color] ?? { bg: 'bg-muted', text: 'text-muted-foreground' }
   return (
-    <span className={cn(
-      'inline-flex items-center rounded-full px-1.5 text-[10px] font-medium leading-4 shrink-0',
+    <span title={name} className={cn(
+      'min-w-0 truncate rounded-full px-1.5 text-[10px] font-medium leading-4',
       colors.bg, colors.text
     )}>
       {name}
@@ -106,7 +106,7 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
         setPendingChatPreview({ id: conversation.id, name: contact.name ?? contact.phone, initials })
       }}
       className={cn(
-        'flex items-center gap-3 px-3 py-2.5 transition-colors active:bg-muted/80',
+        'flex h-19 items-center gap-3 px-3 transition-colors active:bg-muted/80',
         isActive ? 'bg-primary/10' : 'hover:bg-muted/50'
       )}
     >
@@ -118,7 +118,7 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
       </div>
 
       {/* Info */}
-      <div className="flex-1 min-w-0">
+      <div className="h-[62px] flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <p className={cn('text-sm truncate', hasUnread ? 'font-bold' : 'font-semibold')}>
             {contact.name ?? contact.phone}
@@ -130,7 +130,7 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
             {formatTime(last_message_at)}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-1 mt-0.5">
+        <div className="flex min-h-5 items-center justify-between gap-1 mt-0.5">
           <div className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
             {lastMsg && lastMsg.direction === 'outbound' && (
               <span className="shrink-0 flex items-center">
@@ -158,13 +158,13 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
 
         {/* Tags — máx 2 visíveis + chip +N */}
         {(conversation.aguardando_desde || visibleTags.length > 0) && (
-          <div className="flex items-center gap-1 mt-1 flex-wrap">
+          <div className="flex items-center gap-1 mt-1 whitespace-nowrap overflow-hidden">
             {conversation.aguardando_desde && <AguardandoBadge desde={conversation.aguardando_desde} />}
             {visibleTags.map(ct => (
               <TagBadge key={ct.tagId} name={ct.tag.name} color={ct.tag.color} />
             ))}
             {extraTags > 0 && (
-              <span className="text-[10px] text-muted-foreground font-medium">
+              <span className="shrink-0 text-[10px] text-muted-foreground font-medium">
                 +{extraTags}
               </span>
             )}

@@ -214,7 +214,7 @@ export function VirtualizedConversationList({
   const virtualizer = useVirtualizer({
     count: loadedConversations.length + (hasMore || isLoadingMore ? 1 : 0),
     getScrollElement: () => scrollElement,
-    estimateSize: () => 72, // altura estimada de cada ConversationItem (~72px)
+    estimateSize: () => 76, // h-19 de ConversationItem
     overscan: 5,            // renderiza 5 itens extras acima/abaixo do viewport
   })
 
