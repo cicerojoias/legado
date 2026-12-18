@@ -21,7 +21,7 @@ Resumo:
 - **Modo antigo da IA (R1):** desligado na B; o botão vira "Pausar / Retomar IA" (T-R2.3: campo novo de pausa, sem herdar `ia_ativa`).
 
 ## Decisões abertas
-- Etapa 8: como reconhecer a etiqueta "não responder" (ver Andamento de 16/12).
+- Silenciar conversa (nos três pontinhos, por conta): em discussão; a etiqueta "não responder" foi descartada (Richard, 18/12).
 
 ## Andamento
 - 09/12/2026, etapa 2 (até o ensaio): `prisma/sql/entrega-b-avisos.sql` (gerado com `prisma migrate diff`, + CHECKs e RLS). Acrescenta 5 colunas em `wa_conversations`/`wa_settings` (`ia_pausada_em/por`; chaves R14 `chave_sugestoes`, `chave_envio_automatico`, `chave_aviso_fechado`, todas desligadas) e 3 tabelas vazias: `wa_avisos` (reserva atômica por `chave` única), `wa_presencas`, `wa_promessas`. Ensaio na cópia `entrega_b_copia` (dump de 06/12, UTC; 661 conversas, 8.959 mensagens): aplicar, diff do Prisma vazio, RLS ligado, 0 grants para anon/authenticated, reserva repetida = 0 linhas, CHECK recusa origem inválida, rollback, reaplicar, contagens iguais. `tsc` limpo. `prisma/sql/agendador-1min.sql` escrito, **não aplicar** antes da rota `/api/cron/avisos` (etapa 3). Backup de produção: `scripts/backup-producao.sh`.
