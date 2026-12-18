@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useLayoutEffect, useCallback, useEffect } from 'react'
-import { Send, Plus, Calculator, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Sparkles } from 'lucide-react'
+import { Send, Calculator, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Sparkles } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { toast } from 'sonner'
 import { parecePromessa, prazoSugerido } from '@/lib/whatsapp/promessa-texto'
@@ -500,9 +500,9 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           <DropdownMenu.Trigger
             disabled={recording || isUploading || !!mediaPreview}
             className="grid size-10 shrink-0 place-items-center rounded-full text-primary hover:bg-muted disabled:opacity-30"
-            title="Mais opções"
+            title="Anexos e orçamento"
           >
-            <Plus className="size-5" />
+            <Paperclip className="size-5" />
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content side="top" align="start" sideOffset={8} collisionPadding={8} className="z-[60] min-w-44 rounded-xl border bg-card p-1 shadow-lg">

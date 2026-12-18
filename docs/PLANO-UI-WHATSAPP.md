@@ -8,10 +8,10 @@ O main identifica o inbox por CSS e reserva os 64 px da navegação móvel por m
 
 ## Interface e ações
 
-- Busca e configurações dividem uma linha. Os quatro filtros ficam na mesma faixa com rolagem horizontal quando necessário. Etiquetas e busca continuam independentes.
+- Busca e configurações dividem uma linha. Os quatro filtros ficam na mesma faixa com rolagem horizontal quando necessário. Etiquetas e busca continuam independentes. Cada conversa reserva 76 px, com uma linha para etiquetas. A distância entre nomes ficou em 76 px com e sem etiquetas em 360, 390, 430 e 1280 px.
 - Cabeçalho com contato e tabela de alianças a um toque. A segunda linha mantém responsável, assumir e passar conforme a permissão. Os contadores abrem os detalhes de leitura e a gestão de etiquetas. A finalização mantém a opção de desfazer quando permitida.
 - Conferência do diff preservou as ações dos três pontos, inclusive IA, silêncio, orçamento, lembrete, busca, dispensa, finalização, limpeza e exclusão. O painel rola em telas baixas.
-- O botão “+” abre anexo e o mesmo orçamento. Assistente, modelos, áudio, resposta, seleção e envio permanecem disponíveis. Sem alterações de autorização ou persistência.
+- O clipe abre anexo e o mesmo orçamento. Assistente, modelos, áudio, resposta, seleção e envio permanecem disponíveis. Sem alterações de autorização ou persistência.
 
 ## Medições com dados fictícios
 
@@ -23,9 +23,9 @@ Altura do cabeçalho em pixels, antes → depois, com quatro etiquetas e três l
 | 390 × 844 | 150 → 87 | 150 → 87 | 184 → 127 |
 | 1280 × 800 | 106 → 87 | 106 → 87 | 124 → 127 |
 
-Prévia local com componentes reais, classes dos layouts, navegação simulada e rede bloqueada. Nos três tamanhos, quatro filtros alinhados sem corte, ações principais de pelo menos 40 × 40 px e nenhuma rolagem horizontal da página. O foco, o salto pelo evento de busca, a abertura e o fechamento dos painéis, a troca de conversa e o scrollTop forçado mantiveram os ancestrais e a folga inferior em zero. Fora do inbox, conteúdo sintético de 2.000 px rolou até a borda superior da navegação. O anexo abriu o seletor em dois toques. O orçamento abriu pelo “+”.
+Prévia local com componentes reais, classes dos layouts, navegação simulada e rede bloqueada. Nos três tamanhos, quatro filtros alinhados sem corte, ações principais de pelo menos 40 × 40 px e nenhuma rolagem horizontal da página. O foco, o salto pelo evento de busca, a abertura e o fechamento dos painéis, a troca de conversa e o scrollTop forçado mantiveram os ancestrais e a folga inferior em zero. Fora do inbox, conteúdo sintético de 2.000 px rolou até a borda superior da navegação. O anexo abriu o seletor em dois toques. O orçamento abriu pelo clipe.
 
-Capturas locais em rascunho/ui-whatsapp/{antes,depois}. A imagem de anexo anterior mostra o clipe, pois o menu ainda não existia. Sem envio real, autenticação, mutações ou teste de produção.
+Capturas locais em rascunho/ui-whatsapp/{antes,depois}. As capturas de 18/12 em opcoes mostram o clipe e a lista atualizados. Os três cabeçalhos são apenas propostas. Sem envio real, autenticação, mutações ou teste de produção.
 
 ## Pendências
 
