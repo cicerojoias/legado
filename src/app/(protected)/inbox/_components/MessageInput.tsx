@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useRef, useLayoutEffect, useCallback, useEffect } from 'react'
-import { Send, Calculator, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Sparkles } from 'lucide-react'
+import { Send, Calculator, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Images, Sparkles } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { toast } from 'sonner'
 import { parecePromessa, prazoSugerido } from '@/lib/whatsapp/promessa-texto'
 import { sugerirLembrete } from './PromessasCard'
 import { useInsertText } from './InsertTextContext'
+import { PortfolioDialog } from './PortfolioDialog'
+import { juntarLegenda, LEGENDA_MAX } from '@/lib/whatsapp/portfolio-texto'
 import { TemplateMenu } from './TemplateMenu'
 import { Template } from './templates'
 import { perfStart, perfEnd } from '@/lib/client-perf'
@@ -76,6 +78,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   // Upload de arquivo
   const [uploadState, setUploadState] = useState<UploadState>('idle')
   const [mediaPreview, setMediaPreview] = useState<MediaPreview | null>(null)
+  const [portfolioOpen, setPortfolioOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Gravação de áudio
@@ -113,12 +116,15 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     if (!e.target) return
     // Reset para permitir selecionar o mesmo arquivo novamente
     ;(e.target as HTMLInputElement).value = ''
-    if (!file) return
+    if (file) await carregarArquivo(file)
+  }
 
+  /** Sobe o arquivo e abre a prévia na caixa. Devolve false se falhar (o aviso já foi mostrado). */
+  async function carregarArquivo(file: File, signal?: AbortSignal): Promise<boolean> {
     const limitMB = getSizeLimitMB(file.type)
     if (file.size > limitMB * 1024 * 1024) {
       toast.error(`Arquivo muito grande. O WhatsApp aceita no máximo ${limitMB}MB para este tipo de arquivo.`)
-      return
+      return false
     }
 
     setUploadState('uploading')
@@ -128,6 +134,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mimeType: file.type, fileName: file.name }),
+        signal,
       })
       if (!sigRes.ok) {
         const { error } = await sigRes.json().catch(() => ({}))
@@ -140,16 +147,39 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
         method: 'PUT',
         headers: { 'Content-Type': file.type },
         body: file,
+        signal,
       })
       if (!putRes.ok) throw new Error('Falha ao carregar o arquivo. Verifique sua conexão.')
 
       setMediaPreview({ url: publicUrl, mimeType: file.type, fileName: file.name })
       setUploadState('preview')
+      return true
     } catch (err) {
       console.error(err)
-      toast.error(err instanceof Error ? err.message : 'Erro ao fazer upload do arquivo.')
+      toast.error(signal?.aborted ? 'A foto demorou demais para carregar. Tente de novo.' : err instanceof Error ? err.message : 'Erro ao fazer upload do arquivo.')
       setUploadState('idle')
+      return false
     }
+  }
+
+  // ── Foto do portfólio: mesmo upload do anexo, na qualidade original ────────
+  async function usarFotoPortfolio(fotoUrl: string, legenda: string): Promise<boolean> {
+    const signal = AbortSignal.timeout(30_000)
+    let file: File
+    try {
+      const res = await fetch(fotoUrl, { signal })
+      if (!res.ok) throw new Error(`foto do site respondeu ${res.status}`)
+      const blob = await res.blob()
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(blob.type)) throw new Error(`formato ${blob.type}`)
+      file = new File([blob], `portfolio.${blob.type.split('/')[1]}`, { type: blob.type })
+    } catch (err) {
+      console.error('[portfolio]', err)
+      toast.error('Não foi possível baixar a foto do site. Tente de novo.')
+      return false
+    }
+    if (!(await carregarArquivo(file, signal))) return false
+    setText((atual) => juntarLegenda(atual, legenda))
+    return true
   }
 
   // ── Cancelar preview de mídia ──────────────────────────────────────────────
@@ -272,6 +302,10 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     // Se há mídia em preview, enviar como mensagem de mídia
     if (mediaPreview && uploadState === 'preview') {
       if (mediaSendLockRef.current) return
+      if (text.trim().length > LEGENDA_MAX) {
+        toast.error(`A legenda passou de ${LEGENDA_MAX} caracteres. Encurte o texto para enviar.`)
+        return
+      }
       const previewSnapshot = mediaPreview
       const captionSnapshot = text
       mediaSendLockRef.current = true
@@ -510,6 +544,10 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
                 <Paperclip className="size-4 text-primary" />
                 Anexar arquivo
               </DropdownMenu.Item>
+              <DropdownMenu.Item className={menuItemClass} onSelect={() => setPortfolioOpen(true)}>
+                <Images className="size-4 text-primary" />
+                Portfólio
+              </DropdownMenu.Item>
               <DropdownMenu.Item className={menuItemClass} onSelect={() => setOrcamentoOpen(true)}>
                 <Calculator className="size-4 text-primary" />
                 Orçamento
@@ -517,6 +555,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
+        <PortfolioDialog open={portfolioOpen} onOpenChange={setPortfolioOpen} onUsar={usarFotoPortfolio} />
 
         {/* Textarea de texto */}
         <textarea
