@@ -46,14 +46,14 @@ export function montarTabela(cotacaoCentavos: number): TabelaAliancas {
 /** Bloco para o prompt da IA. Sem cotação = nenhum valor. */
 export function contextoAliancas(cotacaoCentavos: number | null): string {
     if (cotacaoCentavos === null) {
-        return 'VALORES DE ALIANÇAS: indisponíveis agora. Não informe valor de aliança de ouro; peça o modelo e diga que a equipe faz o orçamento.';
+        return 'VALORES DE ALIANÇAS: indisponíveis agora. Não informe valor de aliança de ouro; peça o modelo para o orçamento.';
     }
     const t = montarTabela(cotacaoCentavos);
     return [
         'VALORES DE ALIANÇAS (fonte de verdade, valor do PAR):',
         `- Ouro 16k: a partir de ${t.ouro16k[0].valor}.`,
         `- Ouro 18k: a partir de ${t.ouro18k[0].valor}.`,
-        '- São valores iniciais: variam com a largura e o peso. Orçamento de modelo ou largura específica é com a equipe.',
-        '- O tamanho do dedo não muda o valor até o aro 34; acima disso, a equipe confirma. Nunca informe a cotação do ouro.',
+        '- São valores iniciais: variam com a largura e o peso. Valor de modelo ou largura específica: só a equipe.',
+        '- O tamanho do dedo não muda o valor até o aro 34; acima disso, só a equipe confirma. Nunca informe a cotação do ouro.',
     ].join('\n');
 }

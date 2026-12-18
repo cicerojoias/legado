@@ -14,7 +14,7 @@ Status (28/11/2026): decisões fechadas com o Richard em 28/11. **Etapa 1 (sem b
 | C1 | Calendário de exceções + feriados calculados pelo sistema + a IA recebe a agenda dos próximos dias pronta | confirmado |
 | C2 | No sábado: notificação no celular + cartão na tela inicial (`/hoje`) "Domingo vai abrir? Sim/Não, de __ até __" | confirmado |
 | C3 | Quem responde: todos com acesso ao WhatsApp (GERENTE, ADMIN, SUPER_ADMIN) | confirmado |
-| C4 | Domingo sem marcação: a IA nunca diz que fecha; diz que normalmente abre (horário habitual, ver ficha privada) e que vai confirmar com a equipe. Fechado só se marcado | confirmado |
+| C4 | Domingo sem marcação: a IA não responde, só a equipe (M15b, no código desde a v0.21.36); nunca diz que abre, fecha ou o horário. Fechado só se marcado | confirmado |
 | C5 | Feriado: mesma lógica (notificação + cartão antes do feriado), mas sem marcação = fechado; aberto só se marcado | confirmado |
 | C6 | Domingo tem horário habitual, mas é **discreto**: só a IA informa, só quando perguntam. Não vai para site, Google, menu, `/endereco`, `LOJA.horario` nem para o código/repositório. Motivo: segurança (detalhes na ficha privada) | confirmado |
 | C7 | Segurança: a IA nunca diz quem está na loja, quantas pessoas, se alguém está sozinho, dinheiro/ouro/estoque/cofre, nem rotina de abrir/fechar/banco | confirmado |
@@ -30,9 +30,9 @@ Descartados: B (IA nunca afirma domingo/feriado, sempre encaminha) e C (só avis
 |---|---|
 | Dia **marcado** pela equipe (aberto com horário, ou fechado) | Com certeza, sem "vou confirmar": "Domingo abrimos das __ às __" / "Dia 24 abrimos até 12h" / "Neste domingo não abriremos; segunda abrimos às 9h" |
 | **Feriado** sem marcação | Fechado + próximo dia de funcionamento: "No feriado estaremos fechados; voltamos [dia] às 9h" |
-| **Domingo** sem marcação | "Normalmente abrimos das [horário habitual], mas vou confirmar com a equipe." (só se perguntarem; sem a variável configurada: "vou confirmar com a equipe") |
+| **Domingo** sem marcação | A IA aciona a equipe e não responde (M15b) |
 | Dia normal | Seg–sex 9h–17h, sáb 9h–16h, sem fechar para o almoço |
-| Data além da agenda enviada | "Vou confirmar com a equipe" |
+| Data além da agenda enviada | A IA aciona a equipe |
 
 "Próximo dia de funcionamento" = próximo dia seg–sáb que não seja feriado nem marcado fechado (domingo não entra, por discrição).
 

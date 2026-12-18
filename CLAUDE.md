@@ -113,7 +113,9 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/lib/loja/dias-core.ts` | Núcleo dos dias da loja (tabelas `loja_dias_especiais` e `loja_lembretes`): marcar/apagar (Serializable + Log), pendências, marcações para a IA (só data/aberto/abre/fecha), reivindicação idempotente do lembrete. Plano: `docs/PLANO-CALENDARIO-LOJA.md` |
 | `src/app/(protected)/dias-da-loja/` | Tela e server actions (GERENTE+, papel lido do banco) para marcar domingo/feriado; cartão em Hoje: `components/financeiro/aviso-dia-loja.tsx` + `cartao-dia-loja.tsx` |
 | `src/lib/loja/lembrete.ts` | Push "domingo/feriado vai abrir?" a partir das 10h de Recife, chamado pelo cron de 5 min (`/api/cron/daily-summary`); uma vez por dia alvo |
-| `src/lib/whatsapp/ai-prompt.ts` | Prompt da IA automática (papel, tom, regras) sem efeitos colaterais, importável em testes |
+| `src/lib/whatsapp/ai-prompt.ts` | Prompt da decisão da IA (responder, acionar ou ignorar) e agenda do dia, sem efeitos colaterais |
+| `src/lib/whatsapp/ia-analise.ts` + `ia-conferencia.ts` | Entrega C: regras grátis, chamada em formato fixo e trava de valor, prazo, link, promessa e "grama". Ainda sem uso em produção. Teste local sem custo: `scripts/test-ia-travas.ts` |
+| `src/lib/whatsapp/mascara.ts` | Esconde telefone, CPF, CEP e e-mail. Todo texto de conversa passa por aqui antes da OpenAI, sempre com `store: false` |
 | `src/lib/whatsapp/audio-transcriber.ts` | Transcreve áudio recebido (`gpt-transcribe`) e grava no `content` como `[Áudio] Transcrição: …` (formato em `transcricao.ts`); a IA vê as 2 últimas fotos do cliente direto da Meta |
 
 ### UI Conventions
@@ -174,7 +176,7 @@ New users must exist in **both** Supabase Auth (`auth.users`) and the app's `pub
 - `WHATSAPP_TOKEN` — token de acesso permanente da Meta
 - `WHATSAPP_PHONE_ID` — ID do número de telefone
 - `WHATSAPP_VERIFY_TOKEN` — token de verificação do webhook
-- `LOJA_HORARIO_DOMINGO` — horário habitual de domingo ("Xh às Yh"), **sensível e só na Vercel/.env.local** (repo público): lido por `agenda-loja.ts`, usado só pela IA. Sem ela a IA diz "vou confirmar com a equipe"
+- `LOJA_HORARIO_DOMINGO` — horário habitual de domingo ("Xh às Yh"), **sensível e só na Vercel/.env.local** (repo público): lido por `agenda-loja.ts`, usado nos lembretes da equipe e no domingo marcado aberto sem horário. Domingo sem marcação: a IA não responde, só a equipe
 - `META_APP_SECRET` — segredo do app Meta; o webhook confere a assinatura `X-Hub-Signature-256` com ele (`src/lib/whatsapp/validate-signature.ts`). Sem ele, em produção o webhook recusa tudo (401)
 - `LOJA_LEMBRETE_DESTINOS` — liga o lembrete dos dias da loja: ausente = desligado; `todos` = todo GERENTE+ com push inscrito; ou ids de usuário separados por vírgula (teste)
 - `SUPABASE_SERVICE_ROLE_KEY` — necessária apenas para outbound (download do Storage com bypass de RLS)

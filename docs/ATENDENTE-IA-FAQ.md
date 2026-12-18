@@ -4,6 +4,8 @@
 > Método: ~175 conversas lidas por inteiro + busca por palavra-chave nas respostas do atendente nas demais. Números entre parênteses = conversas que citam o assunto (aproximado, por palavra-chave).
 > Status: decisões D1–D12 **aprovadas em 28/11**; perguntas 1–30 **aprovadas em 28/11** (com correções). Em 28/11 foi para o código: **fonte oficial = `src/lib/whatsapp/knowledge-base.ts`** (dados da loja em `loja-info.ts`, menu em `menu-templates.ts`). Para mudar o que a IA sabe, editar lá e anotar aqui.
 
+> Mudanças na base em 18/12/2026 (entrega C, etapa 1), com textos já confirmados no [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md): agendar (M15a), domingo sem confirmação só com a equipe (M15b), 50% de entrada (M15c), garantia do banho (M15e), consertos com "a partir de" + foto (M15g), serviço fora da lista com "Vou verificar pra você" (M15i), "grama" na lista NUNCA (R11). Saiu todo "vou confirmar com a equipe" (M12). Onde os itens abaixo divergirem, vale o código.
+
 ## A. Decisões (aprovadas pelo Richard em 28/11/2026)
 - **D1. Lojas:** só Santa Rita. A loja de João Pessoa (Galeria Jardim) fechou entre jul e ago/2026.
 - **D2. Horário:** seg a sex 9h–17h; sábado 9h–16h; não fecha pro almoço; feriados e dias especiais seguem a agenda da loja ([PLANO-CALENDARIO-LOJA.md](./PLANO-CALENDARIO-LOJA.md)).

@@ -20,7 +20,7 @@ export async function AvisoDiaLoja() {
             ? {
                 data: p.data,
                 titulo: `Domingo (${dm}) vai abrir?`,
-                subtitulo: 'Sem resposta, a IA diz que vai confirmar com a equipe.',
+                subtitulo: 'Sem resposta, a IA não responde sobre este dia.',
                 rotulo: `Domingo ${dm}`,
             }
             : {

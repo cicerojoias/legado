@@ -22,7 +22,7 @@ type StatusDia =
   | { tipo: 'aberto_confirmado'; abre: string | null; fecha: string | null; texto: string }
   | { tipo: 'fechado_confirmado' }
   | { tipo: 'feriado_fechado'; nome: string }
-  | { tipo: 'domingo_sem_marcacao'; habitual: string | null }
+  | { tipo: 'domingo_sem_marcacao'; habitual: string | null } // habitual: só para os lembretes da equipe
   | { tipo: 'normal'; abre: string; fecha: string }
 
 // Seg–sex 9h–17h, sáb 9h–16h (índice = dia da semana, 0 = domingo). Domingo fica de fora de propósito.
@@ -164,7 +164,7 @@ function statusDoDia(iso: string, marcacoes: MarcacaoDia[]): StatusDia {
       tipo: 'aberto_confirmado',
       abre,
       fecha,
-      texto: habitual ? `das ${habitual}` : 'horário a confirmar com a equipe',
+      texto: habitual ? `das ${habitual}` : '(horário não informado: só a equipe diz o horário)',
     }
   }
   const feriado = nomeDoFeriado(iso)
@@ -194,7 +194,7 @@ export function proximoDiaDeFuncionamento(
 
 function descreverVolta(iso: string, marcacoes: MarcacaoDia[]): string {
   const prox = proximoDiaDeFuncionamento(iso, marcacoes)
-  if (!prox) return 'não sabemos quando volta: diga que vai confirmar com a equipe'
+  if (!prox) return 'sem data de volta: só a equipe responde'
   return `volta ${DIAS_SEMANA[diaDaSemana(prox.iso)]} ${ddmm(prox.iso)} às ${prox.abre}`
 }
 
@@ -208,9 +208,8 @@ function linhaDoDia(iso: string, marcacoes: MarcacaoDia[]): string {
     case 'feriado_fechado':
       return `FECHADO, feriado: ${s.nome} (${descreverVolta(iso, marcacoes)})`
     case 'domingo_sem_marcacao':
-      return s.habitual
-        ? `SEM CONFIRMAÇÃO ainda. Normalmente abrimos das ${s.habitual}, mas vou confirmar com a equipe. Só diga isso se o cliente perguntar por este dia; nunca diga que a loja fecha`
-        : 'SEM CONFIRMAÇÃO ainda. Se o cliente perguntar por este dia, diga apenas que vou confirmar com a equipe; nunca diga que a loja fecha'
+      // M15b: sem marcação, só uma pessoa responde. O horário habitual não vai para a IA.
+      return 'SEM CONFIRMAÇÃO: só a equipe responde sobre este dia. Nunca diga que a loja abre, fecha ou em que horário'
     case 'normal':
       return `aberto das ${s.abre} às ${s.fecha}`
   }

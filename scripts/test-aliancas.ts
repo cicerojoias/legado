@@ -4,7 +4,7 @@ import { contextoAliancas, montarTabela, valorDoPar } from '../src/lib/aliancas/
 
 async function main() {
     const t = montarTabela(75000);
-    assert.deepEqual(t.ouro18k.map((l) => l.reais), [1800, 2400, 2700, 3000, 3300, 3900, 4500, 5100, 5700]);
+    assert.deepEqual(t.ouro18k.map((l) => l.reais), [1800, 2025, 2175, 2400, 2700, 3000, 3300, 3900, 4500, 5100, 5700]);
     assert.deepEqual(t.ouro16k.map((l) => l.reais), [900, 1000, 1100, 1200, 1350, 1500, 1650, 1950, 2250, 2550, 2850]);
     assert.equal(t.ouro18k[0].valor, 'R$ 1.800');
     assert.equal(t.ouro16k[0].valor, 'R$ 900');

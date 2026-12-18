@@ -4,7 +4,7 @@ import type { MarcacaoDia } from '@/lib/whatsapp/agenda-loja';
 
 /**
  * Marcações da equipe para a agenda da IA (1 consulta leve por resposta).
- * Se o banco falhar, devolve vazio: a IA cai nas regras padrão seguras (domingo "vou confirmar",
+ * Se o banco falhar, devolve vazio: a IA cai nas regras padrão seguras (domingo só com a equipe,
  * feriado fechado) em vez de deixar de responder.
  */
 export async function carregarMarcacoesIA(now: Date = new Date()): Promise<MarcacaoDia[]> {

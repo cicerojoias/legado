@@ -2,7 +2,7 @@
 
 Resumo (18/12/2026):
 - **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
-- **Estado:** etapa 0 publicada (v0.21.32). Da IA, nada codificado e nenhuma chamada paga. **Próximo passo:** etapa 1 e depois o teste M18 (já autorizado, limites em Decisões abertas); as decisões 4 a 9 seguem abertas.
+- **Estado:** etapa 0 publicada (v0.21.32). Etapa 1 pronta e testada localmente (v0.21.36), aguardando ok para o push. Etapa 2 (M18) montada, **parada: a chave da OpenAI do `.env.local` expirou**. Decisões 4 a 9 abertas.
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
@@ -155,6 +155,9 @@ Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11
 **Conferências do Richard (18/12/2026):** OpenAI com o compartilhamento de dados desligado; Meta com cartão cadastrado ("aparentemente ok"). Falta só o preço por mensagem no Brasil.
 
 ## Andamento
+- 18/12/2026, etapa 1 (v0.21.36, local): base e prompt alinhados; `mascara.ts` (telefone, CPF, CNPJ, CEP, e-mail e números longos; dados públicos da loja passam; o rascunho volta com o dado original), `ia-conferencia.ts` (travas) e `ia-analise.ts` (regras grátis, formato fixo, `store: false`, 20 s de limite). Assistente de rascunho com máscara e `store: false`. `scripts/test-ia-travas.ts`: 12 grupos ok; agenda e alianças ok. Limite: nome e endereço escritos no texto não são mascarados; áudio vai inteiro para a transcrição.
+- 18/12/2026, etapa 2 (preparo, sem custo): `scripts/teste-m18.ts` monta 100 casos da cópia local (máx. 2 por conversa, 10 com foto, só o aviso da foto); nenhum dado pessoal restante na conferência automática. Em 90 dias, 207 blocos se resolvem por regra, sem IA. Primeira tentativa: erro 401, chave expirada, R$0 gasto. Trava de gasto em R$0,95.
+- 18/12/2026, barras cinza: `scrollbar-none` não gerava CSS e a lista e os filtros não tinham estilo; trocado por `no-scrollbar` (na lista, só no celular).
 - 18/12/2026: investigação e plano. Leitura dos planos e do código, contagens na cópia local do backup, páginas oficiais da OpenAI, Meta e Uber. Nada codificado.
 - 18/12/2026: decisão 1 fechada (C1 e depois C2). Falha do cliente sem telefone confirmada em teste local; sem caso na produção em 30 dias.
 - 18/12/2026, etapa 0 (local): `prisma/sql/cliente-sem-telefone.sql` (colunas `meta_user_id` e `username`; telefone opcional; CHECK exige telefone ou ID). Ensaio em cópia do backup de 18/12: aplicar e desfazer com 693 contatos, 693 conversas e 9.488 mensagens iguais. Testes: 17 novos, 14 do webhook e 6 do menu; `tsc` e build limpos.

@@ -26,7 +26,7 @@ export function textoDoLembrete(p: DiaPendente): { title: string; body: string }
     if (p.tipo === 'domingo') {
         return {
             title: `Domingo (${dm}) vai abrir?`,
-            body: 'Responda no app para a IA avisar os clientes certo. Sem resposta, ela diz que vai confirmar com a equipe.',
+            body: 'Responda no app para a IA avisar os clientes certo. Sem resposta, ela não responde sobre este dia.',
         };
     }
     return {
