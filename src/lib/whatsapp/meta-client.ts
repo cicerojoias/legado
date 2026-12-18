@@ -1,4 +1,5 @@
 import { getWhatsAppMediaType } from './mime-utils'
+import { camposDestino, type Destinatario } from './contato'
 
 const BASE_URL = 'https://graph.facebook.com/v22.0'
 
@@ -27,7 +28,7 @@ function getWabaId(): string {
  * @returns o wa_message_id retornado pela Meta
  */
 export async function sendTextMessage(
-  to: string,
+  destino: Destinatario,
   text: string,
   contextWaMessageId?: string
 ): Promise<string> {
@@ -36,7 +37,7 @@ export async function sendTextMessage(
 
   const payload: Record<string, unknown> = {
     messaging_product: 'whatsapp',
-    to,
+    ...camposDestino(destino),
     type: 'text',
     text: { body: text },
   }
@@ -90,7 +91,7 @@ export async function markAsRead(waMessageId: string): Promise<void> {
  * @returns wa_message_id retornado pela Meta
  */
 export async function sendMediaMessage(
-  to: string,
+  destino: Destinatario,
   mediaUrl: string,
   mimeType: string,
   caption?: string
@@ -115,7 +116,7 @@ export async function sendMediaMessage(
     },
     body: JSON.stringify({
       messaging_product: 'whatsapp',
-      to,
+      ...camposDestino(destino),
       type: waType,
       [waType]: mediaPayload,
     }),
@@ -178,7 +179,7 @@ export async function uploadMediaToMeta(
  * Envia uma mensagem de mídia usando um media_id previamente carregado na Meta.
  * Preferível ao envio por link público — elimina dependência de URL acessível externamente.
  *
- * @param to        - Número do destinatário (formato E.164 sem +)
+ * @param destino   - Telefone do contato ou, sem ele, o ID da Meta
  * @param mediaId   - ID retornado por uploadMediaToMeta()
  * @param mimeType  - MIME type para determinar o waType
  * @param caption   - Legenda opcional (não suportada em áudio)
@@ -187,7 +188,7 @@ export async function uploadMediaToMeta(
  * @returns         - wa_message_id retornado pela Meta
  */
 export async function sendMediaByMediaId(
-  to: string,
+  destino: Destinatario,
   mediaId: string,
   mimeType: string,
   caption?: string,
@@ -212,7 +213,7 @@ export async function sendMediaByMediaId(
     },
     body: JSON.stringify({
       messaging_product: 'whatsapp',
-      to,
+      ...camposDestino(destino),
       type: waType,
       [waType]: mediaPayload,
     }),
@@ -308,14 +309,14 @@ export async function validateTemplate(
  * Envia uma mensagem de template pré-aprovado pela Meta.
  * Necessário para contatos fora da janela de 24h.
  *
- * @param to           - Número do destinatário (formato E.164 sem +)
+ * @param destino      - Telefone do contato ou, sem ele, o ID da Meta
  * @param templateName - Nome exato do template no Meta Business Manager
  * @param languageCode - Código de idioma (ex: "pt_BR")
  * @param bodyParams   - Valores das variáveis {{1}}, {{2}}... do corpo do template
  * @returns            - wa_message_id retornado pela Meta
  */
 export async function sendTemplateMessage(
-  to: string,
+  destino: Destinatario,
   templateName: string,
   languageCode: string,
   bodyParams: string[] = []
@@ -346,7 +347,7 @@ export async function sendTemplateMessage(
     },
     body: JSON.stringify({
       messaging_product: 'whatsapp',
-      to,
+      ...camposDestino(destino),
       type: 'template',
       template: {
         name: templateName,
@@ -374,12 +375,12 @@ export async function sendTemplateMessage(
  * Envia ou remove uma reação a uma mensagem.
  * Para remover, passe emoji como string vazia "".
  *
- * @param to          - Número do destinatário (formato E.164 sem +)
+ * @param destino     - Telefone do contato ou, sem ele, o ID da Meta
  * @param waMessageId - ID da mensagem na Meta (wamid.xxx)
  * @param emoji       - Emoji da reação. "" remove a reação existente.
  */
 export async function sendReaction(
-  to: string,
+  destino: Destinatario,
   waMessageId: string,
   emoji: string
 ): Promise<void> {
@@ -395,7 +396,7 @@ export async function sendReaction(
     body: JSON.stringify({
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to,
+      ...camposDestino(destino),
       type: 'reaction',
       reaction: { message_id: waMessageId, emoji },
     }),

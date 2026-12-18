@@ -99,6 +99,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/app/api/whatsapp/send-media/route.ts` | Outbound: Storage → buffer → Meta upload → `sendMediaByMediaId` |
 | `src/app/api/storage/signed-url/route.ts` | Gera signed upload URL para `outbound/` no bucket `whatsapp-media` |
 | `src/app/api/whatsapp/reprocess-media/route.ts` | Migra mensagens com `mediaId` mas `mediaUrl` nulo para proxy URL |
+| `src/lib/whatsapp/contato-core.ts` + `contato.ts` | Contato pode vir **sem telefone**, só com o ID da Meta (`meta_user_id`, BSUID). Achar/criar contato e destino de envio passam por aqui; nas telas use `nomeDoContato`/`telefoneOuUsuario`, nunca o ID. Filtro do Prisma com `phone: undefined` = sem filtro |
 | `src/lib/whatsapp/meta-client.ts` | `sendTextMessage`, `sendMediaByMediaId`, `uploadMediaToMeta`, `downloadMediaBuffer`, `markAsRead` |
 | `src/lib/whatsapp/media-handler.ts` | Download Meta → magic bytes → Supabase Storage (usado apenas em contextos futuros de arquivo permanente) |
 | `src/lib/whatsapp/knowledge-base.ts` | **Base única do atendimento** (serviços, FAQ, pagamento, "nunca"), aprovada pelo Richard (`docs/ATENDENTE-IA-FAQ.md`). Para mudar o que a IA/rascunho sabem, editar aqui, não o prompt |

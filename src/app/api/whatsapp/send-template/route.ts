@@ -58,8 +58,8 @@ export async function POST(req: Request) {
       return Response.json({ error: 'Conversa não encontrada' }, { status: 404 })
     }
 
-    if (!conversation.contact.phone) {
-      return Response.json({ error: 'Contato sem número de telefone' }, { status: 400 })
+    if (!conversation.contact.phone && !conversation.contact.meta_user_id) {
+      return Response.json({ error: 'Contato sem número de telefone e sem ID do WhatsApp' }, { status: 400 })
     }
 
     const now = new Date()
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
       content = content.replace(`{{${i + 1}}}`, p)
     })
 
-    console.log(`[send-template] Enviando template "${templateName}" para ${conversation.contact.phone}`)
+    console.log(`[send-template] Enviando template "${templateName}" na conversa ${conversationId}`)
     console.log(`[send-template] Parâmetros:`, params)
 
     draft = await prisma.waMessage.create({
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     })
 
     const waMessageId = await sendTemplateMessage(
-      conversation.contact.phone,
+      conversation.contact,
       templateName,
       templateConfig.language,
       params ?? []

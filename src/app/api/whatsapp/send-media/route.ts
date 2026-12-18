@@ -155,7 +155,7 @@ export async function POST(req: Request) {
     const fileName = storagePath.split('/').pop() ?? 'media'
     const mediaId = await uploadMediaToMeta(buffer, mimeType, fileName)
     const waMessageId = await sendMediaByMediaId(
-      conversation.contact.phone,
+      conversation.contact,
       mediaId,
       mimeType,
       caption,
@@ -166,7 +166,7 @@ export async function POST(req: Request) {
       wa_message_id: waMessageId || undefined,
       status: 'sent',
     })
-    console.log('[send-media] ok', { to: conversation.contact.phone, mimeType, waMessageId })
+    console.log('[send-media] ok', { conversationId, mimeType, waMessageId })
 
     return Response.json({ message })
   } catch (error: unknown) {

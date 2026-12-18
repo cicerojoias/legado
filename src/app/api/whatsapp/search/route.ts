@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
           OR: [
             { name: { contains: q, mode: 'insensitive' } },
             { phone: { contains: q } },
+            { username: { contains: q.replace(/^@/, ''), mode: 'insensitive' } },
           ],
         },
         include: {

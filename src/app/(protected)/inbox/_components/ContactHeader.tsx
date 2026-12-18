@@ -8,6 +8,7 @@ import { naoPrecisaDeResposta, pausarIa, retomarIa } from '../actions/conversati
 import { reativarAvisos, silenciar } from '../actions/silencio'
 import { PRAZOS_DE_SILENCIO, type PrazoDeSilencio } from '@/lib/whatsapp/silencio-prazos'
 import { getContactInitials } from '@/lib/utils'
+import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
 import type { WaContact, WaConversation } from '@prisma/client'
 import type { TagWithMeta } from './types'
 import { ConversationTagPanel } from './ConversationTagPanel'
@@ -222,7 +223,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   if (active) {
     return (
       <SelectionHeaderOverlay
-        contactName={contact.name ?? contact.phone}
+        contactName={nomeDoContato(contact)}
       />
     )
   }
@@ -256,11 +257,11 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         {/* Info */}
         <div className="flex-1 min-w-0">
           <p className="flex items-center gap-1.5 font-semibold text-[15px] leading-5">
-            <span className="truncate" title={contact.name ?? contact.phone}>{contact.name ?? contact.phone}</span>
+            <span className="truncate" title={nomeDoContato(contact)}>{nomeDoContato(contact)}</span>
             {silencio && <BellOff className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-label="Avisos silenciados" />}
           </p>
           <p className="flex h-4 items-center gap-1 text-xs text-muted-foreground">
-            {contact.name && <span className="shrink-0">{contact.phone}</span>}
+            {contact.name && <span className="truncate">{telefoneOuUsuario(contact)}</span>}
             {estaFinalizada && (
               <span className="truncate font-medium text-primary" title={statusFinalizado}>
                 Finalizado{quemFinalizou && <span className="hidden xl:inline"> por {quemFinalizou}</span>}
@@ -392,7 +393,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         conversationId={conversation.id}
-        contactName={contact.name ?? contact.phone}
+        contactName={nomeDoContato(contact)}
       />
     </>
   )

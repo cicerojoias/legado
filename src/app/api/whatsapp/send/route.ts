@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const [conversation, replyMsg] = await timing.measure('lookup', Promise.all([
       prisma.waConversation.findUnique({
         where: { id: conversationId },
-        select: { contact: { select: { phone: true } } },
+        select: { contact: { select: { phone: true, meta_user_id: true } } },
       }),
       replyToId
         ? prisma.waMessage.findUnique({ where: { id: replyToId }, select: { wa_message_id: true } })
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
       // Enviar via Meta Cloud API
       const [waMessageId] = await Promise.all([
         timing.measure('meta', sendTextMessage(
-          conversation.contact.phone,
+          conversation.contact,
           text.trim(),
           contextWaMessageId
         )),

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { cn, getContactInitials, parseMessageTimestamp } from '@/lib/utils'
 import { BellOff, Check, CheckCheck, Clock } from 'lucide-react'
 import { perfStart } from '@/lib/client-perf'
+import { nomeDoContato } from '@/lib/whatsapp/contato'
 import { setPendingChatPreview } from './chat-preview'
 import { AguardandoBadge } from './AguardandoBadge'
 import { useWabUnread } from '@/components/navigation/wab-unread-provider'
@@ -103,7 +104,7 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
       href={`/inbox/${conversation.id}${query ? `?${query}` : ''}`}
       onClick={() => {
         perfStart('chat-open')
-        setPendingChatPreview({ id: conversation.id, name: contact.name ?? contact.phone, initials })
+        setPendingChatPreview({ id: conversation.id, name: nomeDoContato(contact), initials })
       }}
       className={cn(
         'flex h-19 items-center gap-3 px-3 transition-colors active:bg-muted/80',
@@ -121,7 +122,7 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
       <div className="h-[62px] flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <p className={cn('text-sm truncate', hasUnread ? 'font-bold' : 'font-semibold')}>
-            {contact.name ?? contact.phone}
+            {nomeDoContato(contact)}
           </p>
           {Boolean(conversation.silencios?.length) && (
             <BellOff className="w-3.5 h-3.5 shrink-0 mr-auto text-muted-foreground" aria-label="Avisos silenciados" />

@@ -1,0 +1,163 @@
+# Plano: Entrega C do módulo de conversas (IA)
+
+Resumo (18/12/2026):
+- **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
+- **Estado:** só investigação e plano. Nada codificado, nenhum banco alterado, nenhuma chamada paga.
+- **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
+- **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
+- **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
+- **Falha a corrigir antes da C:** a Meta pode mandar mensagem **sem o telefone** do cliente, e hoje o sistema não grava essa mensagem nem avisa a equipe. Ainda não aconteceu na loja (etapa 0).
+- **Base:** [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md) (R vence M, M vence T), [PLANO-ENTREGA-B.md](./PLANO-ENTREGA-B.md), [ATENDENTE-IA-FAQ.md](./ATENDENTE-IA-FAQ.md). As decisões são citadas pelo código, sem copiar o texto.
+- **Limites:** teste até R$1 (M18/M21) e só com ok na hora; R$40/mês (R3); banco só com acréscimos, backup restaurado e ok; nada automático ao cliente sem ok explícito.
+
+## Seções
+Números medidos · O que ficou velho depois da B · O que ainda falta no código · Conferências externas · Desenho técnico · Etapas · Riscos · Decisões abertas · Andamento
+
+## Números medidos
+Cópia local do backup de 18/12 (`restauro_8b`), só leitura, só contagens. Bloco = o cliente parou de escrever por 60 s.
+
+| Medida | Valor |
+|---|---|
+| Mensagens recebidas em 30 dias | 814, em 98 conversas (634 textos, 97 fotos, 33 áudios, 16 vídeos, 34 não suportadas) |
+| Mensagens enviadas em 30 dias | 622 (462 da equipe, 95 sem autor, quase todas boas-vindas, 65 do menu) |
+| Blocos com a loja aberta | 229: 18 respondidos em até 2 min, 92 entre 2 e 30 min, 99 depois de 30 min, 20 sem resposta |
+| Blocos com a loja fechada ou no domingo | 93: mediana de 4h40 até uma pessoa responder |
+| Orçamentos em R$ enviados em 90 dias | 44; em **15** o cliente não voltou em 24 h (R21) |
+| Áudios recebidos desde 29/11 | 20 de 20 transcritos |
+| Base para o teste M18 (90 dias) | 1.933 mensagens recebidas em 242 conversas |
+
+Nem todo bloco precisava de resposta (inclui "ok" e agradecimento). "Loja aberta" usou o horário normal, sem feriados.
+
+## O que ficou velho depois da B
+| Decisão antiga | Hoje | Na C |
+|---|---|---|
+| T6 e M6: agendador de 10 min | tarefa de 1 min no ar (`/api/cron/avisos`) | ajustar: usar a de 1 min. Na prática, "1 min" vira 1 a 2 min e "2 min" vira 2 a 3 min |
+| R4: provar o agendador antes | provado na B | cumprido |
+| Etapa 1: "não gera com IA automática ligada" (`ia_ativa`) | campo sem uso | descartar; vale `ia_pausada_em` |
+| R1: "Pausar / Retomar IA" | botão no ar; pausa lida só pelo aviso da abertura | ajustar: a C passa a respeitar a pausa |
+| Pausa tira a conversa do aviso da abertura (`avisos.ts:395`) | fazia sentido com pausa só manual | **corrigir:** na M17 a IA se pausa sozinha, e o cliente que espera sumiria desse aviso. Só a pausa feita por uma pessoa deve valer ali |
+| T-R2.9: presença | no ar, mas sair do chat apaga o registro (`presenca.ts`) | ajustar: guardar a hora da saída, para cumprir "abriu e saiu = +2 min" (M11) |
+| M11: "cancela se alguém está digitando" | não existe medição de digitação | descartar; a presença já cobre |
+| M12: só liga depois dos lembretes | lembretes funcionando (44 enviados até 18/12) | cumprido |
+| M12: cobrança do cliente ("oi?") avisa todos | toda mensagem já gera push para todos (M7), menos para quem silenciou a conversa (8b) | proposta: sem push extra, só destaque na lista; depende da decisão 6 |
+| M13: texto do aviso de fechado | recusado em 08/12 | refazer: primeira pessoa, sem abrir com "fechado" e sem afirmar que é uma pessoa. Seguem valendo R18 (nunca cita domingo) e uma vez por período |
+| M13c: etiqueta "não responder" | descartada na 8b; existe "silenciar", por pessoa | silenciar **não** cala a IA; para isso existe "Pausar IA" |
+| R14: três chaves | colunas criadas e desligadas; nenhum código lê e não há tela | construir tela (ADMIN+), registro em Log e leitura a cada envio |
+| R19: aviso de fechado na B | não foi feito | passa para a C2 |
+| R21: follow-up de orçamento | adiado para a C "com IA" | ajustar: valor em R$ escrito pela equipe se acha **por regra, sem IA**. Pode ser das primeiras etapas |
+| M9: promessas | botão e texto no ar; banco já aceita origem `ia` | a IA só soma (frases variadas e áudios enviados) |
+| M18: base do teste | backup de 18/12 já restaurado localmente | usar a cópia local; sem ler a produção |
+
+## O que ainda falta no código
+| Achado | Onde | Correção |
+|---|---|---|
+| `sent_by = 'ai'` marca o menu, e qualquer outro valor conta como pessoa | `aguardando.ts:77,129`, `avisos.ts:407` | manter `'ai'` e criar coluna com o tipo (menu, resposta da IA, aviso). Só "resposta da IA" limpa o selo (R5) |
+| Gasto sem limite no que já está no ar: transcrição e Assistente (`generate-chat`) | `audio-transcriber.ts`, `generate-chat/route.ts` | os dois passam pelo controle de gasto (T-R2.8). O Assistente ganha limite por usuário e de tamanho, e papel lido do banco |
+| Sem tempo limite nas chamadas (T-R2.7) | os dois arquivos | tempo limite; sem chave, desliga só a IA |
+| "Vou confirmar com a equipe" em vários pontos (T-R2.6), contra a M12 | `ai-prompt.ts`, `agenda-loja.ts`, `knowledge-base.ts`, `tabela.ts`, `generate-chat` | trocar por decisão interna "acionar". Única exceção: "Vou verificar pra você" (R6), sempre com pendência aberta |
+| Base desatualizada: agendar (M15a), domingo sem confirmação (M15b), 50% de entrada (M15c), garantia (M15e), conserto (M15g) | `knowledge-base.ts`, `agenda-loja.ts` | alinhar aos textos já confirmados |
+| Boas-vindas saem mesmo com pendência depois de 7 dias (T-R2.12) | `webhook/route.ts` | não enviar com pendência |
+| Legenda de documento ainda se perde (T-R2.14) | `webhook-core.ts` (`conteudoDaMensagem`) | guardar a legenda |
+| Qualquer envio depois do menu invalida o número escolhido (M22a) | `ai-responder.ts` | ajustar junto com o primeiro envio automático, com teste |
+
+## Conferências externas (18/12/2026)
+**OpenAI, modelos e preços** ([modelo](https://developers.openai.com/api/docs/models/gpt-6-luna), [preços](https://developers.openai.com/api/docs/pricing), [descontinuações](https://developers.openai.com/api/docs/deprecations))
+- `gpt-6-luna`: atual, sem data de desligamento. Por 1M de tokens: entrada US$0,10, entrada em cache US$0,01, gravação do cache US$0,125, saída US$0,50. Aceita imagem, saída em formato fixo e raciocínio `none`. O próximo em preço, `gpt-6.1-terra`, custa 10 vezes mais. **Manter o luna.**
+- `gpt-transcribe`: atual, US$0,0045 por minuto, sem data de desligamento.
+- Conta: cerca de 6 mil tokens de entrada e 300 de saída ≈ US$0,00075 (R$0,004, com dólar suposto a R$5,50). 600 chamadas por mês ≈ R$2,50, mais áudio e fotos.
+
+**OpenAI, dados (R12)** ([dados](https://developers.openai.com/api/docs/guides/your-data), [privacidade](https://openai.com/enterprise-privacy/), [DPA](https://openai.com/policies/data-processing-addendum/))
+- Não treina com dados da API, salvo se a conta autorizar. **Conferir na conta se o compartilhamento está desligado.**
+- Textos e fotos ficam até 30 dias em registro de abuso; áudio transcrito não fica guardado. Fotos passam por verificação de abuso infantil.
+- `store: false` evita a guarda extra: enviar sempre de forma explícita.
+- Não encontramos opção de guardar no Brasil. Há contrato de tratamento de dados (DPA) por formulário; ele não cita a LGPD. Retenção zero depende de aprovação.
+
+**Meta** ([preços](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing), [política](https://whatsappbusiness.com/policy/), [termos](https://www.facebook.com/legal/Meta-Terms-for-WhatsApp-Business-Platform))
+- 1.000 mensagens de atendimento grátis por mês e por número; cobra a partir da 1.001ª. Valor para o Brasil **não encontrado**. Uma página comercial da Meta ainda diz que é grátis; a técnica, mais detalhada e datada, diz que cobra. Vale conferir no painel.
+- Automação é permitida na janela de 24 h, com caminho "rápido, claro e direto" para uma pessoa. A opção 0 do menu e a loja cobrem isso. Se o menu sair (M22), algo precisa substituí-lo. Quem pedir uma pessoa vai direto para a equipe.
+- A proibição de IA mira quem oferece a IA como produto principal, não o atendimento de uma loja. Dados não podem treinar modelos de terceiros.
+- Não encontramos obrigação de avisar que é IA. Vale a M17: nunca fingir ser uma pessoa.
+
+**Meta, cliente sem telefone** ([documentação](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids))
+- Quem ativa nome de usuário no WhatsApp pode chegar sem `from` e sem `wa_id`. Vem sempre o ID do usuário (`from_user_id` e `contacts[].user_id`). O telefone continua vindo se houve conversa com aquele número nos últimos 30 dias ou se ele está na agenda de contatos que a Meta guarda.
+- Envio para o ID: campo `recipient`, sem `to`. Liberado desde julho de 2026, segundo a página. Trocar de número gera ID novo, avisado por mensagem `system`.
+- Nomes de usuário chegam "gradualmente em 2026"; data para o Brasil **não encontrada**.
+- **Teste local de 18/12** (dados inventados, `scripts/test-webhook-sem-telefone.ts`, fora do git): sem telefone, a mensagem **não é gravada e não gera aviso**, tanto de cliente novo quanto de cliente já conhecido. A rota devolve 500 e o reenvio falha igual. Status e mensagens comuns seguem funcionando; a reação só funcionava por acaso (o filtro por telefone sumia).
+- **Produção:** nenhum erro 500 no webhook em 30 dias (18/11 a 18/12).
+
+**Uber (M15a-2)** ([proteção](https://www.uber.com/pt-BR/blog/uber-envios-protecao-de-item), [envios](https://www.uber.com/pt-BR/blog/uber-envios-receba-solicitacoes-de-envio-de-artigos-pessoais-por-meio-do-app-da-uber))
+- A proteção **exclui "metais ou pedras preciosas"**, e a Uber diz não responder pelos itens. Na prática, perda de joia pode ficar com a loja.
+- Santa Rita e Bayeux não aparecem nas páginas lidas; a cobertura se confere no app.
+- Recomendação: a IA não oferece nem explica; a equipe combina, como na base atual.
+
+## Desenho técnico
+1. **Hora marcada no banco:** mensagem nova grava "analisar a partir de" (+1 min) na conversa e zera a espera anterior. A tarefa de 1 min só pega o que venceu. Sem espera dentro do webhook.
+2. **Avisos nunca esperam a IA:** a rota responde depois dos avisos, e a IA roda em seguida (`after`, sem espera dentro), com tempo limite por chamada e máximo por rodada. Declarar o tempo máximo da rota. Assim não precisa de tarefa nova no Supabase.
+3. **Uma chamada, formato fixo:** responder, acionar ou ignorar; assunto; item da base; texto; motivo. Regras grátis antes (só "ok", vídeo, documento, não suportada, áudio sem transcrição). Resposta fora do formato, recusada ou cortada = acionar.
+4. **Conferência no código:** bloqueia preço, prazo, link ou promessa fora da base; "grama" sem o cliente ter dito (R11); cotação que mudou (R10). O texto do cliente é tratado como dado, nunca como ordem.
+5. **Controle de gasto:** reserva no banco antes de cada chamada e acerto depois, por mês. Aviso a 80%; no teto, a IA para e as regras seguem.
+6. **Envio automático (C2):** reservar → conferir de novo (chaves, pausa, presença, pessoa nos últimos 30 min, mensagem nova, janela de 24 h) → enviar → gravar. Na dúvida, não reenvia e avisa a equipe. O envio humano confere a reserva. Só vale para mensagem recebida depois de ligar.
+7. **Dados:** sem nome e telefone nos campos; telefone, CPF, CEP e e-mail mascarados no texto; `store: false`. Fotos vão como estão, no máximo 2, em resolução baixa.
+8. **Banco (só acréscimos):** sugestões e decisões (apagadas junto com a conversa), gasto do mês, placar por assunto (sem dados de cliente, T-R2.11), hora da análise na conversa, tipo da mensagem automática. RLS ligado e sem acesso anon/authenticated. Limpeza de 90 dias (M20) pela própria rota, com ok próprio.
+9. **Código antigo:** aproveitar do git (`9416163^`) a montagem do contexto e das fotos. Não trazer de volta o erro na importação, o controle em memória nem o "responder pendências ao ativar".
+
+## Etapas
+Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok quando a regra pede, deploy acompanhado e teste logado.
+
+### Antes da C
+0. **Cliente sem telefone** (código pronto na v0.21.32; falta banco de produção e publicação, com ok): guardar o ID da Meta no contato, reconhecer o cliente pelo ID ou pelo telefone, aceitar contato sem telefone, enviar por `recipient` (texto, mídia, reação, modelo, encaminhar, boas-vindas) e tratar a troca de número. Mexe no banco: SQL só com acréscimos e telefone opcional, backup restaurado e ok. Pronto: o teste local passa e cliente conhecido não vira contato duplicado.
+
+### C1: a IA ajuda a equipe (nada vai ao cliente)
+1. **Base e prompt alinhados**, conferência no código e mascaramento. Sem custo. Pronto: testes locais das travas.
+2. **Teste M18** (ok próprio; até 100 casos; até R$1). Cópia local; respostas fora do repo. Cerca de R$0,40 por rodada, então cabem umas 2. Pronto: Richard revisou as respostas e fechou o tom (M16a).
+3. **Retomar contato (R21)**, só regras: lista e um push à equipe antes de a janela fechar. Independe da IA. Pronto: testes de horário e de não repetir.
+4. **Banco da C1**: SQL, volta atrás, ensaio, backup restaurado e ok.
+5. **Gasto e chaves (R3, R14)**: controle, tela para ADMIN+, e transcrição e Assistente dentro do limite. Pronto: teto simulado para a IA e mantém os avisos.
+6. **Sugestões (M14)**: cartão com Usar, 👍, 👎, × e "Sugerir agora". Liga com ok. Pronto: teste no celular.
+7. **"Precisa de você" e "Orçamento pendente" (M12, M15g)**: motivo na lista e no chat.
+8. **Promessas pela IA (M9)** e, se aprovado, transcrição dos áudios enviados.
+9. **Registro do que enviaria (M11)** e placar por assunto (M15k, R8). Nada sai.
+
+### C2: a IA responde sozinha (cada ligação com ok)
+10. **Envio por assunto**: um assunto por vez, começando por endereço e horário. Antes: ok da R12, M22a e T-R2.4 testados. Pronto: 5 acertos seguidos no assunto e ok do Richard.
+11. **Loja fechada (M13)**: texto novo aprovado antes de ligar.
+12. **"É robô?" (M17)**: texto e espera aprovados; corrigir antes o aviso da abertura.
+13. **Finalização automática (M6, M13d)**: uma semana só registrando; nunca com promessa aberta.
+
+## Riscos
+| Risco | Proteção |
+|---|---|
+| Resposta errada ao cliente | C1 inteira sem envio; liberação por assunto; trava no código; 👎 bloqueia na hora |
+| Passar de 1.000 mensagens no mês e a Meta parar de entregar, inclusive as da equipe | conferir o pagamento; contar os envios do mês; aviso à equipe a 80%; a IA para antes da equipe |
+| IA falar por cima de alguém | presença, 30 min desde a última pessoa, reserva antes do envio |
+| OpenAI lenta atrasar lembretes | avisos primeiro, IA depois, com tempo limite |
+| Selo sumir sem o cliente ter sido atendido | só a resposta final da IA limpa; falha no envio devolve o selo |
+| Equipe confiar demais ou ignorar | mostrar o item da base; amostra semanal revisada |
+| Dados de clientes na OpenAI | máscara, `store: false`, sem treino; risco de transparência já aceito na R12 |
+| Enxurrada ao ligar | só mensagens recebidas depois da ligação |
+| Cliente pedir uma pessoa e a IA insistir | pedido de pessoa = equipe na hora |
+
+## Decisões abertas
+Uma por mensagem, nesta ordem:
+1. ~~Dividir em C1 e C2.~~ **Decidido em 18/12/2026:** duas partes seguidas, C1 e depois C2.
+   - Entrou na frente: cliente sem telefone (etapa 0). **Decidido em 18/12/2026:** corrigir antes da C1.
+2. Fechar a R12 (política da OpenAI).
+3. Ok para o teste M18 (dados, destino e valor).
+4. Meta: limite de 1.000 e resposta em uma ou várias mensagens.
+5. "Pausar IA" cala só o envio ou também as sugestões.
+6. Quem silenciou a conversa recebe os avisos novos?
+7. Uber.
+8. Transcrever os áudios enviados pela equipe.
+9. Finalização automática na C2 ou depois.
+
+Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11), texto e 10 min da M17 (etapa 12).
+
+**Conferências do Richard (18/12/2026):** OpenAI com o compartilhamento de dados desligado; Meta com cartão cadastrado ("aparentemente ok"). Falta só o preço por mensagem no Brasil.
+
+## Andamento
+- 18/12/2026: investigação e plano. Leitura dos planos e do código, contagens na cópia local do backup, páginas oficiais da OpenAI, Meta e Uber. Nada codificado.
+- 18/12/2026: decisão 1 fechada (C1 e depois C2). Falha do cliente sem telefone confirmada em teste local; sem caso na produção em 30 dias.
+- 18/12/2026, etapa 0 (local): `prisma/sql/cliente-sem-telefone.sql` (colunas `meta_user_id` e `username`; telefone opcional; CHECK exige telefone ou ID). Ensaio em cópia do backup de 18/12: aplicar e desfazer com 693 contatos, 693 conversas e 9.488 mensagens iguais. Testes: 17 novos, 14 do webhook e 6 do menu; `tsc` e build limpos.
+  - Regras: com telefone, o envio é idêntico ao de antes; sem telefone, vai pelo ID. ID e telefone em contatos diferentes não são juntados: vale o do ID, com aviso no log. O status do que a equipe envia também ensina o ID. Troca de número segue na mesma conversa e não gera boas-vindas.
+  - **Não provado:** envio real pelo ID. A Meta não diz se a versão v22.0 (a nossa) aceita `recipient`. Receber não depende disso.
+  - Limite: quem não escrever nem receber mensagem antes de o telefone sumir volta como conversa nova.

@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function getContactInitials(name: string | null | undefined, phone: string): string {
+export function getContactInitials(name: string | null | undefined, phone: string | null): string {
   // 1. Limpa o nome removendo tudo que não for letra, número ou espaço (substitui por espaço)
   const cleanName = (name || '')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
@@ -26,7 +26,7 @@ export function getContactInitials(name: string | null | undefined, phone: strin
   }
 
   // 2. Fallback para o telefone se o nome for inválido ou vazio
-  let phoneDigits = phone.replace(/\D/g, '');
+  let phoneDigits = (phone ?? '').replace(/\D/g, '');
   if (phoneDigits.startsWith('55') && phoneDigits.length > 10) {
     phoneDigits = phoneDigits.substring(2);
   }
