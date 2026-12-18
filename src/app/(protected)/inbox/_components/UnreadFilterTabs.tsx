@@ -26,7 +26,7 @@ export function UnreadFilterTabs({ unreadTotal, revisarTotal = 0 }: UnreadFilter
   }
 
   return (
-    <div className="flex items-center gap-1 px-2 pb-1 border-b shrink-0 overflow-x-auto whitespace-nowrap [&>button]:shrink-0">
+    <div className="flex items-center gap-1 px-2 pb-1 border-b shrink-0 overflow-x-auto no-scrollbar whitespace-nowrap [&>button]:shrink-0">
       <button
         onClick={() => setFilter('all')}
         aria-pressed={!isUnread && !isAguardando && !isRevisar}

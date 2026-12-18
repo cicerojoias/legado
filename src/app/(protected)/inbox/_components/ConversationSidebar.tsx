@@ -212,7 +212,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
       )}
 
       {/* Conteúdo scrollável */}
-      <div id="conversation-list-scroll" className="flex-1 overflow-y-auto min-h-0">
+      <div id="conversation-list-scroll" className="flex-1 overflow-y-auto min-h-0 max-md:no-scrollbar">
         {!isSearching ? (
           // Lista normal de conversas (server component passado como children)
           // router.refresh() faz re-fetch dos dados do servidor

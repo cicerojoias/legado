@@ -43,7 +43,7 @@ export function TagFilterChips({ tags }: TagFilterChipsProps) {
   if (tags.length === 0) return null
 
   return (
-    <div className="flex items-center gap-1.5 px-2 py-1 border-b overflow-x-auto scrollbar-none shrink-0">
+    <div className="flex items-center gap-1.5 px-2 py-1 border-b overflow-x-auto no-scrollbar shrink-0">
       {tags.map(tag => {
         const isActive = activeTagId === tag.id
         const colors = TAG_CHIP_CLASSES[tag.color] ?? {
