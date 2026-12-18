@@ -1,8 +1,10 @@
 # Interface do WhatsApp
 
-Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard. A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
+Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com **defeito de rolagem em aberto** (ver Rolagem). A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
 
 ## Rolagem
+
+**Defeito confirmado no celular em 18/12/2026, 18h16 (v0.21.34), intermitente.** Dois prints do Richard da mesma conversa: ao abrir, o cabeçalho aparece e a caixa de mensagem fica atrás da navegação; rolando, a caixa aparece e a primeira linha do cabeçalho some. Cabeçalho, notas e mensagens sobem juntos cerca de 109 px da imagem (746 px de largura), perto da altura da caixa (114 px). Portanto a área inteira da conversa rola, e não só o histórico. A barra "Notas internas" estava visível. O ajuste da v0.21.33 não resolveu. Relato: às vezes ocorre ao fechar e reabrir o chat; na maioria das vezes fica certo. Causa ainda não encontrada.
 
 O deslocamento intermitente no aparelho continua sendo uma hipótese. Em Chromium, foco e salto sozinhos não produziram o defeito. Com 80 px extras injetados no main, o antigo overflow hidden aceitou scrollTop de 60 px. Com overflow clip, ficou em zero. Isso confirma o mecanismo possível, sem provar o que gera a sobra no celular.
 
