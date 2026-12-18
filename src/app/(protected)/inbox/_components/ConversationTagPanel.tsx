@@ -66,19 +66,33 @@ export function ConversationTagPanel({ conversationId, currentTags, availableTag
 
   if (currentTags.length === 0 && availableTags.length === 0) return null
 
+  const firstTag = currentTags[0]?.tag
+  const firstColors = firstTag && TAG_COLOR_CLASSES[firstTag.color]
+
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs text-primary hover:bg-muted"
+        className="flex h-10 min-w-10 max-w-[32%] items-center justify-center rounded-lg text-primary hover:bg-muted xl:max-w-[48%]"
         aria-label={`Etiquetas da conversa (${currentTags.length})`}
       >
-        {currentTags.length > 0 && (
-          <span className="hidden max-w-56 truncate xl:block">
-            {currentTags.map(({ tag }) => tag.name).join(' · ')}
+        {firstTag ? (
+          <span className={cn(
+            'flex min-w-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium',
+            firstColors?.bg ?? 'bg-muted', firstColors?.text ?? 'text-primary'
+          )}>
+            <span className="truncate">{firstTag.name}</span>
+            {currentTags.length > 1 && (
+              <>
+                <span className="shrink-0 xl:hidden">+{currentTags.length - 1}</span>
+                <span className="hidden truncate xl:block">
+                  · {currentTags.slice(1).map(({ tag }) => tag.name).join(' · ')}
+                </span>
+              </>
+            )}
           </span>
+        ) : (
+          <Tags className="size-4" />
         )}
-        <Tags className="size-4" />
-        {currentTags.length}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" collisionPadding={8} aria-label="Etiquetas" className="z-[60] max-h-[50dvh] w-56 overflow-auto rounded-xl border bg-card p-2 shadow-lg">

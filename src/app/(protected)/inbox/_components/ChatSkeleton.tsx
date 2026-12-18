@@ -33,7 +33,7 @@ export function ChatSkeleton() {
 
   return (
     <div className="flex-1 flex flex-col overflow-clip min-h-0">
-      <div className="flex flex-wrap items-center gap-x-1 px-1 pt-1.5 md:px-3 border-b bg-card shrink-0">
+      <div className="flex flex-wrap items-center gap-x-1 px-1 pt-2 md:px-3 border-b bg-[#FAF8F2] text-primary shrink-0">
         <button
           onClick={() => router.back()}
           className="md:hidden size-10 grid place-items-center text-muted-foreground"
@@ -41,11 +41,11 @@ export function ChatSkeleton() {
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="size-9 mr-2 rounded-full bg-primary/20 hidden lg:flex items-center justify-center text-primary font-semibold text-sm shrink-0">
+        <div className="size-9 mr-[3px] rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm shrink-0">
           {preview?.initials}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex h-5 items-center font-semibold text-sm">
+          <div className="flex h-5 items-center font-semibold text-[15px] leading-5">
             {preview ? (
               <span className="truncate">{preview.name}</span>
             ) : (
@@ -62,7 +62,7 @@ export function ChatSkeleton() {
         <div className="size-10 grid place-items-center">
           <div className="size-4 rounded-full bg-muted animate-pulse" />
         </div>
-        <div className="flex h-10 w-full items-center justify-between px-1">
+        <div className="mt-[5px] flex h-[41px] w-full items-center justify-between border-t border-[#DEDACE] pl-2 pr-4">
           <div className="h-3 w-32 rounded bg-muted animate-pulse" />
           <div className="h-3 w-10 rounded bg-muted animate-pulse" />
         </div>

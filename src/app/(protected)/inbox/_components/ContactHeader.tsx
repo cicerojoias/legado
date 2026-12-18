@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, BellOff, MoreVertical } from 'lucide-react'
+import { ArrowLeft, BellOff, MoreVertical, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
 import { naoPrecisaDeResposta, pausarIa, retomarIa } from '../actions/conversation'
@@ -215,6 +215,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
     }
   }
 
+  const statusFinalizado = `Atendimento finalizado${quemFinalizou ? ` por ${quemFinalizou}` : ''}`
   const initials = getContactInitials(contact.name, contact.phone)
 
   // Modo seleção: renderiza overlay no lugar do header normal
@@ -228,7 +229,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-1 px-1 pt-1.5 md:px-3 border-b bg-card shrink-0">
+      <div className="flex flex-wrap items-center gap-x-1 px-1 pt-2 md:px-3 border-b bg-[#FAF8F2] text-primary shrink-0">
         {/* Botão voltar — só no mobile */}
         {showBackButton && (
           <button
@@ -248,18 +249,23 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         )}
 
         {/* Avatar */}
-        <div className="size-9 mr-2 rounded-full bg-primary/20 hidden lg:flex items-center justify-center text-primary font-semibold text-sm shrink-0">
+        <div className="size-9 mr-[3px] rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm shrink-0">
           {initials}
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <p className="flex items-center gap-1.5 font-semibold text-sm">
+          <p className="flex items-center gap-1.5 font-semibold text-[15px] leading-5">
             <span className="truncate" title={contact.name ?? contact.phone}>{contact.name ?? contact.phone}</span>
             {silencio && <BellOff className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-label="Avisos silenciados" />}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {contact.name ? contact.phone : ''}
+          <p className="flex h-4 items-center gap-1 text-xs text-muted-foreground">
+            {contact.name && <span className="shrink-0">{contact.phone}</span>}
+            {estaFinalizada && (
+              <span className="truncate font-medium text-primary" title={statusFinalizado}>
+                Finalizado{quemFinalizou && <span className="hidden xl:inline"> por {quemFinalizou}</span>}
+              </span>
+            )}
           </p>
         </div>
 
@@ -274,7 +280,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
           <MoreVertical className="w-4 h-4" />
         </button>
 
-        <div className="flex w-full items-center gap-1 px-1">
+        <div className="mt-[5px] flex w-full items-center gap-1 border-t border-[#DEDACE] pl-2 pr-4">
           <ResponsavelConversa
             key={`${conversation.id}:${responsavel?.id ?? ''}:${viram.join(',')}`}
             conversationId={conversation.id}
@@ -285,6 +291,19 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
               responsavel_desde: conversation.responsavel_desde ? new Date(conversation.responsavel_desde).toISOString() : null,
             }}
           />
+          {podeDesfazer && (
+            <button
+              type="button"
+              disabled={finalizando}
+              onClick={() => void handleDesfazer()}
+              className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 text-xs font-medium hover:underline disabled:opacity-50"
+              title={`${statusFinalizado}. Desfazer`}
+              aria-label={`Desfazer finalização. ${statusFinalizado}`}
+            >
+              <Undo2 className="size-4" />
+              <span className="hidden xl:inline">Desfazer</span>
+            </button>
+          )}
           {availableTags.length > 0 && (
             <ConversationTagPanel
               conversationId={conversation.id}
@@ -293,21 +312,6 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
             />
           )}
         </div>
-        {estaFinalizada && (
-          <p className="flex w-full min-h-10 px-2 items-center gap-x-1.5 text-xs text-muted-foreground">
-            <span className="min-w-0 truncate">Atendimento finalizado{quemFinalizou ? ` por ${quemFinalizou}` : ''}</span>
-            {podeDesfazer && (
-              <button
-                type="button"
-                disabled={finalizando}
-                onClick={() => void handleDesfazer()}
-                className="ml-auto h-10 font-medium text-primary hover:underline disabled:opacity-50"
-              >
-                Desfazer
-              </button>
-            )}
-          </p>
-        )}
       </div>
 
       <ConversationActionsModal

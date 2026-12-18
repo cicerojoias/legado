@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Eye, UserRound } from 'lucide-react'
+import { ArrowRightLeft, Eye, UserRound } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import type { WaConversation } from '@prisma/client'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -114,15 +114,20 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
+      <div className={`flex min-w-0 flex-auto items-center text-xs text-muted-foreground ${responsavel ? 'gap-1.5' : 'shrink-0 gap-1'}`}>
         <UserRound className="size-4 shrink-0" aria-label="Responsável" />
-        <span className="truncate font-medium text-foreground" title={responsavel?.nome}>
+        <span className="truncate font-semibold text-primary" title={responsavel?.nome ?? 'Sem responsável'}>
           {responsavel && <span className="hidden xl:inline text-muted-foreground">Responsável: </span>}
-          {responsavel ? (responsavel.id === userId ? 'Você' : responsavel.nome) : 'Sem responsável'}
+          {responsavel ? (responsavel.id === userId ? 'Você' : responsavel.nome) : (
+            <>
+              <span className="xl:hidden">Livre</span>
+              <span className="hidden xl:inline">Sem responsável</span>
+            </>
+          )}
         </span>
         {pessoas.length > 0 && (
           <Popover.Root>
-            <Popover.Trigger className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg hover:bg-muted" aria-label="Quem assumiu e quem viu">
+            <Popover.Trigger className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg hover:bg-muted" aria-label="Quem assumiu e quem viu">
               <Eye className="size-4" />
               {pessoas.filter((b) => b.viu).length}
             </Popover.Trigger>
@@ -135,7 +140,7 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
                     onClick={() => toast(`${b.nome}${b.responsavel ? ' é a pessoa responsável' : ''}${b.responsavel && b.viu ? ' e' : ''}${b.viu ? ' viu a conversa' : ''}`)}
                     className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-xs hover:bg-muted"
                   >
-                    <span className="font-semibold">{b.nome}</span>
+                    <span className="min-w-0 break-all font-semibold">{b.nome}</span>
                     {b.responsavel && 'Responsável'}
                     {b.viu && 'Viu'}
                   </button>
@@ -159,8 +164,9 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
             type="button"
             disabled={enviando}
             onClick={() => setPassarAberto(true)}
-            className="h-10 min-w-10 shrink-0 px-1 font-medium text-primary hover:underline disabled:opacity-50"
+            className="flex h-10 min-w-10 shrink-0 items-center gap-1 border-l border-[#DEDACE] pl-2 font-semibold text-primary hover:underline disabled:opacity-50"
           >
+            {responsavel && <ArrowRightLeft className="size-3.5" />}
             Passar
           </button>
         )}
