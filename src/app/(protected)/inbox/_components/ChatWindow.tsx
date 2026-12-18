@@ -70,6 +70,13 @@ interface ChatWindowProps {
   initialHasMore: boolean
 }
 
+function centralizarMensagem(lista: HTMLElement | null, mensagem: HTMLElement) {
+  if (!lista?.contains(mensagem)) return
+  const alvo = mensagem.getBoundingClientRect()
+  const caixa = lista.getBoundingClientRect()
+  lista.scrollBy({ top: alvo.top - caixa.top + (alvo.height - caixa.height) / 2, behavior: 'smooth' })
+}
+
 export function ChatWindow({ conversationId, initialMessages, initialHasMore }: ChatWindowProps) {
   usePresencaChat(conversationId)
   const [messages, setMessages] = useState<WaMessage[]>(initialMessages)
@@ -429,7 +436,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       if (exists) {
         const element = document.getElementById(`msg-${messageId}`)
         if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          centralizarMensagem(scrollContainerRef.current, element)
           element.classList.add('animate-highlight-pulse')
           setTimeout(() => {
             element.classList.remove('animate-highlight-pulse')
@@ -480,7 +487,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
           setTimeout(() => {
             const element = document.getElementById(`msg-${messageId}`)
             if (element) {
-              element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              centralizarMensagem(scrollContainerRef.current, element)
               element.classList.add('animate-highlight-pulse')
               setTimeout(() => {
                 element.classList.remove('animate-highlight-pulse')
@@ -545,7 +552,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
   }, [scrollToBottom])
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+    <div className="flex-1 flex flex-col min-h-0 overflow-clip">
       {/* Área de mensagens — scroll interno */}
       <div className="relative flex-1 min-h-0">
         {/* Indicador de Data Flutuante (WhatsApp/Telegram Style) */}

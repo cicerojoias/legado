@@ -72,7 +72,7 @@ export default async function ConversationPage({ params }: PageProps) {
   const messages = rawMessages.slice(0, INITIAL_MESSAGES).reverse()
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+    <div className="flex-1 flex flex-col overflow-clip min-h-0">
       <InsertTextProvider>
         <SelectionProvider>
           <ContactHeader

@@ -21,10 +21,10 @@ export function InboxShell({ sidebar, children }: { sidebar: React.ReactNode; ch
   }, [inChat])
 
   return (
-    <div className="relative flex h-full">
+    <div className="inbox-shell relative flex h-full overflow-clip">
       <div
         className={cn(
-          'flex h-full w-full md:w-auto',
+          'flex h-full min-w-0 w-full md:w-auto',
           inChat && 'max-md:absolute max-md:inset-0 max-md:invisible max-md:pointer-events-none'
         )}
       >

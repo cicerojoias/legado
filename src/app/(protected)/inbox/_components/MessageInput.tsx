@@ -67,7 +67,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     if (!pendingText) return
     setText(pendingText)
     clearPendingText()
-    setTimeout(() => textareaRef.current?.focus(), 50)
+    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 50)
   }, [pendingText, clearPendingText])
 
   // Upload de arquivo
@@ -83,7 +83,6 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
 
   // Templates: detecta quando o texto começa com "/"
   const showTemplateMenu = text.startsWith('/') && !recording && !mediaPreview
@@ -91,23 +90,8 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
 
   function handleTemplateSelect(template: Template) {
     setText(template.content)
-    setTimeout(() => textareaRef.current?.focus(), 0)
+    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
   }
-
-  // Impede que o browser interprete toques na área de padding do input como scroll de página.
-  // React registra onTouchMove como passive, então usar listener nativo com passive:false.
-  useEffect(() => {
-    const el = containerRef.current
-    if (!el) return
-    const prevent = (e: TouchEvent) => {
-      const target = e.target as Element
-      if (target?.closest('textarea')) return // permite scroll no textarea
-      if (target?.closest('[data-template-menu]')) return // permite scroll no menu de templates
-      e.preventDefault()
-    }
-    el.addEventListener('touchmove', prevent, { passive: false })
-    return () => el.removeEventListener('touchmove', prevent)
-  }, [])
 
   // Auto-resize do textarea
   useLayoutEffect(() => {
@@ -291,7 +275,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       setMediaPreview(null)
       setUploadState('idle')
       setText('')
-      setTimeout(() => textareaRef.current?.focus(), 0)
+      setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
       setTimeout(() => { mediaSendLockRef.current = false }, 0)
       try {
         const res = await fetch('/api/whatsapp/send-media', {
@@ -326,7 +310,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     if (textSendLockRef.current) return
     textSendLockRef.current = true
     setText('')
-    setTimeout(() => textareaRef.current?.focus(), 0)
+    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
     setTimeout(() => { textSendLockRef.current = false }, 0)
     // Envio otimista: a bolha aparece na hora com id gerado aqui; o servidor grava com o
     // mesmo id, então o INSERT do realtime é deduplicado pelo ChatWindow e pela lista.
@@ -409,7 +393,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   const isUploading = uploadState === 'uploading'
 
   return (
-    <div ref={containerRef} className="border-t bg-background relative">
+    <div className="border-t bg-background relative">
       {/* Barra de citação (reply) */}
       {replyTo && (
         <div className="flex items-start gap-2 px-4 pt-2 pb-1">

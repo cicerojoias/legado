@@ -17,7 +17,7 @@ export default async function ProtectedLayout({
     return (
         <PermissoesProvider value={permissoes}>
         <WabUnreadProvider>
-        <div className="flex h-[100dvh] w-full overflow-hidden bg-background">
+        <div className="flex h-[100dvh] w-full overflow-clip bg-background">
             <PwaNavigationListener />
             <Suspense fallback={null}>
                 <NavigationProgress />
@@ -31,7 +31,7 @@ export default async function ProtectedLayout({
             </div>
 
             {/* Main Content Area */}
-            <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
+            <main className="flex-1 min-w-0 overflow-y-auto pb-16 md:pb-0 has-[.inbox-shell]:overflow-clip has-[.inbox-shell]:pb-0 max-md:has-[.inbox-shell]:mb-16">
                 {children}
             </main>
 
