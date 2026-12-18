@@ -141,7 +141,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
 Uma por mensagem, nesta ordem:
 1. ~~Dividir em C1 e C2.~~ **Decidido em 18/12/2026:** duas partes seguidas, C1 e depois C2.
    - Entrou na frente: cliente sem telefone (etapa 0). **Decidido em 18/12/2026:** corrigir antes da C1.
-2. Fechar a R12 (política da OpenAI).
+2. ~~Fechar a R12 (política da OpenAI).~~ **Decidido em 18/12/2026:** encerrada. Na C1, mascarar telefone, CPF, CEP e e-mail e enviar `store: false`, também no assistente de rascunho atual (`generate-chat`), que hoje não faz nenhum dos dois. O registro de abuso de até 30 dias continua. Contrato de dados (DPA) fica opcional.
 3. Ok para o teste M18 (dados, destino e valor).
 4. Meta: limite de 1.000 e resposta em uma ou várias mensagens.
 5. "Pausar IA" cala só o envio ou também as sugestões.
@@ -160,6 +160,6 @@ Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11
 - 18/12/2026, etapa 0 (local): `prisma/sql/cliente-sem-telefone.sql` (colunas `meta_user_id` e `username`; telefone opcional; CHECK exige telefone ou ID). Ensaio em cópia do backup de 18/12: aplicar e desfazer com 693 contatos, 693 conversas e 9.488 mensagens iguais. Testes: 17 novos, 14 do webhook e 6 do menu; `tsc` e build limpos.
   - Regras: com telefone, o envio é idêntico ao de antes; sem telefone, vai pelo ID. ID e telefone em contatos diferentes não são juntados: vale o do ID, com aviso no log. O status do que a equipe envia também ensina o ID. Troca de número segue na mesma conversa e não gera boas-vindas.
 - 18/12/2026, etapa 0 (produção): backup `cicero-joias-public-20261218-1547-antes-cliente-sem-telefone.dump` restaurado em cópia local com contagens iguais (694 contatos, 694 conversas, 9.504 mensagens). SQL aplicado pelo Richard e conferido em leitura: colunas, índice único, CHECK, RLS ligada, mesmas contagens. Deploy `a9438d0` pronto; páginas e APIs respondem como esperado.
-  - **Ainda não provado:** mensagem real depois da publicação (conferir nos registros) e envio pelo ID (`recipient`) na v22.0, que só aparece quando vier um cliente sem telefone. Teste manual dispensado pelo Richard em 18/12/2026.
+  - **Ainda não provado:** envio pelo ID (`recipient`) na v22.0, que só aparece quando vier um cliente sem telefone. Teste manual dispensado pelo Richard em 18/12/2026. Uso real no mesmo dia: 1 mensagem recebida, 1 foto enviada e lida, primeiro ID da Meta guardado, nenhum erro do webhook.
   - **Não provado:** envio real pelo ID. A Meta não diz se a versão v22.0 (a nossa) aceita `recipient`. Receber não depende disso.
   - Limite: quem não escrever nem receber mensagem antes de o telefone sumir volta como conversa nova.

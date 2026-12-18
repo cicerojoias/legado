@@ -16,6 +16,8 @@ npx prisma studio  # Local DB browser
 
 No test runner is configured. Type-checking with `npx tsc --noEmit` is the verification step.
 
+**Teste no celular do Richard (USB, `adb`):** o app instalado e logado é `org.chromium.webapk.a1d75edd1ade0b219_v2`. É a produção com clientes reais: abrir conversa marca como lida; envio de teste só na conversa do próprio Richard. Capturas têm dados de clientes e ficam fora do repo. Conferir antes se outra sessão está usando o aparelho.
+
 **Versão a cada entrega:** bump em `package.json` (e nas 2 linhas de versão do `package-lock.json`) + nova entrada no topo de `CHANGELOG_RESUMIDO` em `src/app/(protected)/perfil/page.tsx` (fonte oficial; a tela Perfil mostra as 3 últimas). O `CHANGELOG.md` da raiz é só local (`.gitignore`).
 
 `next build` rewrites `tsconfig.json`/`next-env.d.ts` — undo with `git checkout -- tsconfig.json next-env.d.ts`. On Windows the local build doesn't emit font preloads; check fonts in production.
