@@ -12,13 +12,15 @@ import { useWabUnread } from '@/components/navigation/wab-unread-provider'
 import { WABSettingsModal } from './WABSettingsModal'
 import { UnreadFilterTabs } from './UnreadFilterTabs'
 import { TagFilterChips } from './TagFilterChips'
+import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
 import type { WaTag, WaSettings } from '@prisma/client'
 
 // ─── Tipos das respostas da API ───────────────────────────────────────────────
 interface SearchContact {
   id: string
   name: string | null
-  phone: string
+  phone: string | null
+  username: string | null
   conversations: { id: string }[]
 }
 
@@ -29,7 +31,7 @@ interface SearchMessage {
   timestamp: string
   conversation: {
     id: string
-    contact: { name: string | null; phone: string }
+    contact: { name: string | null; phone: string | null; username: string | null }
   }
 }
 
@@ -238,7 +240,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
                 </p>
                 {results.contacts.map((c) => {
                   const convId = c.conversations[0]?.id
-                  const displayName = c.name ?? c.phone
+                  const displayName = nomeDoContato(c)
                   return (
                     <Link
                       key={c.id}
@@ -254,7 +256,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{highlight(displayName, query)}</p>
                         {c.name && (
-                          <p className="text-xs text-muted-foreground truncate">{highlight(c.phone, query)}</p>
+                          <p className="text-xs text-muted-foreground truncate">{highlight(telefoneOuUsuario(c), query)}</p>
                         )}
                       </div>
                     </Link>
@@ -270,7 +272,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
                   Mensagens
                 </p>
                 {results.messages.map((m) => {
-                  const contactName = m.conversation.contact.name ?? m.conversation.contact.phone
+                  const contactName = nomeDoContato(m.conversation.contact)
                   return (
                     <Link
                       key={m.id}

@@ -5,6 +5,7 @@ import { after } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
+import { nomeDoContato } from '@/lib/whatsapp/contato'
 import { dispatchPushParaUsuarios } from '@/lib/whatsapp/push-dispatcher'
 import {
   assumirConversa, passarConversa, primeiroNome, responsavelEfetivo,
@@ -43,11 +44,11 @@ async function avisarPassagem(conversationId: string, autorId: string, anteriorI
   const avisados = [...new Set([novoId, anteriorId].filter((id): id is string => Boolean(id) && id !== autorId))]
   if (avisados.length === 0) return
   const [conversa, pessoas] = await Promise.all([
-    prisma.waConversation.findUnique({ where: { id: conversationId }, select: { contact: { select: { name: true, phone: true } } } }),
+    prisma.waConversation.findUnique({ where: { id: conversationId }, select: { contact: { select: { name: true, phone: true, username: true } } } }),
     prisma.user.findMany({ where: { id: { in: [autorId, novoId] } }, select: { id: true, nome: true } }),
   ])
   const nome = (id: string) => primeiroNome(pessoas.find((p) => p.id === id)?.nome ?? 'Alguém')
-  const cliente = conversa?.contact.name || conversa?.contact.phone || 'um cliente'
+  const cliente = conversa ? nomeDoContato(conversa.contact) : 'um cliente'
   await dispatchPushParaUsuarios(avisados, conversationId, (userId) => userId === novoId
     ? { title: 'Conversa passada para você', body: `${nome(autorId)} passou a conversa com ${cliente} para você.` }
     : { title: 'Conversa passada', body: `${nome(autorId)} passou a conversa com ${cliente} para ${nome(novoId)}.` })

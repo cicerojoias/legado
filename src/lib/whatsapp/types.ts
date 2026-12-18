@@ -17,11 +17,16 @@ export interface WebhookPayload {
           phone_number_id: string
         }
         contacts?: Array<{
-          profile: { name: string }
-          wa_id: string
+          profile?: { name?: string; username?: string }
+          /** Telefone. Pode não vir quando o cliente usa nome de usuário. */
+          wa_id?: string
+          /** ID do cliente para esta empresa (BSUID). */
+          user_id?: string
         }>
         messages?: Array<{
-          from: string
+          /** Telefone. Pode não vir quando o cliente usa nome de usuário. */
+          from?: string
+          from_user_id?: string
           id: string
           timestamp: string
           type: 'text' | 'image' | 'audio' | 'video' | 'document' | 'sticker'
@@ -56,15 +61,24 @@ export interface WebhookPayload {
             nfm_reply?: { body?: string; name?: string }
           }
           button?: { text?: string; payload?: string }
-          system?: { body?: string; type?: string }
+          system?: {
+            body?: string
+            /** user_changed_number | user_changed_user_id */
+            type?: string
+            /** Telefone e ID novos */
+            wa_id?: string
+            user_id?: string
+            previous_user_id?: string
+          }
           errors?: Array<{ code: number; title: string; message?: string }>
-          context?: { from: string; id: string }
+          context?: { from?: string; id: string }
         }>
         statuses?: Array<{
           id: string
           status: 'sent' | 'delivered' | 'read' | 'failed' | 'deleted'
           timestamp: string
-          recipient_id: string
+          recipient_id?: string
+          recipient_user_id?: string
           errors?: Array<{
             code: number
             title: string

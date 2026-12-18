@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { sendTextMessage } from './meta-client'
 import { MENU_RESPONSE_TEMPLATES } from './menu-templates'
+import type { Destinatario } from './contato'
 
 // Entrega B (R1): nenhuma resposta de IA paga. Aqui só o menu 0–5 depois das boas-vindas
 // (texto fixo, sem custo). A IA (OpenAI, catch-up, orçamento) volta na entrega C; o código
@@ -41,7 +42,7 @@ type RespondTrigger = {
  */
 export async function maybeRespondWithAI(
   conversationId: string,
-  waId: string,
+  destino: Destinatario,
   trigger: RespondTrigger = {}
 ): Promise<void> {
   if ((trigger.type ?? 'text') !== 'text') return
@@ -60,7 +61,7 @@ export async function maybeRespondWithAI(
 
   const menuResponse = await tryHandleWelcomeMenu(
     conversationId,
-    waId,
+    destino,
     history,
     conversation?.welcome_sent_at ?? null
   )
@@ -75,7 +76,7 @@ export async function maybeRespondWithAI(
  */
 async function tryHandleWelcomeMenu(
   conversationId: string,
-  waId: string,
+  destino: Destinatario,
   history: TextMessageRow[],
   welcomeSentAt: Date | null
 ): Promise<boolean> {
@@ -136,7 +137,7 @@ async function tryHandleWelcomeMenu(
   if (!responseText) return false
 
   // Envia a resposta automática
-  const waMessageId = await sendTextMessage(waId, responseText)
+  const waMessageId = await sendTextMessage(destino, responseText)
   await prisma.waMessage.create({
     data: {
       wa_message_id: waMessageId || undefined,

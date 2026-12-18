@@ -1,8 +1,10 @@
-import type { PrismaClient } from '@prisma/client'
+import type { Prisma, PrismaClient } from '@prisma/client'
 import type { WebhookPayload } from '@/lib/whatsapp/types'
 import { statusSubstituiveis } from '@/lib/whatsapp/status-order'
 import { recalcularAguardando } from '@/lib/whatsapp/aguardando'
 import { travarConversa } from '@/lib/whatsapp/conversa-lock'
+import { acharEAtualizarContato, acharOuCriarContato, type Identidade } from '@/lib/whatsapp/contato-core'
+import { nomeDoContato, type Destinatario } from '@/lib/whatsapp/contato'
 
 /**
  * Núcleo do webhook da Meta (T-R2.1 + T-R2.16), separado da rota para ser testado
@@ -32,12 +34,12 @@ export type ConversaAnterior = {
 export interface EfeitosWebhook {
   /** Agenda trabalho para depois da resposta à Meta (`after` do Next na rota). */
   depois: (tarefa: () => Promise<void>) => void
-  enviarBoasVindas: (conversationId: string, waId: string, anterior: ConversaAnterior) => Promise<void>
+  enviarBoasVindas: (conversationId: string, destino: Destinatario, anterior: ConversaAnterior) => Promise<void>
   incrementarNaoLidas: (conversationId: string) => Promise<void>
   enviarPush: (conversationId: string, nome: string, texto: string) => Promise<unknown>
   copiarMidia: (mediaId: string, mimeType: string) => Promise<unknown>
   transcreverAudio: (waMessageId: string, mediaId: string, mimeType: string) => Promise<unknown>
-  responderComIA: (conversationId: string, waId: string, trigger: { type: string; waMessageId: string }) => Promise<void>
+  responderComIA: (conversationId: string, destino: Destinatario, trigger: { type: string; waMessageId: string }) => Promise<void>
 }
 
 export interface ResultadoWebhook {
@@ -79,7 +81,7 @@ export async function processarWebhook(
             })
           }
           // sent -> delivered -> read, só para frente
-          await atualizarStatus(db, status.id, status.status)
+          await atualizarStatus(db, status.id, status.status, status.recipient_user_id)
         } catch (err) {
           resultado.falhas++
           console.error(`[webhook] Status ${status?.id} não gravado:`, err)
@@ -96,9 +98,16 @@ async function processarReacao(db: PrismaClient, msg: MensagemMeta) {
   if (!waMessageId) return
   const emoji = msg.reaction?.emoji || null
 
+  // Cada chave só entra se veio: `phone: undefined` no Prisma seria "qualquer contato".
+  // Sem telefone, o cliente conhecido pode ainda não ter o ID guardado (meta_user_id null).
+  const remetente: Prisma.WaContactWhereInput[] = []
+  if (msg.from) remetente.push({ phone: msg.from })
+  if (msg.from_user_id) remetente.push({ meta_user_id: msg.from_user_id })
+  if (!msg.from) remetente.push({ meta_user_id: null })
+
   await db.$transaction(async (tx) => {
     const alvo = await tx.waMessage.findFirst({
-      where: { wa_message_id: waMessageId, conversation: { contact: { phone: msg.from } } },
+      where: { wa_message_id: waMessageId, conversation: { contact: { OR: remetente } } },
       select: { id: true, conversation_id: true, direction: true },
     })
     if (!alvo || !(await travarConversa(tx, alvo.conversation_id))) return
@@ -119,7 +128,7 @@ async function processarMensagem(
   msg: MensagemMeta,
   contatos: ContatoMeta[] | undefined,
   efeitos: EfeitosWebhook,
-): Promise<'gravada' | 'repetida' | 'reacao'> {
+): Promise<'gravada' | 'repetida' | 'reacao' | 'id-trocado'> {
   if (msg.type === 'reaction') {
     await processarReacao(db, msg)
     return 'reacao'
@@ -130,22 +139,24 @@ async function processarMensagem(
     return 'repetida'
   }
 
+  const quem = identidadeDe(msg, contatos)
+
+  // Só o ID mudou (sem telefone para mostrar): atualiza o contato, sem mensagem na conversa
+  if (msg.type === 'system' && msg.system?.type === 'user_changed_user_id') {
+    await db.$transaction((tx) => acharEAtualizarContato(tx, quem))
+    return 'id-trocado'
+  }
+
   const recebidoEm = new Date()
-  const waId = msg.from
-  const name = contatos?.find((c) => c.wa_id === waId)?.profile?.name || waId
   const messageTimestamp = msg.timestamp ? new Date(Number(msg.timestamp) * 1000) : recebidoEm
   const { content, mediaId, mimeType } = conteudoDaMensagem(msg)
   const mediaUrl = mediaId ? `/api/whatsapp/media/${mediaId}` : null
 
-  let gravacao: { conversationId: string; existingConv: ConversaAnterior }
+  let gravacao: { conversationId: string; existingConv: ConversaAnterior; destino: Destinatario; name: string }
   try {
     gravacao = await db.$transaction(async (tx) => {
-      // O upsert do contato serializa mensagens de um mesmo remetente, inclusive no primeiro contato.
-      const contato = await tx.waContact.upsert({
-        where: { phone: waId },
-        update: { name },
-        create: { phone: waId, name, wa_id: waId },
-      })
+      // Serializa mensagens de um mesmo remetente, inclusive no primeiro contato.
+      const contato = await acharOuCriarContato(tx, quem)
       const chave = { contact_id: contato.id }
       const anterior = await tx.waConversation.findUnique({ where: chave, select: { id: true } })
       if (anterior) await travarConversa(tx, anterior.id)
@@ -187,7 +198,12 @@ async function processarMensagem(
         },
       })
       await recalcularAguardando(tx, conversa.id)
-      return { conversationId: conversa.id, existingConv }
+      return {
+        conversationId: conversa.id,
+        existingConv,
+        destino: { phone: contato.phone, meta_user_id: contato.meta_user_id },
+        name: nomeDoContato(contato),
+      }
     })
   } catch (err) {
     // A transação que encontrou o ID duplicado já foi desfeita, incluindo contato e conversa.
@@ -197,7 +213,7 @@ async function processarMensagem(
     throw err
   }
 
-  const { conversationId, existingConv } = gravacao
+  const { conversationId, existingConv, destino, name } = gravacao
   // ── Efeitos: só para mensagem gravada agora; falha aqui não vira erro para a Meta ──
 
   if (mediaId && mimeType) {
@@ -206,11 +222,13 @@ async function processarMensagem(
     })
   }
 
-  // Boas-vindas antes da IA (evita disputa com o menu)
-  try {
-    await efeitos.enviarBoasVindas(conversationId, waId, existingConv)
-  } catch (err) {
-    console.error('[webhook] welcome message error:', err)
+  // Boas-vindas antes da IA (evita disputa com o menu). Aviso do sistema não é o cliente escrevendo.
+  if (msg.type !== 'system') {
+    try {
+      await efeitos.enviarBoasVindas(conversationId, destino, existingConv)
+    } catch (err) {
+      console.error('[webhook] welcome message error:', err)
+    }
   }
 
   // Áudio é transcrito antes da IA (mesmo com a IA desligada, para a equipe ler)
@@ -221,7 +239,7 @@ async function processarMensagem(
         if (msg.type === 'audio' && mediaId) {
           await efeitos.transcreverAudio(msg.id, mediaId, mimeType)
         }
-        await efeitos.responderComIA(conversationId, waId, trigger)
+        await efeitos.responderComIA(conversationId, destino, trigger)
       } catch (err) {
         console.error('[webhook] ai-responder error:', err)
       }
@@ -243,6 +261,28 @@ async function processarMensagem(
   })
 
   return 'gravada'
+}
+
+/** Quem mandou. Na mensagem `system`, `from` é o telefone antigo e `system.*` traz os dados novos. */
+function identidadeDe(msg: MensagemMeta, contatos: ContatoMeta[] | undefined): Identidade {
+  if (msg.type === 'system') {
+    const s = msg.system
+    const trocou = s?.type === 'user_changed_number' || s?.type === 'user_changed_user_id'
+    return {
+      telefone: (trocou && s?.wa_id) || msg.from || undefined,
+      metaUserId: s?.user_id || msg.from_user_id || undefined,
+      telefoneAnterior: msg.from || undefined,
+      metaUserIdAnterior: s?.previous_user_id || undefined,
+    }
+  }
+  const { from, from_user_id: userId } = msg
+  const contato = contatos?.find((c) => (userId && c.user_id === userId) || (from && c.wa_id === from))
+  return {
+    telefone: from || undefined,
+    metaUserId: userId || contato?.user_id || undefined,
+    nome: contato?.profile?.name || undefined,
+    username: contato?.profile?.username || undefined,
+  }
 }
 
 function conteudoDaMensagem(msg: MensagemMeta): { content: string; mediaId: string; mimeType: string } {
@@ -308,7 +348,12 @@ function conteudoDaMensagem(msg: MensagemMeta): { content: string; mediaId: stri
  * Se a mensagem ainda não existe com esse wa_message_id (o status chegou antes de
  * o envio gravar o ID), tenta de novo por alguns segundos em vez de perder o tique.
  */
-async function atualizarStatus(db: PrismaClient, waMessageId: string, novo: string): Promise<void> {
+async function atualizarStatus(
+  db: PrismaClient,
+  waMessageId: string,
+  novo: string,
+  metaUserId: string | undefined,
+): Promise<void> {
   const substituiveis = statusSubstituiveis(novo)
   if (!substituiveis) return
 
@@ -317,9 +362,15 @@ async function atualizarStatus(db: PrismaClient, waMessageId: string, novo: stri
     if (espera) await new Promise((r) => setTimeout(r, espera))
     const mensagem = await db.waMessage.findUnique({
       where: { wa_message_id: waMessageId },
-      select: { id: true, direction: true, conversation_id: true },
+      select: {
+        id: true, direction: true, conversation_id: true,
+        conversation: { select: { contact: { select: { id: true, meta_user_id: true } } } },
+      },
     })
     if (!mensagem) continue
+
+    const contato = mensagem.conversation.contact
+    if (metaUserId && !contato.meta_user_id) await guardarIdDaMeta(db, contato.id, metaUserId)
 
     const where = { id: mensagem.id, status: { in: substituiveis } }
     if (novo === 'failed' && mensagem.direction === 'outbound') {
@@ -334,6 +385,16 @@ async function atualizarStatus(db: PrismaClient, waMessageId: string, novo: stri
     return
   }
   console.warn('[webhook] Status sem mensagem correspondente após retentativas', { waMessageId, novo })
+}
+
+/** O status do que a equipe envia já traz o ID do cliente: guarda antes de o telefone parar de vir. */
+async function guardarIdDaMeta(db: PrismaClient, contactId: string, metaUserId: string): Promise<void> {
+  try {
+    await db.waContact.updateMany({ where: { id: contactId, meta_user_id: null }, data: { meta_user_id: metaUserId } })
+  } catch (err) {
+    // P2002: outro contato já tem esse ID. Não atrapalha o status.
+    if (codigoPrisma(err) !== 'P2002') console.error('[webhook] ID da Meta não guardado:', codigoPrisma(err) ?? 'erro')
+  }
 }
 
 function codigoPrisma(e: unknown): string | undefined {

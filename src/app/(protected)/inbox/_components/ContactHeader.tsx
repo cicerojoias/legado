@@ -8,6 +8,7 @@ import { naoPrecisaDeResposta, pausarIa, retomarIa } from '../actions/conversati
 import { reativarAvisos, silenciar } from '../actions/silencio'
 import { PRAZOS_DE_SILENCIO, type PrazoDeSilencio } from '@/lib/whatsapp/silencio-prazos'
 import { getContactInitials } from '@/lib/utils'
+import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
 import type { WaContact, WaConversation } from '@prisma/client'
 import type { TagWithMeta } from './types'
 import { ConversationTagPanel } from './ConversationTagPanel'
@@ -222,7 +223,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   if (active) {
     return (
       <SelectionHeaderOverlay
-        contactName={contact.name ?? contact.phone}
+        contactName={nomeDoContato(contact)}
       />
     )
   }
@@ -256,11 +257,11 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         {/* Info */}
         <div className="flex-1 min-w-0">
           <p className="flex items-center gap-1.5 font-semibold text-sm">
-            <span className="truncate">{contact.name ?? contact.phone}</span>
+            <span className="truncate">{nomeDoContato(contact)}</span>
             {silencio && <BellOff className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-label="Avisos silenciados" />}
           </p>
           <p className="text-xs text-muted-foreground">
-            {contact.name ? contact.phone : ''}
+            {contact.name ? telefoneOuUsuario(contact) : ''}
           </p>
           <ResponsavelConversa
             key={`${conversation.id}:${responsavel?.id ?? ''}:${viram.join(',')}`}
@@ -386,7 +387,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         conversationId={conversation.id}
-        contactName={contact.name ?? contact.phone}
+        contactName={nomeDoContato(contact)}
       />
     </>
   )

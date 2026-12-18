@@ -229,11 +229,14 @@ model Log {
 
 model WaContact {
   id         String   @id @default(uuid())
-  phone      String   @unique // "5583911800251" (sem + e sem espaços)
-  name       String? // nome que a Meta retorna
-  wa_id      String   @unique // ID interno da Meta
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  // Todo contato tem telefone ou meta_user_id (CHECK em prisma/sql/cliente-sem-telefone.sql)
+  phone        String?  @unique // "5583911800251" (sem + e sem espaços); null = a Meta não informou
+  name         String? // nome que a Meta retorna
+  wa_id        String?  @unique // igual ao telefone
+  meta_user_id String?  @unique // ID do cliente para a loja (BSUID), ex.: "BR.123"
+  username     String? // nome de usuário no WhatsApp, sem @
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
 
   conversations WaConversation[]
 

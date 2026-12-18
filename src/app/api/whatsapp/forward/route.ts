@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   const errors: Array<{ conversationId: string; error: string }> = []
 
   for (const conversation of conversations) {
-    const phone = conversation.contact.phone
+    const destino = conversation.contact
 
     for (const msg of messages) {
       if (msg.type === 'deleted') continue
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
 
         // ── Texto ──────────────────────────────────────────────────────────
         if (msg.type === 'text') {
-          waMessageId = await sendTextMessage(phone, msg.content ?? '')
+          waMessageId = await sendTextMessage(destino, msg.content ?? '')
 
         // ── Mídia inbound (tem mediaId da Meta) ────────────────────────────
         } else if (msg.mediaId) {
@@ -82,13 +82,13 @@ export async function POST(req: Request) {
             : undefined
 
           try {
-            waMessageId = await sendMediaByMediaId(phone, msg.mediaId, msg.mimeType ?? 'application/octet-stream', caption)
+            waMessageId = await sendMediaByMediaId(destino, msg.mediaId, msg.mimeType ?? 'application/octet-stream', caption)
           } catch {
             // Fallback: mediaId pode ter expirado (~30d) → baixar e re-fazer upload
             const buffer = await downloadMediaBuffer(msg.mediaId)
             const ext = msg.mimeType?.split('/')[1] ?? 'bin'
             const newId = await uploadMediaToMeta(buffer, msg.mimeType ?? 'application/octet-stream', `media.${ext}`)
-            waMessageId = await sendMediaByMediaId(phone, newId, msg.mimeType ?? 'application/octet-stream', caption)
+            waMessageId = await sendMediaByMediaId(destino, newId, msg.mimeType ?? 'application/octet-stream', caption)
           }
           // Reusar proxy URL da mensagem original para exibir na bolha encaminhada
           savedMediaUrl = msg.mediaUrl ?? null
@@ -113,7 +113,7 @@ export async function POST(req: Request) {
             ? msg.content
             : undefined
 
-          waMessageId = await sendMediaByMediaId(phone, metaMediaId, msg.mimeType!, caption)
+          waMessageId = await sendMediaByMediaId(destino, metaMediaId, msg.mimeType!, caption)
           savedMediaUrl = msg.mediaUrl
         } else {
           continue // sem mídia acessível — pular

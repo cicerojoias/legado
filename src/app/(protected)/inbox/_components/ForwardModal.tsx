@@ -3,13 +3,14 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { X, Search, Forward } from 'lucide-react'
 import { cn, getContactInitials } from '@/lib/utils'
+import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
 import { toast } from 'sonner'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
 interface ForwardConversation {
   id: string
-  contact: { name: string | null; phone: string }
+  contact: { name: string | null; phone: string | null; username?: string | null }
   last_message_at: string | null
   messages: Array<{ content: string | null; type: string; direction: string }>
 }
@@ -89,7 +90,7 @@ export function ForwardModal({ open, onClose, messageIds, messageCount, onForwar
     const q = search.toLowerCase()
     return conversations.filter(c =>
       (c.contact.name ?? '').toLowerCase().includes(q) ||
-      c.contact.phone.includes(q)
+      telefoneOuUsuario(c.contact).toLowerCase().includes(q)
     )
   }, [conversations, search])
 
@@ -216,7 +217,7 @@ export function ForwardModal({ open, onClose, messageIds, messageCount, onForwar
           ) : (
             filtered.map(conv => {
               const isSelected = selected.has(conv.id)
-              const displayName = conv.contact.name ?? conv.contact.phone
+              const displayName = nomeDoContato(conv.contact)
               const initials = getContactInitials(conv.contact.name, conv.contact.phone)
               const color = avatarColor(displayName)
               const preview = getLastMessagePreview(conv.messages[0])

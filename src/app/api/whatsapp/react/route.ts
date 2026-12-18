@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'messageId e emoji são obrigatórios' }, { status: 400 })
     }
 
-    // Buscar mensagem + conversa + contato para obter o telefone do destinatário
+    // Buscar mensagem + conversa + contato para obter o destinatário
     const message = await prisma.waMessage.findUnique({
       where: { id: messageId },
       include: {
@@ -34,10 +34,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Mensagem sem ID Meta — não é possível reagir' }, { status: 400 })
     }
 
-    const recipientPhone = message.conversation.contact.phone
-
     // Enviar reação para a Meta (emoji vazio = remover reação)
-    await sendReaction(recipientPhone, message.wa_message_id, emoji)
+    await sendReaction(message.conversation.contact, message.wa_message_id, emoji)
 
     // Persistir no banco — null quando emoji vazio (remoção)
     await prisma.waMessage.update({

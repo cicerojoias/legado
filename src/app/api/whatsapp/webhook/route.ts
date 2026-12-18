@@ -10,6 +10,7 @@ import { sendTextMessage } from '@/lib/whatsapp/meta-client'
 import { maybeRespondWithAI } from '@/lib/whatsapp/ai-responder'
 import { transcribeInboundAudio } from '@/lib/whatsapp/audio-transcriber'
 import { persistMediaToR2 } from '@/lib/whatsapp/media-uploader'
+import type { Destinatario } from '@/lib/whatsapp/contato'
 
 const WELCOME_WINDOW_MS = 7 * 24 * 60 * 60 * 1000 // 7 dias
 
@@ -24,7 +25,7 @@ const WELCOME_WINDOW_MS = 7 * 24 * 60 * 60 * 1000 // 7 dias
  */
 async function trySendWelcomeMessage(
   conversationId: string,
-  waId: string,
+  destino: Destinatario,
   existingConv: ConversaAnterior,
 ): Promise<void> {
   const now = Date.now()
@@ -60,7 +61,7 @@ async function trySendWelcomeMessage(
     return
   }
 
-  const waMessageId = await sendTextMessage(waId, settings.welcome_message)
+  const waMessageId = await sendTextMessage(destino, settings.welcome_message)
   await prisma.waMessage.create({
     data: {
       wa_message_id: waMessageId || undefined,
