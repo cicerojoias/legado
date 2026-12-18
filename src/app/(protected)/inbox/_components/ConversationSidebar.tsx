@@ -148,12 +148,32 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
   return (
     <div className="w-full md:w-[360px] md:border-r flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b shrink-0">
+      <div className="flex items-center gap-2 pl-3 pr-1 py-2 shrink-0">
         <WhatsAppIcon className="w-5 h-5 text-primary shrink-0" />
-        <h1 className="font-semibold text-base flex-1">WhatsApp</h1>
+        <h1 className="sr-only">WhatsApp</h1>
+        <div className="relative flex flex-1 min-w-0 items-center">
+          <Search className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Buscar no WhatsApp"
+            placeholder="Buscar no WhatsApp"
+            className="w-full rounded-full bg-muted/60 border h-10 text-base md:text-sm pl-9 pr-10 outline-none focus:ring-2 focus:ring-primary/30"
+          />
+          {query && (
+            <button
+              onClick={clearSearch}
+              className="absolute right-0 size-10 grid place-items-center text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Limpar busca"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
         <button
           onClick={() => setSettingsOpen(true)}
-          className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className="size-10 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           title="Configurações"
         >
           <MoreVertical className="w-4 h-4" />
@@ -174,29 +194,6 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
         tags={tags}
         initialSettings={initialSettings}
       />
-
-      {/* Barra de busca */}
-      <div className="px-3 py-2 border-b shrink-0">
-        <div className="relative flex items-center">
-          <Search className="absolute left-3 w-4 h-4 text-muted-foreground pointer-events-none" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar..."
-            className="w-full rounded-full bg-muted/60 border text-sm pl-9 pr-8 py-2 outline-none focus:ring-2 focus:ring-primary/30"
-          />
-          {query && (
-            <button
-              onClick={clearSearch}
-              className="absolute right-2 p-1 text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Limpar busca"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* Tabs de filtro — ocultas durante busca */}
       {!isSearching && (

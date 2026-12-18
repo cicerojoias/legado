@@ -43,7 +43,7 @@ export function TagFilterChips({ tags }: TagFilterChipsProps) {
   if (tags.length === 0) return null
 
   return (
-    <div className="flex items-center gap-1.5 px-3 py-2 border-b overflow-x-auto scrollbar-none shrink-0">
+    <div className="flex items-center gap-1.5 px-2 py-1 border-b overflow-x-auto scrollbar-none shrink-0">
       {tags.map(tag => {
         const isActive = activeTagId === tag.id
         const colors = TAG_CHIP_CLASSES[tag.color] ?? {
@@ -54,7 +54,7 @@ export function TagFilterChips({ tags }: TagFilterChipsProps) {
             key={tag.id}
             onClick={() => setTag(isActive ? null : tag.id)}
             className={cn(
-              'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium shrink-0 transition-all',
+              'flex items-center gap-1 rounded-full px-2.5 h-10 whitespace-nowrap text-xs font-medium shrink-0 transition-all',
               colors.bg, colors.text,
               isActive
                 ? cn('ring-2 ring-offset-1', colors.ring)

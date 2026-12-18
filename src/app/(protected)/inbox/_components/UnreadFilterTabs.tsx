@@ -26,12 +26,12 @@ export function UnreadFilterTabs({ unreadTotal, revisarTotal = 0 }: UnreadFilter
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b shrink-0">
+    <div className="flex items-center gap-1 px-2 pb-1 border-b shrink-0 overflow-x-auto whitespace-nowrap [&>button]:shrink-0">
       <button
         onClick={() => setFilter('all')}
         aria-pressed={!isUnread && !isAguardando && !isRevisar}
         className={cn(
-          'h-8 px-4 rounded-full text-sm font-medium transition-colors',
+          'h-10 px-2 rounded-full text-xs font-medium transition-colors',
           !isUnread && !isAguardando && !isRevisar
             ? 'bg-primary text-primary-foreground'
             : 'text-muted-foreground hover:bg-muted/60'
@@ -43,7 +43,7 @@ export function UnreadFilterTabs({ unreadTotal, revisarTotal = 0 }: UnreadFilter
         onClick={() => setFilter('unread')}
         aria-pressed={isUnread}
         className={cn(
-          'h-8 px-4 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5',
+          'h-10 px-2 rounded-full text-xs font-medium transition-colors flex items-center gap-1',
           isUnread
             ? 'bg-primary text-primary-foreground'
             : 'text-muted-foreground hover:bg-muted/60'
@@ -65,7 +65,7 @@ export function UnreadFilterTabs({ unreadTotal, revisarTotal = 0 }: UnreadFilter
         onClick={() => setFilter('aguardando')}
         aria-pressed={isAguardando}
         className={cn(
-          'h-8 px-3 rounded-full text-sm font-medium transition-colors',
+          'h-10 px-2 rounded-full text-xs font-medium transition-colors',
           isAguardando ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60',
         )}
       >
@@ -76,7 +76,7 @@ export function UnreadFilterTabs({ unreadTotal, revisarTotal = 0 }: UnreadFilter
           onClick={() => setFilter('revisar')}
           aria-pressed={isRevisar}
           className={cn(
-            'h-8 px-3 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5',
+            'h-10 px-2 rounded-full text-xs font-medium transition-colors flex items-center gap-1',
             isRevisar ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/60',
           )}
         >

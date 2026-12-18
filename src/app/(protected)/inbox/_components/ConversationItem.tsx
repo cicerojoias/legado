@@ -106,13 +106,13 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
         setPendingChatPreview({ id: conversation.id, name: contact.name ?? contact.phone, initials })
       }}
       className={cn(
-        'flex items-center gap-3 px-4 py-3 transition-colors active:bg-muted/80',
+        'flex items-center gap-3 px-3 py-2.5 transition-colors active:bg-muted/80',
         isActive ? 'bg-primary/10' : 'hover:bg-muted/50'
       )}
     >
       {/* Avatar */}
       <div className="relative shrink-0">
-        <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
+        <div className="size-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm">
           {initials}
         </div>
       </div>
