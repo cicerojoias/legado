@@ -6,7 +6,7 @@ Resumo (18/12/2026):
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
-- **Cliente sem telefone (etapa 0):** publicado na v0.21.32 em 18/12/2026. Falta o teste real com o Richard e provar o envio pelo ID.
+- **Cliente sem telefone (etapa 0):** publicado na v0.21.32 em 18/12/2026. Sem teste manual: o uso normal valida e o Richard relata o que notar.
 - **Base:** [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md) (R vence M, M vence T), [PLANO-ENTREGA-B.md](./PLANO-ENTREGA-B.md), [ATENDENTE-IA-FAQ.md](./ATENDENTE-IA-FAQ.md). As decisões são citadas pelo código, sem copiar o texto.
 - **Limites:** teste até R$1 (M18/M21) e só com ok na hora; R$40/mês (R3); banco só com acréscimos, backup restaurado e ok; nada automático ao cliente sem ok explícito.
 
@@ -105,7 +105,7 @@ Nem todo bloco precisava de resposta (inclui "ok" e agradecimento). "Loja aberta
 Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok quando a regra pede, deploy acompanhado e teste logado.
 
 ### Antes da C
-0. **Cliente sem telefone** (publicado na v0.21.32 em 18/12/2026; falta o teste real): guardar o ID da Meta no contato, reconhecer o cliente pelo ID ou pelo telefone, aceitar contato sem telefone, enviar por `recipient` (texto, mídia, reação, modelo, encaminhar, boas-vindas) e tratar a troca de número. Mexe no banco: SQL só com acréscimos e telefone opcional, backup restaurado e ok. Pronto: o teste local passa e cliente conhecido não vira contato duplicado.
+0. **Cliente sem telefone** (publicado na v0.21.32 em 18/12/2026): guardar o ID da Meta no contato, reconhecer o cliente pelo ID ou pelo telefone, aceitar contato sem telefone, enviar por `recipient` (texto, mídia, reação, modelo, encaminhar, boas-vindas) e tratar a troca de número. Mexe no banco: SQL só com acréscimos e telefone opcional, backup restaurado e ok. Pronto: o teste local passa e cliente conhecido não vira contato duplicado.
 
 ### C1: a IA ajuda a equipe (nada vai ao cliente)
 1. **Base e prompt alinhados**, conferência no código e mascaramento. Sem custo. Pronto: testes locais das travas.
@@ -160,6 +160,6 @@ Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11
 - 18/12/2026, etapa 0 (local): `prisma/sql/cliente-sem-telefone.sql` (colunas `meta_user_id` e `username`; telefone opcional; CHECK exige telefone ou ID). Ensaio em cópia do backup de 18/12: aplicar e desfazer com 693 contatos, 693 conversas e 9.488 mensagens iguais. Testes: 17 novos, 14 do webhook e 6 do menu; `tsc` e build limpos.
   - Regras: com telefone, o envio é idêntico ao de antes; sem telefone, vai pelo ID. ID e telefone em contatos diferentes não são juntados: vale o do ID, com aviso no log. O status do que a equipe envia também ensina o ID. Troca de número segue na mesma conversa e não gera boas-vindas.
 - 18/12/2026, etapa 0 (produção): backup `cicero-joias-public-20261218-1547-antes-cliente-sem-telefone.dump` restaurado em cópia local com contagens iguais (694 contatos, 694 conversas, 9.504 mensagens). SQL aplicado pelo Richard e conferido em leitura: colunas, índice único, CHECK, RLS ligada, mesmas contagens. Deploy `a9438d0` pronto; páginas e APIs respondem como esperado.
-  - **Ainda não provado:** mensagem real depois da publicação e envio pelo ID (`recipient`) na v22.0.
+  - **Ainda não provado:** mensagem real depois da publicação (conferir nos registros) e envio pelo ID (`recipient`) na v22.0, que só aparece quando vier um cliente sem telefone. Teste manual dispensado pelo Richard em 18/12/2026.
   - **Não provado:** envio real pelo ID. A Meta não diz se a versão v22.0 (a nossa) aceita `recipient`. Receber não depende disso.
   - Limite: quem não escrever nem receber mensagem antes de o telefone sumir volta como conversa nova.
