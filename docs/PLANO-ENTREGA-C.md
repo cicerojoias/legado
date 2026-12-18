@@ -142,7 +142,7 @@ Uma por mensagem, nesta ordem:
 1. ~~Dividir em C1 e C2.~~ **Decidido em 18/12/2026:** duas partes seguidas, C1 e depois C2.
    - Entrou na frente: cliente sem telefone (etapa 0). **Decidido em 18/12/2026:** corrigir antes da C1.
 2. ~~Fechar a R12 (política da OpenAI).~~ **Decidido em 18/12/2026:** encerrada. Na C1, mascarar telefone, CPF, CEP e e-mail e enviar `store: false`, também no assistente de rascunho atual (`generate-chat`), que hoje não faz nenhum dos dois. O registro de abuso de até 30 dias continua. Contrato de dados (DPA) fica opcional.
-3. Ok para o teste M18 (dados, destino e valor).
+3. ~~Ok para o teste M18 (dados, destino e valor).~~ **Decidido em 18/12/2026:** autorizado enviar à OpenAI até 100 casos reais dos últimos 90 dias, da cópia local, só texto e áudio já transcrito (sem fotos), com telefone, CPF, CEP e e-mail mascarados, `store: false`, até R$1 no total. Roda depois da etapa 1. Fotos ficam para um teste à parte, com ok próprio.
 4. Meta: limite de 1.000 e resposta em uma ou várias mensagens.
 5. "Pausar IA" cala só o envio ou também as sugestões.
 6. Quem silenciou a conversa recebe os avisos novos?
