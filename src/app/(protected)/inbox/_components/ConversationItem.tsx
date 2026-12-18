@@ -1,7 +1,7 @@
 import type { ConversationWithPreview } from './types'
 import Link from 'next/link'
 import { cn, getContactInitials, parseMessageTimestamp } from '@/lib/utils'
-import { Check, CheckCheck, Clock } from 'lucide-react'
+import { BellOff, Check, CheckCheck, Clock } from 'lucide-react'
 import { perfStart } from '@/lib/client-perf'
 import { setPendingChatPreview } from './chat-preview'
 import { AguardandoBadge } from './AguardandoBadge'
@@ -123,6 +123,9 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
           <p className={cn('text-sm truncate', hasUnread ? 'font-bold' : 'font-semibold')}>
             {contact.name ?? contact.phone}
           </p>
+          {Boolean(conversation.silencios?.length) && (
+            <BellOff className="w-3.5 h-3.5 shrink-0 mr-auto text-muted-foreground" aria-label="Avisos silenciados" />
+          )}
           <span className={cn('text-xs shrink-0', hasUnread ? 'text-green-600 font-medium' : 'text-muted-foreground')}>
             {formatTime(last_message_at)}
           </span>

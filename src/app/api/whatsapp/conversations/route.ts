@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
+import { silencioValendo } from '@/lib/whatsapp/silencio'
 
 // GET /api/whatsapp/conversations — lista paginada de conversas
 export async function GET(req: Request) {
@@ -40,6 +41,10 @@ export async function GET(req: Request) {
       conversation_reads: {
         where: { userId },
         take: 1,
+      },
+      silencios: {
+        where: { user_id: userId, ...silencioValendo(new Date()) },
+        select: { ate: true },
       },
       conversation_tags: {
         include: { tag: true },

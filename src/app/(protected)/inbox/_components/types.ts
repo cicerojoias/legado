@@ -9,6 +9,8 @@ export type ConversationWithPreview = WaConversation & {
   messages:          WaMessage[]
   unreadCount:       number
   conversation_tags: TagWithMeta[]
+  /** Só o silêncio valendo de quem está logado (etapa 8b). */
+  silencios?:        { ate: Date | null }[]
 }
 
 export type ConversationWithMessages = WaConversation & {

@@ -10,6 +10,7 @@ import { INITIAL_MESSAGES } from '../_components/chat-constants'
 import type { ConversationNoteWithAuthor } from '../_components/types'
 import { responsavelEfetivo } from '@/lib/whatsapp/responsavel'
 import { quemViu } from '@/lib/whatsapp/quem-viu'
+import { silencioValendo } from '@/lib/whatsapp/silencio'
 
 interface PageProps {
   params: Promise<{ conversationId: string }>
@@ -35,6 +36,8 @@ export default async function ConversationPage({ params }: PageProps) {
           include: { tag: true },
           orderBy: { assignedAt: 'asc' },
         },
+        // O cabeçalho filtra o de quem está logado (o layout já sabe o id).
+        silencios: { where: silencioValendo(new Date()), select: { user_id: true, ate: true } },
       },
     })),
     timing.measure('messages', prisma.waMessage.findMany({
@@ -79,6 +82,7 @@ export default async function ConversationPage({ params }: PageProps) {
             currentTags={conversation.conversation_tags}
             responsavel={responsavel}
             viram={viram}
+            silencios={conversation.silencios}
           />
           <ConversationNotesPanel conversationId={conversationId} initialNotes={notes} />
           <ChatWindow

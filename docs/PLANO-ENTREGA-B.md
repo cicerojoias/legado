@@ -21,7 +21,7 @@ Resumo:
 - **Modo antigo da IA (R1):** desligado na B; o botão vira "Pausar / Retomar IA" (T-R2.3: campo novo de pausa, sem herdar `ia_ativa`).
 
 ## Decisões abertas
-- Etapa 8b (silenciar): o que o silêncio cala (mensagens novas, lembretes, abertura; a janela de 24 h deveria passar sempre).
+Nenhuma.
 
 ## Andamento
 - 09/12/2026, etapa 2 (até o ensaio): `prisma/sql/entrega-b-avisos.sql` (gerado com `prisma migrate diff`, + CHECKs e RLS). Acrescenta 5 colunas em `wa_conversations`/`wa_settings` (`ia_pausada_em/por`; chaves R14 `chave_sugestoes`, `chave_envio_automatico`, `chave_aviso_fechado`, todas desligadas) e 3 tabelas vazias: `wa_avisos` (reserva atômica por `chave` única), `wa_presencas`, `wa_promessas`. Ensaio na cópia `entrega_b_copia` (dump de 06/12, UTC; 661 conversas, 8.959 mensagens): aplicar, diff do Prisma vazio, RLS ligado, 0 grants para anon/authenticated, reserva repetida = 0 linhas, CHECK recusa origem inválida, rollback, reaplicar, contagens iguais. `tsc` limpo. `prisma/sql/agendador-1min.sql` escrito, **não aplicar** antes da rota `/api/cron/avisos` (etapa 3). Backup de produção: `scripts/backup-producao.sh`.
@@ -53,6 +53,7 @@ Resumo:
   - **Decidido (16/12, Richard):** na chegada vale o push de mensagem de hoje, sem mudança (M7); a etapa 8 cria só o push da abertura.
 - 18/12/2026, etapa 8 (v0.21.30, código + testes locais, **sem push**, sem banco): `processarAbertura` em `avisos.ts` e `aberturaAtual` em `agenda-loja.ts` (janela dos lembretes); passo próprio em `/api/cron/avisos` (campo `abertura`); tipo `wa-abertura` no `sw.ts`. Sem a etiqueta "não responder" (descartada; ver 8b). Calls minhas: "ok"/👍 sozinho ainda avisa (pode ser aceite, R20); número do menu avisa; só conta o que chegou desde o selo (o já respondido não); resposta automática não conta como equipe ativa. `scripts/test-avisos.ts`: 31 casos; `tsc` e eslint limpos. **Pendente:** ok para o push; depois, ver a notificação no aparelho numa abertura real.
 - 18/12/2026, etapa 8 **PUBLICADA** (ok do Richard; `4f30b1c`): deploy com sucesso, `/login` 200, rota sem chave 401, `sw.js` novo no ar. **Pendente:** numa abertura com mensagem noturna sem resposta, conferir a notificação e a linha `abertura` em `wa_avisos`.
+- 18/12/2026, etapa 8b (v0.21.31, código + testes locais, **sem push, SQL não aplicado**): decidido (Richard) que o silêncio cala mensagem nova, lembretes e abertura; janela de 24 h, promessas e passagem de conversa chegam. `prisma/sql/entrega-b-silencio.sql` (tabela `wa_silencios`, RLS; ensaiado em `restauro_b`, diff do Prisma vazio), `silencio.ts` (consulta que falha = avisa todos), ações GERENTE+, item no menu, 🔕 na lista e no chat. `tsc` limpo, 33 testes. Tela ainda não testada logada. **Ordem:** backup + restauração, SQL em produção (ok do Richard), só então o push (a lista e o chat leem a tabela nova).
 - Testes locais: `C:\Users\joalh\tools\pgsql17-full\bin\pg_ctl.exe -D C:\Users\joalh\tools\pgdata-cicero-teste -o "-p 55433" start` (parar ao terminar); `scripts/test-avisos.ts` fica fora do git.
 
 ## Etapas

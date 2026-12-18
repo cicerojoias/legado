@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, Eraser, Trash2, Receipt, Bot, Search, Check, CircleCheckBig, BellRing } from 'lucide-react'
+import { X, Eraser, Trash2, Receipt, Bot, Search, Check, CircleCheckBig, BellRing, BellOff, Bell } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PRAZOS_DE_SILENCIO, type PrazoDeSilencio } from '@/lib/whatsapp/silencio-prazos'
 
 interface ConversationActionsModalProps {
   open:        boolean
@@ -12,6 +13,9 @@ interface ConversationActionsModalProps {
   iaPausada:   boolean
   togglingIa:  boolean
   onToggleIa:  () => void
+  /** Meu silêncio nesta conversa (etapa 8b); null = avisos ligados. */
+  silencio:    { ate: Date | null } | null
+  onSilencio:  (prazo: PrazoDeSilencio | null) => void
   onOrcamento: () => void
   /** Só ADMIN+ (R17): sem as funções, os botões de limpar/excluir não aparecem */
   onClear?:    () => void
@@ -28,6 +32,8 @@ export function ConversationActionsModal({
   iaPausada,
   togglingIa,
   onToggleIa,
+  silencio,
+  onSilencio,
   onOrcamento,
   onClear,
   onDelete,
@@ -37,6 +43,13 @@ export function ConversationActionsModal({
 }: ConversationActionsModalProps) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => { setMounted(true) }, [])
+  const [escolhendoPrazo, setEscolhendoPrazo] = useState(false)
+  // Reabrir o menu volta ao começo.
+  const [abertoAntes, setAbertoAntes] = useState(open)
+  if (abertoAntes !== open) {
+    setAbertoAntes(open)
+    setEscolhendoPrazo(false)
+  }
 
   if (!mounted) return null
 
@@ -108,6 +121,47 @@ export function ConversationActionsModal({
                   {iaPausada ? 'PAUSADA' : 'ATIVA'}
                 </span>
               </button>
+
+              {/* Silenciar (etapa 8b): só para mim */}
+              <button
+                onClick={() => {
+                  if (silencio) { onSilencio(null); onClose() } else setEscolhendoPrazo((v) => !v)
+                }}
+                aria-expanded={silencio ? undefined : escolhendoPrazo}
+                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+              >
+                <span className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
+                  {silencio
+                    ? <Bell className="w-4 h-4 text-muted-foreground" />
+                    : <BellOff className="w-4 h-4 text-muted-foreground" />}
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium">{silencio ? 'Reativar avisos' : 'Silenciar avisos'}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">
+                    {!silencio ? 'Só para você' : silencio.ate
+                      ? `Silenciada até ${new Date(silencio.ate).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' })}`
+                      : 'Silenciada até você reativar'}
+                  </span>
+                </span>
+              </button>
+              {escolhendoPrazo && !silencio && (
+                <div className="px-4 pb-3 pl-16">
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(PRAZOS_DE_SILENCIO) as PrazoDeSilencio[]).map((prazo) => (
+                      <button
+                        key={prazo}
+                        onClick={() => { onSilencio(prazo); onClose() }}
+                        className="rounded-full border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
+                      >
+                        {PRAZOS_DE_SILENCIO[prazo].rotulo}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    O aviso da janela de 24 h e suas promessas continuam chegando.
+                  </p>
+                </div>
+              )}
 
               {/* Orçamento */}
               <button

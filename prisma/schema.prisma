@@ -53,6 +53,7 @@ model User {
   conversas_ia_pausada  WaConversation[]     @relation("conversa_ia_pausada_por")
   presencas_chat        WaPresenca[]
   promessas_criadas     WaPromessa[]         @relation("promessa_criada_por")
+  conversas_silenciadas WaSilencio[]
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -274,6 +275,7 @@ model WaConversation {
   avisos             WaAviso[]
   presencas          WaPresenca[]
   promessas          WaPromessa[]
+  silencios          WaSilencio[]
 
   @@index([last_message_at(sort: Desc)])
   @@index([status])
@@ -467,4 +469,19 @@ model WaConversationNote {
 
   @@index([conversation_id, deleted_at, created_at])
   @@map("wa_conversation_notes")
+}
+
+// Entrega B etapa 8b: cada pessoa silencia os avisos de uma conversa. `ate` nulo = sempre.
+model WaSilencio {
+  user_id         String
+  conversation_id String
+  ate             DateTime?
+  created_at      DateTime  @default(now())
+
+  user         User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  conversation WaConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, conversation_id])
+  @@index([conversation_id])
+  @@map("wa_silencios")
 }

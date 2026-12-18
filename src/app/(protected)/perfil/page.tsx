@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.31', data: '18/12/2026', resumo: 'Inbox: "Silenciar avisos" nos três pontinhos da conversa (8 horas, 1 semana ou sempre), só para você. A janela de 24 h e as promessas continuam avisando.' },
     { versao: '0.21.30', data: '18/12/2026', resumo: 'Inbox: quando a loja abre, a equipe recebe um aviso das conversas que chegaram com ela fechada e seguem sem resposta. Nada é enviado ao cliente.' },
     { versao: '0.21.29', data: '16/12/2026', resumo: 'Avisos rápidos com as cores do app: botão verde (como "Me lembrar" e "Desfazer") e texto secundário mais legível.' },
     { versao: '0.21.28', data: '14/12/2026', resumo: 'Inbox: "Me lembrar" em cada conversa. Lembrete de retorno ao cliente (2 h de loja, amanhã cedo, 1 dia ou data), com aviso a quem prometeu e ao responsável e, 2 h depois, a todos. Ao enviar "vou verificar" e parecidos, o app sugere o lembrete. Fecha pelo Feito ou ao finalizar.' },

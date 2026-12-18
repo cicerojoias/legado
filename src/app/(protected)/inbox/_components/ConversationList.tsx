@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { createServerTiming } from '@/lib/server-timing'
 import { InboxConversationList } from './InboxConversationList'
 import type { ConversationWithPreview } from './types'
+import { silencioValendo } from '@/lib/whatsapp/silencio'
 
 /**
  * Carrega a lista padrão (top 50, sem filtros) no servidor, em streaming dentro do layout.
@@ -21,6 +22,10 @@ export async function ConversationList({ userId }: { userId: string }) {
       conversation_reads: {
         where: { userId },
         take: 1,
+      },
+      silencios: {
+        where: { user_id: userId, ...silencioValendo(new Date()) },
+        select: { ate: true },
       },
       conversation_tags: {
         include: { tag: true },

@@ -1,10 +1,12 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, MoreVertical } from 'lucide-react'
+import { ArrowLeft, BellOff, MoreVertical } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
 import { naoPrecisaDeResposta, pausarIa, retomarIa } from '../actions/conversation'
+import { reativarAvisos, silenciar } from '../actions/silencio'
+import { PRAZOS_DE_SILENCIO, type PrazoDeSilencio } from '@/lib/whatsapp/silencio-prazos'
 import { getContactInitials } from '@/lib/utils'
 import type { WaContact, WaConversation } from '@prisma/client'
 import type { TagWithMeta } from './types'
@@ -41,9 +43,11 @@ interface ContactHeaderProps {
   responsavel?:  ResponsavelEfetivo | null
   /** Ids de quem da equipe viu a conversa (etapa 7), calculado no servidor. */
   viram?:        string[]
+  /** Silêncios valendo nesta conversa (etapa 8b). */
+  silencios?:    { user_id: string; ate: Date | null }[]
 }
 
-export function ContactHeader({ contact, conversation, showBackButton, currentTags = [], responsavel = null, viram = [] }: ContactHeaderProps) {
+export function ContactHeader({ contact, conversation, showBackButton, currentTags = [], responsavel = null, viram = [], silencios = [] }: ContactHeaderProps) {
   const router = useRouter()
   const { role, tags, userId, equipe } = useInboxData()
   const availableTags = role !== 'OPERADOR' ? tags : []
@@ -57,6 +61,9 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [searchOpen, setSearchOpen] = useState(false)
   const [iaPausada, setIaPausada] = useState(Boolean(conversation.ia_pausada_em))
   const [togglingIa, setTogglingIa] = useState(false)
+  // Etapa 8b: o meu silêncio nesta conversa
+  const meu = silencios.find((s) => s.user_id === userId)
+  const [silencio, setSilencio] = useState<{ ate: Date | null } | null>(meu ? { ate: meu.ate } : null)
   const [aguardando, setAguardando] = useState(Boolean(conversation.aguardando_desde))
   const [dispensando, setDispensando] = useState(false)
   // M5a: finalizar atendimento (etapa 8)
@@ -65,13 +72,14 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [pendencia, setPendencia] = useState<{ desde: string; confirmacao: string } | null>(null)
 
   // Dados novos do servidor (outra conversa ou refresh) substituem o estado local, sem efeito.
-  const chaveServidor = `${conversation.id}|${String(conversation.aguardando_desde)}|${conversation.status}|${conversation.finalizada_por}|${String(conversation.ia_pausada_em)}`
+  const chaveServidor = `${conversation.id}|${String(conversation.aguardando_desde)}|${conversation.status}|${conversation.finalizada_por}|${String(conversation.ia_pausada_em)}|${meu ? String(meu.ate) : 'sem'}`
   const [chaveVista, setChaveVista] = useState(chaveServidor)
   if (chaveVista !== chaveServidor) {
     setChaveVista(chaveServidor)
     setAguardando(Boolean(conversation.aguardando_desde))
     setFinalizada({ status: conversation.status, por: conversation.finalizada_por })
     setIaPausada(Boolean(conversation.ia_pausada_em))
+    setSilencio(meu ? { ate: meu.ate } : null)
   }
 
   useEffect(() => {
@@ -145,6 +153,19 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
 
   const { active } = useSelectionState()
   const { requestInsert } = useInsertText()
+
+  async function handleSilencio(prazo: PrazoDeSilencio | null) {
+    try {
+      const r = prazo ? await silenciar(conversation.id, prazo) : await reativarAvisos(conversation.id)
+      if (!r.success) throw new Error()
+      setSilencio(prazo ? { ate: r.ate } : null)
+      toast.success(!prazo ? 'Avisos reativados'
+        : prazo === 'sempre' ? 'Conversa silenciada' : `Conversa silenciada por ${PRAZOS_DE_SILENCIO[prazo].rotulo}`)
+      router.refresh()
+    } catch {
+      toast.error('Não foi possível alterar os avisos')
+    }
+  }
 
   async function handleToggleIa() {
     if (togglingIa) return
@@ -234,8 +255,9 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm truncate">
-            {contact.name ?? contact.phone}
+          <p className="flex items-center gap-1.5 font-semibold text-sm">
+            <span className="truncate">{contact.name ?? contact.phone}</span>
+            {silencio && <BellOff className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-label="Avisos silenciados" />}
           </p>
           <p className="text-xs text-muted-foreground">
             {contact.name ? contact.phone : ''}
@@ -292,6 +314,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         iaPausada={iaPausada}
         togglingIa={togglingIa}
         onToggleIa={handleToggleIa}
+        silencio={silencio}
+        onSilencio={handleSilencio}
         onOrcamento={() => setOrcamentoOpen(true)}
         onClear={podeApagar ? () => { setDialogType('clear'); setDialogOpen(true) } : undefined}
         onDelete={podeApagar ? () => { setDialogType('delete'); setDialogOpen(true) } : undefined}

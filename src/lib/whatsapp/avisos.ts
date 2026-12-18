@@ -5,6 +5,7 @@ import { contarAguardando, ehOkOuJoinha } from './aguardando'
 import { ehSoConfirmacao } from './confirmacao'
 import { VALIDADE_MS } from './presenca'
 import { responsaveisEfetivos } from './responsavel'
+import { quemSilenciou } from './silencio'
 
 /**
  * Lembretes de 30 min e 2 h (M8) e reserva atômica de avisos (T-R2.25). Entrega B, etapa 3.
@@ -127,6 +128,7 @@ export async function processarLembretes(
   const entregas = await entregar(db, agora, enviar, validas, {
     chave: (v) => chaveDoLembrete(v.nivel, v.id, v.desde),
     soResponsavel: (v) => v.nivel === 'm30',
+    respeitaSilencio: true,
     montar: montarPush,
   })
   for (const { item, chegou } of entregas) {
@@ -152,6 +154,8 @@ async function entregar<T extends { id: string }>(
   regras: {
     chave: (item: T) => string
     soResponsavel: (item: T) => boolean
+    /** Tira da lista quem silenciou a conversa (etapa 8b). */
+    respeitaSilencio: boolean
     montar: (lista: T[], unreadCount: number) => object
   },
 ): Promise<{ item: T; chegou: number }[]> {
@@ -165,9 +169,15 @@ async function entregar<T extends { id: string }>(
 
   // Só o responsável de hoje (R16) quando a regra pede; sem responsável, ou sem aparelho, vai a todos.
   const responsaveis = await responsaveisEfetivos(db, itens.map((v) => v.id), agora)
+  const silenciados = regras.respeitaSilencio
+    ? await quemSilenciou(db, itens.map((v) => v.id), agora)
+    : new Map<string, Set<string>>()
+  const elegiveis = new Map(itens.map((v) => [v.id, todos.filter((u) => !silenciados.get(v.id)?.has(u))] as const))
   const destinatarios = new Map<string, readonly string[]>(itens.map((v) => {
     const resp = responsaveis.get(v.id)
-    return [v.id, regras.soResponsavel(v) && resp && porUsuario.has(resp.id) ? [resp.id] : todos] as const
+    const lista = elegiveis.get(v.id)!
+    // Responsável sem aparelho ou que silenciou: vai aos outros.
+    return [v.id, regras.soResponsavel(v) && resp && lista.includes(resp.id) ? [resp.id] : lista] as const
   }))
 
   const unreadCount = await contarAguardando(db)
@@ -186,11 +196,11 @@ async function entregar<T extends { id: string }>(
   await enviarRodada(itens, destinatarios)
 
   // Decisão 3: se o responsável tem aparelho, mas nenhum aceitou, o aviso dele cai para todos na mesma rodada.
-  const semResposta = itens.filter((v) => destinatarios.get(v.id)!.length < todos.length && chegouDe(v.id) === 0)
+  const semResposta = itens.filter((v) => destinatarios.get(v.id)!.length < elegiveis.get(v.id)!.length && chegouDe(v.id) === 0)
   if (semResposta.length > 0) {
-    const reserva = new Map(semResposta.map((v) => [v.id, todos.filter((u) => !destinatarios.get(v.id)!.includes(u))] as const))
+    const reserva = new Map(semResposta.map((v) => [v.id, elegiveis.get(v.id)!.filter((u) => !destinatarios.get(v.id)!.includes(u))] as const))
     await enviarRodada(semResposta, reserva)
-    for (const v of semResposta) destinatarios.set(v.id, todos)
+    for (const v of semResposta) destinatarios.set(v.id, elegiveis.get(v.id)!)
   }
 
   const entregas: { item: T; chegou: number }[] = []
@@ -309,6 +319,7 @@ export async function processarJanela24h(db: PrismaClient, agora: Date, enviar: 
   const entregas = await entregar(db, agora, enviar, validas, {
     chave: chaveDaJanela,
     soResponsavel: () => false, // M13b relembra a equipe toda
+    respeitaSilencio: false, // última rede antes de perder o prazo da Meta
     montar: (lista, unreadCount) => montarPushDaJanela(lista, unreadCount, agora),
   })
   for (const { chegou } of entregas) {
@@ -432,7 +443,12 @@ export async function processarAbertura(db: PrismaClient, agora: Date, enviar: E
   }
   if (validas.length === 0) return resultado
 
-  const entregas = await entregar(db, agora, enviar, validas, { chave, soResponsavel: () => false, montar: montarPushDaAbertura })
+  const entregas = await entregar(db, agora, enviar, validas, {
+    chave,
+    soResponsavel: () => false,
+    respeitaSilencio: true,
+    montar: montarPushDaAbertura,
+  })
   for (const { chegou } of entregas) {
     if (chegou === 0) {
       resultado.liberadas++

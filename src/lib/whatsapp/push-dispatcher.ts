@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { contarAguardando } from './aguardando'
 import { concluirAviso, liberarAviso, reservarAviso } from './avisos'
 import { sendPush } from './push-client'
+import { quemSilenciou } from './silencio'
 
 /** Quantos aparelhos aceitaram o push (T-R2.10: "equipe já foi avisada" só se saiu). */
 export type ResultadoPush = { enviados: number; falhas: number }
@@ -23,7 +24,7 @@ export async function dispatchPushForConversation(
   try {
     console.log(`[push-dispatcher] Iniciando envio para conversa ${conversationId}`)
     
-    const subscriptions = await prisma.waPushSubscription.findMany({
+    const inscritas = await prisma.waPushSubscription.findMany({
       where: {
         user: {
           ativo: true,
@@ -38,6 +39,10 @@ export async function dispatchPushForConversation(
         user: { select: { id: true, nome: true, role: true } }
       },
     })
+
+    // Quem silenciou esta conversa não recebe (etapa 8b). Falha na consulta = avisa todos.
+    const silenciados = (await quemSilenciou(prisma, [conversationId])).get(conversationId)
+    const subscriptions = inscritas.filter((s) => !silenciados?.has(s.user.id))
 
     console.log(`[push-dispatcher] Encontradas ${subscriptions.length} subscriptions elegíveis`)
 
