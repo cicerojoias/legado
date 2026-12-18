@@ -82,7 +82,7 @@ Nem todo bloco precisava de resposta (inclui "ok" e agradecimento). "Loja aberta
 - Quem ativa nome de usuário no WhatsApp pode chegar sem `from` e sem `wa_id`. Vem sempre o ID do usuário (`from_user_id` e `contacts[].user_id`). O telefone continua vindo se houve conversa com aquele número nos últimos 30 dias ou se ele está na agenda de contatos que a Meta guarda.
 - Envio para o ID: campo `recipient`, sem `to`. Liberado desde julho de 2026, segundo a página. Trocar de número gera ID novo, avisado por mensagem `system`.
 - Nomes de usuário chegam "gradualmente em 2026"; data para o Brasil **não encontrada**.
-- **Teste local de 18/12** (dados inventados, `scripts/test-webhook-sem-telefone.ts`, fora do git): sem telefone, a mensagem **não é gravada e não gera aviso**, tanto de cliente novo quanto de cliente já conhecido. A rota devolve 500 e o reenvio falha igual. Reação, status e mensagens comuns seguem funcionando.
+- **Teste local de 18/12** (dados inventados, `scripts/test-webhook-sem-telefone.ts`, fora do git): sem telefone, a mensagem **não é gravada e não gera aviso**, tanto de cliente novo quanto de cliente já conhecido. A rota devolve 500 e o reenvio falha igual. Status e mensagens comuns seguem funcionando; a reação só funcionava por acaso (o filtro por telefone sumia).
 - **Produção:** nenhum erro 500 no webhook em 30 dias (18/11 a 18/12).
 
 **Uber (M15a-2)** ([proteção](https://www.uber.com/pt-BR/blog/uber-envios-protecao-de-item), [envios](https://www.uber.com/pt-BR/blog/uber-envios-receba-solicitacoes-de-envio-de-artigos-pessoais-por-meio-do-app-da-uber))
@@ -105,7 +105,7 @@ Nem todo bloco precisava de resposta (inclui "ok" e agradecimento). "Loja aberta
 Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok quando a regra pede, deploy acompanhado e teste logado.
 
 ### Antes da C
-0. **Cliente sem telefone** (aguarda ok): guardar o ID da Meta no contato, reconhecer o cliente pelo ID ou pelo telefone, aceitar contato sem telefone, enviar por `recipient` (texto, mídia, reação, modelo, encaminhar, boas-vindas) e tratar a troca de número. Mexe no banco: SQL só com acréscimos e telefone opcional, backup restaurado e ok. Pronto: o teste local passa e cliente conhecido não vira contato duplicado.
+0. **Cliente sem telefone** (código pronto na v0.21.32; falta banco de produção e publicação, com ok): guardar o ID da Meta no contato, reconhecer o cliente pelo ID ou pelo telefone, aceitar contato sem telefone, enviar por `recipient` (texto, mídia, reação, modelo, encaminhar, boas-vindas) e tratar a troca de número. Mexe no banco: SQL só com acréscimos e telefone opcional, backup restaurado e ok. Pronto: o teste local passa e cliente conhecido não vira contato duplicado.
 
 ### C1: a IA ajuda a equipe (nada vai ao cliente)
 1. **Base e prompt alinhados**, conferência no código e mascaramento. Sem custo. Pronto: testes locais das travas.
@@ -140,7 +140,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
 ## Decisões abertas
 Uma por mensagem, nesta ordem:
 1. ~~Dividir em C1 e C2.~~ **Decidido em 18/12/2026:** duas partes seguidas, C1 e depois C2.
-   - Entrou na frente: quando corrigir o cliente sem telefone (etapa 0).
+   - Entrou na frente: cliente sem telefone (etapa 0). **Decidido em 18/12/2026:** corrigir antes da C1.
 2. Fechar a R12 (política da OpenAI).
 3. Ok para o teste M18 (dados, destino e valor).
 4. Meta: limite de 1.000 e resposta em uma ou várias mensagens.
@@ -152,8 +152,12 @@ Uma por mensagem, nesta ordem:
 
 Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11), texto e 10 min da M17 (etapa 12).
 
-**Conferências do Richard (não são decisões):** forma de pagamento e preço no painel da Meta; compartilhamento de dados desligado na conta da OpenAI.
+**Conferências do Richard (18/12/2026):** OpenAI com o compartilhamento de dados desligado; Meta com cartão cadastrado ("aparentemente ok"). Falta só o preço por mensagem no Brasil.
 
 ## Andamento
 - 18/12/2026: investigação e plano. Leitura dos planos e do código, contagens na cópia local do backup, páginas oficiais da OpenAI, Meta e Uber. Nada codificado.
 - 18/12/2026: decisão 1 fechada (C1 e depois C2). Falha do cliente sem telefone confirmada em teste local; sem caso na produção em 30 dias.
+- 18/12/2026, etapa 0 (local): `prisma/sql/cliente-sem-telefone.sql` (colunas `meta_user_id` e `username`; telefone opcional; CHECK exige telefone ou ID). Ensaio em cópia do backup de 18/12: aplicar e desfazer com 693 contatos, 693 conversas e 9.488 mensagens iguais. Testes: 17 novos, 14 do webhook e 6 do menu; `tsc` e build limpos.
+  - Regras: com telefone, o envio é idêntico ao de antes; sem telefone, vai pelo ID. ID e telefone em contatos diferentes não são juntados: vale o do ID, com aviso no log. O status do que a equipe envia também ensina o ID. Troca de número segue na mesma conversa e não gera boas-vindas.
+  - **Não provado:** envio real pelo ID. A Meta não diz se a versão v22.0 (a nossa) aceita `recipient`. Receber não depende disso.
+  - Limite: quem não escrever nem receber mensagem antes de o telefone sumir volta como conversa nova.
