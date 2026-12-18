@@ -1,6 +1,6 @@
 # Portfólio dentro da conversa do WhatsApp
 
-Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o modelo, escolhe a largura, vê a prévia e envia a foto com legenda. Estado em 18/12/2026: tela aprovada pelo Richard, código pronto e testado no computador (v0.21.34). Site publicado; **Legado aguarda ok para publicar**. O visual novo do inbox (v0.21.33) está no ar e foi aprovado pelo Richard.
+Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o modelo, escolhe a largura, vê a prévia e envia a foto com legenda. Estado em 18/12/2026: tela aprovada pelo Richard, código pronto e testado no computador (v0.21.34). Site e Legado **publicados**; falta conferir o primeiro envio real. O visual novo do inbox (v0.21.33) está no ar e foi aprovado pelo Richard.
 
 ## Decidido pelo Richard
 
@@ -51,7 +51,7 @@ Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o mo
 2. [x] Site publicado em 18/12/2026 (commit 9fccd75): as 33 peças da API conferem com as páginas no ar.
 3. [x] Legado: código pronto.
 4. [x] Testes no computador.
-5. [ ] Publicar o Legado com ok e conferir nos logs o primeiro envio real da equipe.
+5. [x] Legado publicado em 18/12/2026 (v0.21.34, commit 9000dbf). [ ] Conferir nos logs o primeiro envio real da equipe.
 
 ## Trabalho em paralelo
 
