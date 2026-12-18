@@ -38,7 +38,7 @@ Nem todo bloco precisava de resposta (inclui "ok" e agradecimento). "Loja aberta
 | T-R2.9: presença | no ar, mas sair do chat apaga o registro (`presenca.ts`) | ajustar: guardar a hora da saída, para cumprir "abriu e saiu = +2 min" (M11) |
 | M11: "cancela se alguém está digitando" | não existe medição de digitação | descartar; a presença já cobre |
 | M12: só liga depois dos lembretes | lembretes funcionando (44 enviados até 18/12) | cumprido |
-| M12: cobrança do cliente ("oi?") avisa todos | todo texto do cliente já gera push para todos (M7) | descartar o push extra; fica só o destaque na lista |
+| M12: cobrança do cliente ("oi?") avisa todos | toda mensagem já gera push para todos (M7), menos para quem silenciou a conversa (8b) | proposta: sem push extra, só destaque na lista; depende da decisão 6 |
 | M13: texto do aviso de fechado | recusado em 08/12 | refazer: primeira pessoa, sem abrir com "fechado" e sem afirmar que é uma pessoa. Seguem valendo R18 (nunca cita domingo) e uma vez por período |
 | M13c: etiqueta "não responder" | descartada na 8b; existe "silenciar", por pessoa | silenciar **não** cala a IA; para isso existe "Pausar IA" |
 | R14: três chaves | colunas criadas e desligadas; nenhum código lê e não há tela | construir tela (ADMIN+), registro em Log e leitura a cada envio |
