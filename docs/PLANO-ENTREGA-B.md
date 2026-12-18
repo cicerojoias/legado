@@ -21,7 +21,7 @@ Resumo:
 - **Modo antigo da IA (R1):** desligado na B; o botão vira "Pausar / Retomar IA" (T-R2.3: campo novo de pausa, sem herdar `ia_ativa`).
 
 ## Decisões abertas
-- Silenciar conversa (nos três pontinhos, por conta): em discussão; a etiqueta "não responder" foi descartada (Richard, 18/12).
+- Etapa 8b (silenciar): o que o silêncio cala (mensagens novas, lembretes, abertura; a janela de 24 h deveria passar sempre).
 
 ## Andamento
 - 09/12/2026, etapa 2 (até o ensaio): `prisma/sql/entrega-b-avisos.sql` (gerado com `prisma migrate diff`, + CHECKs e RLS). Acrescenta 5 colunas em `wa_conversations`/`wa_settings` (`ia_pausada_em/por`; chaves R14 `chave_sugestoes`, `chave_envio_automatico`, `chave_aviso_fechado`, todas desligadas) e 3 tabelas vazias: `wa_avisos` (reserva atômica por `chave` única), `wa_presencas`, `wa_promessas`. Ensaio na cópia `entrega_b_copia` (dump de 06/12, UTC; 661 conversas, 8.959 mensagens): aplicar, diff do Prisma vazio, RLS ligado, 0 grants para anon/authenticated, reserva repetida = 0 linhas, CHECK recusa origem inválida, rollback, reaplicar, contagens iguais. `tsc` limpo. `prisma/sql/agendador-1min.sql` escrito, **não aplicar** antes da rota `/api/cron/avisos` (etapa 3). Backup de produção: `scripts/backup-producao.sh`.
@@ -91,6 +91,10 @@ Pronto quando: plano escrito e apontado pelo plano da triagem.
 - Sem mensagem ao cliente na B. Equipe avisada por push quando chega mensagem com a loja fechada e de novo na abertura, se ninguém respondeu (agrupado, reservado pela chave única).
 - Proteções da M13c (equipe ativa, IA pausada, agradecimento/figurinha, etiqueta "não responder") valem para o push. Chave R14 do envio ao cliente fica criada e desligada, para a C.
 - Pronto quando: testes locais das proteções e do não duplicar.
+
+### 8b. Silenciar conversa (depois da 8)
+- Decidido (18/12, Richard): nos três pontinhos, por conta; prazo escolhido na hora (8 h, 1 semana, sempre). Substitui a etiqueta "não responder", descartada.
+- Cuidados: marca visível na lista e no chat; responsável silenciado = lembrete de 30 min vai aos outros; todos silenciados não pode deixar sem aviso a janela de 24 h. Muda o banco (backup, restauração e ok).
 
 ### 9. Fechamento
 Conferências logadas, versão, registro aqui e no plano da triagem.
