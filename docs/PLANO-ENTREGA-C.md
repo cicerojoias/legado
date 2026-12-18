@@ -1,11 +1,12 @@
 # Plano: Entrega C do módulo de conversas (IA)
 
 Resumo (18/12/2026):
-- **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Proposta: dividir em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
+- **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
 - **Estado:** só investigação e plano. Nada codificado, nenhum banco alterado, nenhuma chamada paga.
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
+- **Falha a corrigir antes da C:** a Meta pode mandar mensagem **sem o telefone** do cliente, e hoje o sistema não grava essa mensagem nem avisa a equipe. Ainda não aconteceu na loja (etapa 0).
 - **Base:** [PLANO-TRIAGEM-IA.md](./PLANO-TRIAGEM-IA.md) (R vence M, M vence T), [PLANO-ENTREGA-B.md](./PLANO-ENTREGA-B.md), [ATENDENTE-IA-FAQ.md](./ATENDENTE-IA-FAQ.md). As decisões são citadas pelo código, sem copiar o texto.
 - **Limites:** teste até R$1 (M18/M21) e só com ok na hora; R$40/mês (R3); banco só com acréscimos, backup restaurado e ok; nada automático ao cliente sem ok explícito.
 
@@ -77,6 +78,13 @@ Nem todo bloco precisava de resposta (inclui "ok" e agradecimento). "Loja aberta
 - A proibição de IA mira quem oferece a IA como produto principal, não o atendimento de uma loja. Dados não podem treinar modelos de terceiros.
 - Não encontramos obrigação de avisar que é IA. Vale a M17: nunca fingir ser uma pessoa.
 
+**Meta, cliente sem telefone** ([documentação](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids))
+- Quem ativa nome de usuário no WhatsApp pode chegar sem `from` e sem `wa_id`. Vem sempre o ID do usuário (`from_user_id` e `contacts[].user_id`). O telefone continua vindo se houve conversa com aquele número nos últimos 30 dias ou se ele está na agenda de contatos que a Meta guarda.
+- Envio para o ID: campo `recipient`, sem `to`. Liberado desde julho de 2026, segundo a página. Trocar de número gera ID novo, avisado por mensagem `system`.
+- Nomes de usuário chegam "gradualmente em 2026"; data para o Brasil **não encontrada**.
+- **Teste local de 18/12** (dados inventados, `scripts/test-webhook-sem-telefone.ts`, fora do git): sem telefone, a mensagem **não é gravada e não gera aviso**, tanto de cliente novo quanto de cliente já conhecido. A rota devolve 500 e o reenvio falha igual. Reação, status e mensagens comuns seguem funcionando.
+- **Produção:** nenhum erro 500 no webhook em 30 dias (18/11 a 18/12).
+
 **Uber (M15a-2)** ([proteção](https://www.uber.com/pt-BR/blog/uber-envios-protecao-de-item), [envios](https://www.uber.com/pt-BR/blog/uber-envios-receba-solicitacoes-de-envio-de-artigos-pessoais-por-meio-do-app-da-uber))
 - A proteção **exclui "metais ou pedras preciosas"**, e a Uber diz não responder pelos itens. Na prática, perda de joia pode ficar com a loja.
 - Santa Rita e Bayeux não aparecem nas páginas lidas; a cobertura se confere no app.
@@ -95,6 +103,9 @@ Nem todo bloco precisava de resposta (inclui "ok" e agradecimento). "Loja aberta
 
 ## Etapas
 Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok quando a regra pede, deploy acompanhado e teste logado.
+
+### Antes da C
+0. **Cliente sem telefone** (aguarda ok): guardar o ID da Meta no contato, reconhecer o cliente pelo ID ou pelo telefone, aceitar contato sem telefone, enviar por `recipient` (texto, mídia, reação, modelo, encaminhar, boas-vindas) e tratar a troca de número. Mexe no banco: SQL só com acréscimos e telefone opcional, backup restaurado e ok. Pronto: o teste local passa e cliente conhecido não vira contato duplicado.
 
 ### C1: a IA ajuda a equipe (nada vai ao cliente)
 1. **Base e prompt alinhados**, conferência no código e mascaramento. Sem custo. Pronto: testes locais das travas.
@@ -128,7 +139,8 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
 
 ## Decisões abertas
 Uma por mensagem, nesta ordem:
-1. Dividir em C1 e C2.
+1. ~~Dividir em C1 e C2.~~ **Decidido em 18/12/2026:** duas partes seguidas, C1 e depois C2.
+   - Entrou na frente: quando corrigir o cliente sem telefone (etapa 0).
 2. Fechar a R12 (política da OpenAI).
 3. Ok para o teste M18 (dados, destino e valor).
 4. Meta: limite de 1.000 e resposta em uma ou várias mensagens.
@@ -144,3 +156,4 @@ Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11
 
 ## Andamento
 - 18/12/2026: investigação e plano. Leitura dos planos e do código, contagens na cópia local do backup, páginas oficiais da OpenAI, Meta e Uber. Nada codificado.
+- 18/12/2026: decisão 1 fechada (C1 e depois C2). Falha do cliente sem telefone confirmada em teste local; sem caso na produção em 30 dias.
