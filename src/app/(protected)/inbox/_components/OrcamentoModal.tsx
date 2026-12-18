@@ -261,7 +261,7 @@ export function OrcamentoModal({ open, onClose, onInsert }: OrcamentoModalProps)
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
+            className="size-10 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />

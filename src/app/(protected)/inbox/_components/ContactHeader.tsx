@@ -57,7 +57,6 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [actionsOpen, setActionsOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialogType, setDialogType] = useState<'clear' | 'delete' | null>(null)
-  const [orcamentoOpen, setOrcamentoOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [iaPausada, setIaPausada] = useState(Boolean(conversation.ia_pausada_em))
   const [togglingIa, setTogglingIa] = useState(false)
@@ -152,7 +151,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const quemFinalizou = finalizada.por === userId ? 'você' : equipe.find((p) => p.id === finalizada.por)?.nome
 
   const { active } = useSelectionState()
-  const { requestInsert } = useInsertText()
+  const { requestInsert, orcamentoOpen, setOrcamentoOpen } = useInsertText()
 
   async function handleSilencio(prazo: PrazoDeSilencio | null) {
     try {

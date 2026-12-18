@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useRef, useLayoutEffect, useCallback, useEffect } from 'react'
-import { Send, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Sparkles } from 'lucide-react'
+import { Send, Plus, Calculator, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Sparkles } from 'lucide-react'
+import { DropdownMenu } from 'radix-ui'
 import { toast } from 'sonner'
 import { parecePromessa, prazoSugerido } from '@/lib/whatsapp/promessa-texto'
 import { sugerirLembrete } from './PromessasCard'
@@ -55,6 +56,8 @@ interface MediaPreview {
   fileName: string
 }
 
+const menuItemClass = 'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm outline-none focus:bg-muted'
+
 export function MessageInput({ conversationId, onMessageSent, replyTo, onClearReply, onOpenAssistente }: MessageInputProps) {
   const { userId } = useInboxData()
   const [text, setText] = useState('')
@@ -62,7 +65,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   const mediaSendLockRef = useRef(false)
 
   // Injeta texto gerado pelo OrcamentoModal no textarea
-  const { pendingText, clearPendingText } = useInsertText()
+  const { pendingText, clearPendingText, setOrcamentoOpen } = useInsertText()
   useEffect(() => {
     if (!pendingText) return
     setText(pendingText)
@@ -407,7 +410,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           </div>
           <button
             onClick={onClearReply}
-            className="mt-1 w-7 h-7 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors shrink-0"
+            className="mt-1 size-10 shrink-0 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
             aria-label="Cancelar resposta"
           >
             <X className="w-3.5 h-3.5" />
@@ -418,7 +421,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       {/* Preview da mídia selecionada */}
       {mediaPreview && (
         <div className="flex items-center gap-2 px-4 pt-2 pb-1">
-          <div className="flex items-center gap-2 flex-1 rounded-xl bg-muted/60 border px-3 py-2 text-sm">
+          <div className="flex items-center gap-2 min-w-0 flex-1 rounded-xl bg-muted/60 border px-3 py-2 text-sm">
             {mediaPreview.mimeType.startsWith('image/') ? (
               <>
                 <ImageIcon className="w-4 h-4 text-blue-500 shrink-0" />
@@ -444,7 +447,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           </div>
           <button
             onClick={cancelMedia}
-            className="w-7 h-7 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
+            className="size-10 shrink-0 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -454,7 +457,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       {/* Barra de gravação de áudio */}
       {recording && (
         <div className="flex items-center gap-3 px-4 pt-2 pb-1">
-          <div className="flex items-center gap-2 flex-1 rounded-xl bg-red-500/10 border border-red-500/30 px-3 py-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1 rounded-xl bg-red-500/10 border border-red-500/30 px-3 py-2">
             <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <span className="text-sm text-red-600 font-medium">
               Gravando... {String(Math.floor(recordSeconds / 60)).padStart(2, '0')}:{String(recordSeconds % 60).padStart(2, '0')}
@@ -473,7 +476,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       )}
 
       {/* Input principal */}
-      <div className="flex items-end gap-2 px-4 py-3">
+      <div className="flex items-end gap-1 px-2 py-2">
         {/* Input oculto para seleção de arquivo */}
         <input
           ref={fileInputRef}
@@ -487,21 +490,33 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
         <button
           onClick={onOpenAssistente}
           disabled={recording || isUploading || !!mediaPreview}
-          className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-purple-500/10 hover:text-purple-500 transition-colors disabled:opacity-30 cursor-pointer"
+          className="shrink-0 size-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-purple-500/10 hover:text-purple-500 transition-colors disabled:opacity-30 cursor-pointer"
           title="Assistente IA"
         >
           <Sparkles className="w-[18px] h-[18px]" />
         </button>
 
-        {/* Botão de anexo (clip) */}
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={recording || isUploading || !!mediaPreview}
-          className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-colors disabled:opacity-30 cursor-pointer"
-          title="Anexar arquivo"
-        >
-          <Paperclip className="w-[18px] h-[18px]" />
-        </button>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            disabled={recording || isUploading || !!mediaPreview}
+            className="grid size-10 shrink-0 place-items-center rounded-full text-primary hover:bg-muted disabled:opacity-30"
+            title="Mais opções"
+          >
+            <Plus className="size-5" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content side="top" align="start" sideOffset={8} collisionPadding={8} className="z-[60] min-w-44 rounded-xl border bg-card p-1 shadow-lg">
+              <DropdownMenu.Item className={menuItemClass} onSelect={() => fileInputRef.current?.click()}>
+                <Paperclip className="size-4 text-primary" />
+                Anexar arquivo
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className={menuItemClass} onSelect={() => setOrcamentoOpen(true)}>
+                <Calculator className="size-4 text-primary" />
+                Orçamento
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
 
         {/* Textarea de texto */}
         <textarea
@@ -512,7 +527,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           placeholder={mediaPreview ? 'Legenda (opcional)...' : 'Mensagem...'}
           rows={1}
           disabled={recording}
-          className="flex-1 resize-none rounded-2xl border bg-muted/40 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/30 max-h-[140px] leading-5 hover:cursor-text [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
+          className="min-w-0 flex-1 resize-none rounded-2xl border bg-muted/40 px-3 py-2.5 text-base md:text-sm outline-none focus:ring-2 focus:ring-primary/30 max-h-[140px] leading-5 hover:cursor-text [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
         />
 
         {/* Botão de microfone (toggle gravar / parar) */}
