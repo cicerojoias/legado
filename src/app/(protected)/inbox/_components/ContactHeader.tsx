@@ -255,7 +255,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         {/* Info */}
         <div className="flex-1 min-w-0">
           <p className="flex items-center gap-1.5 font-semibold text-sm">
-            <span className="truncate">{contact.name ?? contact.phone}</span>
+            <span className="truncate" title={contact.name ?? contact.phone}>{contact.name ?? contact.phone}</span>
             {silencio && <BellOff className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-label="Avisos silenciados" />}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -294,7 +294,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
           )}
         </div>
         {estaFinalizada && (
-          <p className="flex w-full min-h-10 px-2 items-center gap-x-1.5 text-xs text-muted-foreground mt-0.5">
+          <p className="flex w-full min-h-10 px-2 items-center gap-x-1.5 text-xs text-muted-foreground">
             <span className="min-w-0 truncate">Atendimento finalizado{quemFinalizou ? ` por ${quemFinalizou}` : ''}</span>
             {podeDesfazer && (
               <button

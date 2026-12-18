@@ -649,7 +649,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       {pendingCount > 0 && (
         <button
           onClick={handleJumpToBottom}
-          className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold px-3 py-1.5 shadow-lg hover:bg-primary/90 transition-colors"
+          className="absolute bottom-4 right-4 min-h-10 flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold px-3 py-1.5 shadow-lg hover:bg-primary/90 transition-colors"
         >
           <ChevronDown className="w-3.5 h-3.5" />
           {pendingCount}

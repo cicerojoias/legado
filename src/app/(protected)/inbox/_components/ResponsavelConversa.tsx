@@ -117,6 +117,7 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
       <div className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
         <UserRound className="size-4 shrink-0" aria-label="Responsável" />
         <span className="truncate font-medium text-foreground" title={responsavel?.nome}>
+          {responsavel && <span className="hidden xl:inline text-muted-foreground">Responsável: </span>}
           {responsavel ? (responsavel.id === userId ? 'Você' : responsavel.nome) : 'Sem responsável'}
         </span>
         {pessoas.length > 0 && (

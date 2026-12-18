@@ -72,6 +72,11 @@ export function ConversationTagPanel({ conversationId, currentTags, availableTag
         className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs text-primary hover:bg-muted"
         aria-label={`Etiquetas da conversa (${currentTags.length})`}
       >
+        {currentTags.length > 0 && (
+          <span className="hidden max-w-56 truncate xl:block">
+            {currentTags.map(({ tag }) => tag.name).join(' · ')}
+          </span>
+        )}
         <Tags className="size-4" />
         {currentTags.length}
       </Popover.Trigger>

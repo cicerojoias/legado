@@ -25,7 +25,7 @@ export function InboxShell({ sidebar, children }: { sidebar: React.ReactNode; ch
       <div
         className={cn(
           'flex h-full min-w-0 w-full md:w-auto',
-          inChat && 'max-md:absolute max-md:inset-0 max-md:invisible max-md:pointer-events-none'
+          inChat && 'md:max-lg:max-w-[42%] max-md:absolute max-md:inset-0 max-md:invisible max-md:pointer-events-none'
         )}
       >
         {sidebar}

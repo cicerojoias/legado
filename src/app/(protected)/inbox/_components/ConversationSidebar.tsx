@@ -146,7 +146,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
   const hasResults = results && (results.contacts.length > 0 || results.messages.length > 0)
 
   return (
-    <div className="w-full md:w-[360px] md:border-r flex flex-col h-full overflow-hidden">
+    <div className="w-full min-w-0 md:w-[360px] md:border-r flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="flex items-center gap-2 pl-3 pr-1 py-2 shrink-0">
         <WhatsAppIcon className="w-5 h-5 text-primary shrink-0" />
