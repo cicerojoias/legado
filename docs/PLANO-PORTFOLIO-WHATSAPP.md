@@ -1,6 +1,6 @@
 # Portfólio dentro da conversa do WhatsApp
 
-Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o modelo, escolhe a largura, vê a prévia e envia a foto com legenda. Estado em 18/12/2026: tela aprovada pelo Richard, código pronto e testado no computador (v0.21.34), **nada publicado**. O visual novo do inbox (v0.21.33) está no ar e foi aprovado pelo Richard.
+Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o modelo, escolhe a largura, vê a prévia e envia a foto com legenda. Estado em 18/12/2026: tela aprovada pelo Richard, código pronto e testado no computador (v0.21.34). Site publicado; **Legado aguarda ok para publicar**. O visual novo do inbox (v0.21.33) está no ar e foi aprovado pelo Richard.
 
 ## Decidido pelo Richard
 
@@ -32,7 +32,7 @@ Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o mo
 
 ## Implementação
 
-- Site: branch local `portfolio-larguras-api`. Cada peça da API ganhou `link`, `defaultWidth` e `widths` (`width`, `mainImage`, `link`). Regra única em `portfolioWidths` (`lib/portfolio-visibility.ts`), usada também pela página da peça.
+- Site, no ar: Cada peça da API ganhou `link`, `defaultWidth` e `widths` (`width`, `mainImage`, `link`). Regra única em `portfolioWidths` (`lib/portfolio-visibility.ts`), usada também pela página da peça.
 - Legado: leitura em `src/lib/whatsapp/portfolio.ts`, busca e legenda em `portfolio-texto.ts`, permissão em `inbox/actions/portfolio.ts`, janela em `PortfolioDialog.tsx` e upload em `usarFotoPortfolio` (`MessageInput.tsx`).
 - O link sempre leva `?largura=`, inclusive na principal: continua certo se a largura principal mudar no site.
 - Legenda acima de 1.024 caracteres é barrada antes do envio, para qualquer anexo.
@@ -48,7 +48,7 @@ Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o mo
 ## Andamento
 
 1. [x] Desenho aprovado.
-2. [x] Site: código pronto. [ ] Publicar com ok.
+2. [x] Site publicado em 18/12/2026 (commit 9fccd75): as 33 peças da API conferem com as páginas no ar.
 3. [x] Legado: código pronto.
 4. [x] Testes no computador.
 5. [ ] Publicar o Legado com ok e conferir nos logs o primeiro envio real da equipe.
