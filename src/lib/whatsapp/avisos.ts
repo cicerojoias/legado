@@ -355,17 +355,12 @@ function montarPushDaJanela(lista: NaJanela[], unreadCount: number, agora: Date)
 // Na chegada vale o push de mensagem (M7), sem mudança. Nada vai ao cliente.
 
 const EQUIPE_ATIVA_MS = 30 * 60 * 1000
-const MENU_APOS_BOAS_VINDAS_MS = 48 * HORA_MS
 
-/** Mensagem que sozinha não cobra a equipe: figurinha, agradecimento ou número do menu (R19). */
-function dispensavel(m: { type: string; content: string | null; created_at: Date }, boasVindas: Date | null): boolean {
+/** Mensagem que sozinha não cobra a equipe: figurinha ou agradecimento (M13c). Número do menu cobra. */
+function dispensavel(m: { type: string; content: string | null }): boolean {
   if (m.type === 'sticker') return true
   if (m.type !== 'text') return false
   const texto = m.content?.trim() ?? ''
-  if (boasVindas && /^\/?[0-5]$/.test(texto)) {
-    const idade = m.created_at.getTime() - boasVindas.getTime()
-    if (idade >= 0 && idade <= MENU_APOS_BOAS_VINDAS_MS) return true
-  }
   // "Ok"/👍 fica de fora do agradecimento: pode ser o aceite de um orçamento (R20).
   return ehSoConfirmacao(texto) && !ehOkOuJoinha(texto)
 }
@@ -404,14 +399,15 @@ export async function processarAbertura(db: PrismaClient, agora: Date, enviar: E
       },
       select: {
         id: true,
-        welcome_sent_at: true,
+        aguardando_desde: true,
         contact: { select: { name: true } },
         messages: { where: noPeriodo, select: { type: true, content: true, created_at: true } },
       },
       orderBy: { aguardando_desde: 'asc' },
     })
     return conversas
-      .filter((c) => c.messages.some((m) => !dispensavel(m, c.welcome_sent_at)))
+      // Só o que ainda está pendente: o que veio antes do selo já foi respondido.
+      .filter((c) => c.messages.some((m) => m.created_at >= c.aguardando_desde! && !dispensavel(m)))
       .map((c): NaAbertura => ({ id: c.id, nome: c.contact.name?.trim() || 'Cliente' }))
   }
   const chave = (v: NaAbertura) => `abertura:${v.id}:${expediente.abriu.getTime()}`
