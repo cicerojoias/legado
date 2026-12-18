@@ -43,7 +43,7 @@ function pedeRetorno(mensagem: Mensagem) {
   return mensagem.type !== 'text' || /[?？]|\bR\$\s*\d/i.test(mensagem.content ?? '')
 }
 
-function ehOkOuJoinha(texto: string | null) {
+export function ehOkOuJoinha(texto: string | null) {
   return /^(?:ok(?:ay|k|ok)?\b|👍)/iu.test(texto?.trim() ?? '')
 }
 

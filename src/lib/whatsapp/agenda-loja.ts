@@ -384,6 +384,24 @@ export function janelaParaLembretes(iso: string, marcacoes: MarcacaoDia[] = []):
   return janelaDoDia(iso, marcacoes)
 }
 
+/**
+ * Expediente em andamento (janela dos lembretes) e o fechamento anterior: entre os dois a loja esteve
+ * fechada. Null se a loja está fechada agora. Sem expediente anterior em 14 dias, conta os 14 dias.
+ */
+export function aberturaAtual(now: Date, marcacoes: MarcacaoDia[] = []): { abriu: Date; fechouAntes: Date } | null {
+  const hoje = agoraEmRecife(now).iso
+  const janela = janelaParaLembretes(hoje, marcacoes)
+  if (!janela) return null
+  const abriu = instanteEmRecife(hoje, janela.abre)
+  if (now < abriu || now >= instanteEmRecife(hoje, janela.fecha)) return null
+  for (let i = 1; i <= 14; i++) {
+    const iso = somarDias(hoje, -i)
+    const anterior = janelaParaLembretes(iso, marcacoes)
+    if (anterior) return { abriu, fechouAntes: instanteEmRecife(iso, anterior.fecha) }
+  }
+  return { abriu, fechouAntes: instanteEmRecife(somarDias(hoje, -14), 0) }
+}
+
 /** Minutos de loja aberta entre dois instantes (janela dos lembretes). Olha no máximo 60 dias. */
 export function minutosAbertosEntre(desde: Date, ate: Date, marcacoes: MarcacaoDia[] = []): number {
   if (ate <= desde) return 0

@@ -1,7 +1,9 @@
 import type { PrismaClient } from '@prisma/client'
 import { marcacoesEntre } from '@/lib/loja/dias-core'
-import { agoraEmRecife, instanteEmRecife, minutosAbertosEntre, somarDias } from './agenda-loja'
-import { contarAguardando } from './aguardando'
+import { aberturaAtual, agoraEmRecife, instanteEmRecife, minutosAbertosEntre, somarDias } from './agenda-loja'
+import { contarAguardando, ehOkOuJoinha } from './aguardando'
+import { ehSoConfirmacao } from './confirmacao'
+import { VALIDADE_MS } from './presenca'
 import { responsaveisEfetivos } from './responsavel'
 
 /**
@@ -345,6 +347,118 @@ function montarPushDaJanela(lista: NaJanela[], unreadCount: number, agora: Date)
     ...base,
     title: `${lista.length} conversas com a janela de 24 h fechando`,
     body: `${nomes}${resto}. A primeira fecha ${quandoFecha(lista[0].vence, agora)}.`,
+    url: '/inbox',
+  }
+}
+
+// ── Loja fechada: aviso à equipe na abertura (M13, etapa 8) ────────────────────────────────────────
+// Na chegada vale o push de mensagem (M7), sem mudança. Nada vai ao cliente.
+
+const EQUIPE_ATIVA_MS = 30 * 60 * 1000
+const MENU_APOS_BOAS_VINDAS_MS = 48 * HORA_MS
+
+/** Mensagem que sozinha não cobra a equipe: figurinha, agradecimento ou número do menu (R19). */
+function dispensavel(m: { type: string; content: string | null; created_at: Date }, boasVindas: Date | null): boolean {
+  if (m.type === 'sticker') return true
+  if (m.type !== 'text') return false
+  const texto = m.content?.trim() ?? ''
+  if (boasVindas && /^\/?[0-5]$/.test(texto)) {
+    const idade = m.created_at.getTime() - boasVindas.getTime()
+    if (idade >= 0 && idade <= MENU_APOS_BOAS_VINDAS_MS) return true
+  }
+  // "Ok"/👍 fica de fora do agradecimento: pode ser o aceite de um orçamento (R20).
+  return ehSoConfirmacao(texto) && !ehOkOuJoinha(texto)
+}
+
+export type ResultadoAbertura = { candidatas: number; avisadas: number; liberadas: number; aparelhos: number }
+
+type NaAbertura = { id: string; nome: string }
+
+/**
+ * Só durante o expediente: conversas ainda "Aguardando nós" com mensagem do cliente recebida desde o
+ * fechamento anterior. Uma vez por conversa e por abertura. Não avisa com alguém no chat, resposta
+ * humana há menos de 30 min ou IA pausada (M13c).
+ */
+export async function processarAbertura(db: PrismaClient, agora: Date, enviar: EnviarPush): Promise<ResultadoAbertura> {
+  const resultado: ResultadoAbertura = { candidatas: 0, avisadas: 0, liberadas: 0, aparelhos: 0 }
+  const hoje = agoraEmRecife(agora).iso
+  const marcacoes = await marcacoesEntre(db, somarDias(hoje, -14), hoje)
+  const expediente = aberturaAtual(agora, marcacoes)
+  if (!expediente) return resultado
+  const noPeriodo = { direction: 'inbound', type: { not: 'deleted' }, created_at: { gte: expediente.fechouAntes, lt: expediente.abriu } }
+  const pendentes = { status: { not: 'resolved' }, aguardando_desde: { not: null }, ia_pausada_em: null }
+
+  const buscar = async (ids?: string[]) => {
+    const conversas = await db.waConversation.findMany({
+      where: {
+        ...(ids ? { id: { in: ids } } : {}),
+        ...pendentes,
+        messages: { some: noPeriodo },
+        presencas: { none: { visto_em: { gt: new Date(agora.getTime() - VALIDADE_MS) } } },
+        NOT: { messages: { some: {
+          direction: 'outbound',
+          status: { in: ['sent', 'delivered', 'read'] },
+          sent_by: { notIn: ['ai'] },
+          created_at: { gt: new Date(agora.getTime() - EQUIPE_ATIVA_MS) },
+        } } },
+      },
+      select: {
+        id: true,
+        welcome_sent_at: true,
+        contact: { select: { name: true } },
+        messages: { where: noPeriodo, select: { type: true, content: true, created_at: true } },
+      },
+      orderBy: { aguardando_desde: 'asc' },
+    })
+    return conversas
+      .filter((c) => c.messages.some((m) => !dispensavel(m, c.welcome_sent_at)))
+      .map((c): NaAbertura => ({ id: c.id, nome: c.contact.name?.trim() || 'Cliente' }))
+  }
+  const chave = (v: NaAbertura) => `abertura:${v.id}:${expediente.abriu.getTime()}`
+
+  const candidatas = await buscar()
+  resultado.candidatas = candidatas.length
+  const reservadas: NaAbertura[] = []
+  for (const v of candidatas) {
+    if (await reservarAviso(db, { chave: chave(v), tipo: 'abertura', conversaId: v.id, agora })) reservadas.push(v)
+  }
+  if (reservadas.length === 0) return resultado
+
+  // Reconferido antes de enviar: respondeu, abriu o chat, pausou ou finalizou no meio do caminho.
+  const aindaValem = new Set((await buscar(reservadas.map((v) => v.id))).map((v) => v.id))
+  const validas: NaAbertura[] = []
+  for (const v of reservadas) {
+    if (aindaValem.has(v.id)) validas.push(v)
+    else {
+      await liberarAviso(db, chave(v))
+      resultado.liberadas++
+    }
+  }
+  if (validas.length === 0) return resultado
+
+  const entregas = await entregar(db, agora, enviar, validas, { chave, soResponsavel: () => false, montar: montarPushDaAbertura })
+  for (const { chegou } of entregas) {
+    if (chegou === 0) {
+      resultado.liberadas++
+      continue
+    }
+    resultado.avisadas++
+    resultado.aparelhos += chegou
+  }
+  return resultado
+}
+
+function montarPushDaAbertura(lista: NaAbertura[], unreadCount: number) {
+  const base = { icon: '/icon-192.png', badge: '/notification-badge-v2.png', type: 'wa-abertura', unreadCount }
+  if (lista.length === 1) {
+    const [v] = lista
+    return { ...base, title: v.nome, body: 'Escreveu com a loja fechada e ainda espera resposta.', conversationId: v.id, url: `/inbox/${v.id}` }
+  }
+  const nomes = lista.slice(0, 3).map((v) => v.nome).join(', ')
+  return {
+    ...base,
+    title: `${lista.length} conversas da loja fechada sem resposta`,
+    body: lista.length > 3 ? `${nomes} e mais ${lista.length - 3}.` : `${nomes}.`,
     url: '/inbox',
   }
 }

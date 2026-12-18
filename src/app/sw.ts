@@ -199,8 +199,8 @@ self.addEventListener('push', (event) => {
         return
       }
 
-      // Lembretes (M8), janela de 24 h (M13b) e promessas (M9): notificação própria, sem empilhar com as mensagens do cliente.
-      if ('type' in payload && (payload.type === 'wa-lembrete' || payload.type === 'wa-janela' || payload.type === 'wa-promessa')) {
+      // Lembretes (M8), janela de 24 h (M13b), promessas (M9) e abertura da loja (M13): notificação própria, sem empilhar com as mensagens do cliente.
+      if ('type' in payload && (payload.type === 'wa-lembrete' || payload.type === 'wa-janela' || payload.type === 'wa-promessa' || payload.type === 'wa-abertura')) {
         const aviso = payload as unknown as { title: string; body: string; icon: string; badge: string; url: string; conversationId?: string; type: string }
         await self.registration.showNotification(aviso.title, {
           body: aviso.body,

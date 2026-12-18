@@ -51,6 +51,7 @@ Resumo:
   - **Outros:** `sw.ts` precisa de ramo para o tipo novo; `chave_aviso_fechado` é do envio ao cliente (C) e não trava o push; m30 segue saindo 30 min após abrir (aceito).
   - **Decisões abertas:** (1) o aviso na chegada com a loja fechada; (2) como reconhecer "não responder".
   - **Decidido (16/12, Richard):** na chegada vale o push de mensagem de hoje, sem mudança (M7); a etapa 8 cria só o push da abertura.
+- 18/12/2026, etapa 8 (v0.21.30, código + testes locais, **sem push**, sem banco): `processarAbertura` em `avisos.ts` e `aberturaAtual` em `agenda-loja.ts` (janela dos lembretes); passo próprio em `/api/cron/avisos` (campo `abertura`); tipo `wa-abertura` no `sw.ts`. Sem a etiqueta "não responder" (descartada; ver 8b). Calls minhas: "ok"/👍 sozinho ainda avisa (pode ser aceite, R20); número do menu só até 48 h das boas-vindas; resposta automática não conta como equipe ativa. `scripts/test-avisos.ts`: 31 casos; `tsc` e eslint limpos. **Pendente:** ok para o push; depois, ver a notificação no aparelho numa abertura real.
 - Testes locais: `C:\Users\joalh\tools\pgsql17-full\bin\pg_ctl.exe -D C:\Users\joalh\tools\pgdata-cicero-teste -o "-p 55433" start` (parar ao terminar); `scripts/test-avisos.ts` fica fora do git.
 
 ## Etapas
