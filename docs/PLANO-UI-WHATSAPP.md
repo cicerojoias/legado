@@ -28,7 +28,7 @@ Altura do cabeçalho em pixels, antes → depois, com quatro etiquetas e três l
 
 Prévia local com componentes reais, classes dos layouts, navegação simulada e rede bloqueada. Nos três tamanhos, quatro filtros alinhados sem corte, ações principais de pelo menos 40 × 40 px e nenhuma rolagem horizontal da página. O foco, o salto pelo evento de busca, a abertura e o fechamento dos painéis, a troca de conversa e o scrollTop forçado mantiveram os ancestrais e a folga inferior em zero. Fora do inbox, conteúdo sintético de 2.000 px rolou até a borda superior da navegação. O anexo abriu o seletor em dois toques. O orçamento abriu pelo clipe.
 
-Na versão final, 12 cenários em cada largura mantiveram duas linhas sem transbordamento, inclusive com nomes longos, IA pausada e combinações de estados. O esqueleto e a conversa coincidiram em altura, posição do nome e caixa de 59 px. Painéis de equipe, passagem e etiquetas abriram nos três tamanhos. Capturas em rascunho/ui-whatsapp/final. Sem envio real, autenticação, mutações ou teste de produção.
+Na versão final, 12 cenários em cada largura mantiveram duas linhas sem transbordamento, inclusive com nomes longos, IA pausada e combinações de estados. O esqueleto e a conversa coincidiram em altura, posição do nome e caixa de 59 px. Painéis de equipe, passagem e etiquetas abriram nos três tamanhos. As capturas foram apagadas em 18/12/2026, com ok do Richard. Sem envio real, autenticação, mutações ou teste de produção.
 
 ## Pendências
 

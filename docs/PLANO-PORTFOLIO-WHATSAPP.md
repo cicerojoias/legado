@@ -53,6 +53,7 @@ Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o mo
 4. [x] Testes no computador.
 5. [x] Legado publicado em 18/12/2026 (v0.21.34, commit 9000dbf). [ ] Conferir nos logs o primeiro envio real da equipe.
 
-## Trabalho em paralelo
+## Pendência
 
-Outro chat trabalha na entrega C pela pasta principal do Legado. Este assunto usa a cópia `C:\Users\joalh\orca\workspaces\Legado - Cicero Joias\ui-whatsapp` (branch `richardgms/ui-whatsapp`). Antes de publicar: `git fetch`, unir `origin/main`, conferir a versão e então `git push origin HEAD:main`.
+- No primeiro envio real pelo Portfólio, conferir nos logs da Vercel `[send-media] ok` e a ausência de `[webhook] Meta entrega falhou`. Até 18/12/2026 não houve envio. Se a Meta recusar o WEBP, converter para JPEG em `usarFotoPortfolio`.
+- A equipe foi avisada pelo Richard no grupo da loja em 18/12/2026, com o print. Prévias e testes de tela foram apagados com ok dele.
