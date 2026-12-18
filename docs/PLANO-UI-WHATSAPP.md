@@ -1,6 +1,6 @@
 # Interface do WhatsApp
 
-Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com defeito de rolagem corrigido na v0.21.35, **ainda sem publicar e sem conferência no aparelho** (ver Rolagem). A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
+Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com defeito de rolagem corrigido na v0.21.35, conferido no aparelho e **ainda sem publicar** (ver Rolagem). A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
 
 ## Rolagem
 
@@ -8,7 +8,9 @@ Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com defeito
 
 **Medida.** Nos prints a escala é de 1,94 px por px CSS (navegação de 64 px). Tela útil de 777 px, deslocamento de 109 px = 56 px CSS, topo da caixa em 710 px ao abrir e 654 px depois de rolar. Esses valores só fecham se o contêiner do layout protegido tiver 56 px a mais que a tela (777 + 56 − 64 − 59 = 710). A altura dele vinha só de `h-[100dvh]`. A navegação, presa com `fixed bottom-0`, ficou no lugar certo nos dois prints. Conteúdo extra fora do contêiner deixaria a caixa visível ao abrir, o que os prints descartam.
 
-**Causa.** O `100dvh` ficou 56 px maior que a tela, e a página (`html`) passou a rolar essa sobra. O `overflow-clip` da v0.21.33 age dentro do contêiner e não alcança a página. Nenhuma classe sobreposta ou resto de versão antiga participa: no teste, nenhum contêiner interno rolou. 56 px é a altura comum da barra de endereço do Chrome no Android; que o navegador conte essa barra por engano é hipótese, não medida no aparelho.
+**Causa.** O `100dvh` ficou 56 px maior que a tela, e a página (`html`) passou a rolar essa sobra. O `overflow-clip` da v0.21.33 age dentro do contêiner e não alcança a página. Nenhuma classe sobreposta ou resto de versão antiga participa: no teste, nenhum contêiner interno rolou. O gatilho medido é o carregamento completo da página dentro do app instalado (ver Medição no aparelho).
+
+**Medição no aparelho (18/12/2026, Galaxy S23 Ultra, Chrome 159, app instalado, v0.21.34, por USB).** Em 12 de 12 recargas o contêiner ficou com 831 px numa tela de 775 px (56 a mais), a página rolou 56 px e o erro continuou ao voltar e reabrir a conversa. Um elemento novo com `100dvh`, criado no mesmo momento, media 775: o contêiner guardou a altura do começo do carregamento. Com `fixed inset-0` aplicado só na memória da página, 12 de 12 recargas ficaram com 775 px e sem rolagem. Com a página carregada do jeito certo, 20 ciclos de abrir e voltar, 6 saídas e voltas ao app e 5 usos do teclado não provocaram o erro. Que os 56 px sejam a barra de endereço do Chrome é dedução pela altura. iPhone não foi medido.
 
 **Correção (v0.21.35).** O contêiner usa `fixed inset-0`, a mesma referência da navegação. Não voltar para `100dvh` no layout protegido.
 
@@ -40,5 +42,5 @@ Na versão final, 12 cenários em cada largura mantiveram duas linhas sem transb
 
 ## Pendências
 
-- O Richard aprovou sem detalhar cada passo do teste no aparelho; se a sobra voltar, pedir print e a ação anterior. Roteiro: validar no aparelho com teclado aberto e fechado, arrastar além do fim, saltar para uma mensagem, abrir e fechar orçamento, trocar de conversa e voltar. Verificar se há espaço sob a caixa. A emulação não cobre o teclado real nem o efeito elástico do iOS.
+- Depois de publicar, recarregar o app no aparelho e conferir cabeçalho e caixa. iPhone sem medição.
 - O ESLint reproduziu os mesmos quatro erros do commit inicial 7ffa07a. ChatWindow tem refs e purity, MessageInput tem set-state-in-effect e immutability. O build passou com valores locais fictícios após a primeira tentativa parar por falta de credenciais.
