@@ -17,7 +17,8 @@ export default async function ProtectedLayout({
     return (
         <PermissoesProvider value={permissoes}>
         <WabUnreadProvider>
-        <div className="flex h-[100dvh] w-full overflow-clip bg-background">
+        {/* Presa à tela, como a navegação: com 100dvh, o celular às vezes calculava 56 px a mais e a página inteira rolava. */}
+        <div className="fixed inset-0 flex overflow-clip bg-background">
             <PwaNavigationListener />
             <Suspense fallback={null}>
                 <NavigationProgress />

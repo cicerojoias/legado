@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.35', data: '18/12/2026', resumo: 'WhatsApp no celular: a conversa não rola mais inteira; cabeçalho e caixa de mensagem ficam sempre na tela' },
     { versao: '0.21.34', data: '18/12/2026', resumo: 'Inbox: "Portfólio" no clipe da conversa. Busca o modelo do site, escolhe a largura e coloca a foto na caixa com nome, largura e link, para revisar antes de enviar.' },
     { versao: '0.21.33', data: '18/12/2026', resumo: 'Inbox: visual novo no WhatsApp. Cabeçalho da conversa em duas linhas, com responsável, quem viu e etiqueta em destaque; lista com conversas da mesma altura e filtros em uma linha; anexo e orçamento juntos no clipe. Ajuste na rolagem para não sobrar espaço embaixo da caixa de mensagem no celular.' },
     { versao: '0.21.32', data: '18/12/2026', resumo: 'Inbox: mensagens de clientes que usam nome de usuário no WhatsApp, sem mostrar o telefone, passam a ser recebidas e podem ser respondidas. Quem troca de número continua na mesma conversa.' },

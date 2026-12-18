@@ -1,12 +1,18 @@
 # Interface do WhatsApp
 
-Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com **defeito de rolagem em aberto** (ver Rolagem). A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
+Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard, com defeito de rolagem corrigido na v0.21.35, **ainda sem publicar e sem conferência no aparelho** (ver Rolagem). A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
 
 ## Rolagem
 
-**Defeito confirmado no celular em 18/12/2026, 18h16 (v0.21.34), intermitente.** Dois prints do Richard da mesma conversa: ao abrir, o cabeçalho aparece e a caixa de mensagem fica atrás da navegação; rolando, a caixa aparece e a primeira linha do cabeçalho some. Cabeçalho, notas e mensagens sobem juntos cerca de 109 px da imagem (746 px de largura), perto da altura da caixa (114 px). Portanto a área inteira da conversa rola, e não só o histórico. A barra "Notas internas" estava visível. O ajuste da v0.21.33 não resolveu. Relato: às vezes ocorre ao fechar e reabrir o chat; na maioria das vezes fica certo. Causa ainda não encontrada.
+**Defeito (prints do Richard, 18/12/2026, v0.21.34, intermitente).** Ao abrir, a caixa de mensagem fica atrás da navegação; rolando, ela aparece e a primeira linha do cabeçalho some.
 
-O deslocamento intermitente no aparelho continua sendo uma hipótese. Em Chromium, foco e salto sozinhos não produziram o defeito. Com 80 px extras injetados no main, o antigo overflow hidden aceitou scrollTop de 60 px. Com overflow clip, ficou em zero. Isso confirma o mecanismo possível, sem provar o que gera a sobra no celular.
+**Medida.** Nos prints a escala é de 1,94 px por px CSS (navegação de 64 px). Tela útil de 777 px, deslocamento de 109 px = 56 px CSS, topo da caixa em 710 px ao abrir e 654 px depois de rolar. Esses valores só fecham se o contêiner do layout protegido tiver 56 px a mais que a tela (777 + 56 − 64 − 59 = 710). A altura dele vinha só de `h-[100dvh]`. A navegação, presa com `fixed bottom-0`, ficou no lugar certo nos dois prints. Conteúdo extra fora do contêiner deixaria a caixa visível ao abrir, o que os prints descartam.
+
+**Causa.** O `100dvh` ficou 56 px maior que a tela, e a página (`html`) passou a rolar essa sobra. O `overflow-clip` da v0.21.33 age dentro do contêiner e não alcança a página. Nenhuma classe sobreposta ou resto de versão antiga participa: no teste, nenhum contêiner interno rolou. 56 px é a altura comum da barra de endereço do Chrome no Android; que o navegador conte essa barra por engano é hipótese, não medida no aparelho.
+
+**Correção (v0.21.35).** O contêiner usa `fixed inset-0`, a mesma referência da navegação. Não voltar para `100dvh` no layout protegido.
+
+**Teste.** `node scripts/test-rolagem-inbox.mjs` monta os componentes reais com dados fictícios e soma 56 px ao `100dvh`, porque o Chrome do computador não erra sozinho. Cobre 360, 384, 390 e 1280 px: abrir, notas abertas e fechadas, voltar, reabrir, trocar, rolagem forçada e outra tela longa. Antes da correção, 28 falhas, todas com os 56 px; depois, nenhuma.
 
 O main identifica o inbox por CSS e reserva os 64 px da navegação móvel por margem. A conversa ocupa a altura disponível. Saíram o cálculo duplicado, o efeito que alterava estilos globais e o bloqueio de toque. Os saltos rolam apenas o histórico e o foco programático da caixa usa preventScroll.
 
