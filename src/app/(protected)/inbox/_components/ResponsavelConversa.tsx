@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { UserRound } from 'lucide-react'
+import { Eye, UserRound } from 'lucide-react'
+import { Popover } from 'radix-ui'
 import type { WaConversation } from '@prisma/client'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
@@ -103,45 +104,51 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
   const destinos = equipe.filter((p) => p.id !== responsavel?.id)
   const pessoa = (id: string) => equipe.find((p) => p.id === id)
   // Responsável primeiro (destacado), depois quem viu, na ordem de leitura.
-  const bolinhas = [
+  const pessoas = [
     ...(responsavel ? [{ id: responsavel.id, responsavel: true }] : []),
     ...viram.filter((id) => id !== responsavel?.id).map((id) => ({ id, responsavel: false })),
   ].flatMap((b) => {
     const p = pessoa(b.id)
-    return p ? [{ ...b, nome: p.nome, iniciais: p.iniciais, viu: viram.includes(b.id) }] : []
+    return p ? [{ ...b, nome: p.nome, viu: viram.includes(b.id) }] : []
   })
 
   return (
     <>
-      {/* Quebra a linha quando falta espaço (celular), em vez de cortar o nome. */}
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
-        <UserRound className="w-3 h-3 shrink-0" />
-        <span className="whitespace-nowrap">
-          {responsavel ? <>Responsável: <span className="font-medium text-foreground">{responsavel.id === userId ? 'você' : responsavel.nome}</span></> : 'Sem responsável'}
+      <div className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
+        <UserRound className="size-4 shrink-0" aria-label="Responsável" />
+        <span className="truncate font-medium text-foreground" title={responsavel?.nome}>
+          {responsavel ? (responsavel.id === userId ? 'Você' : responsavel.nome) : 'Sem responsável'}
         </span>
-        {bolinhas.length > 0 && (
-          <span className="flex items-center gap-1 ml-0.5" aria-label="Quem assumiu e quem viu">
-            {bolinhas.map((b) => (
-              <button
-                type="button"
-                key={b.id}
-                title={`${b.nome}${b.responsavel ? ' (responsável)' : ''}${b.viu ? ' · viu' : ''}`}
-                onClick={() => toast(`${b.nome}${b.responsavel ? ' é a pessoa responsável' : ''}${b.responsavel && b.viu ? ' e' : ''}${b.viu ? ' viu a conversa' : ''}`)}
-                className={b.responsavel
-                  ? 'w-5 h-5 rounded-full bg-[#C79A34] text-white flex items-center justify-center text-[9px] font-semibold'
-                  : 'w-5 h-5 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[9px] font-semibold'}
-              >
-                {b.iniciais}
-              </button>
-            ))}
-          </span>
+        {pessoas.length > 0 && (
+          <Popover.Root>
+            <Popover.Trigger className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg hover:bg-muted" aria-label="Quem assumiu e quem viu">
+              <Eye className="size-4" />
+              {pessoas.filter((b) => b.viu).length}
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content collisionPadding={8} className="z-[60] max-w-[90vw] max-h-[50dvh] overflow-auto rounded-xl border bg-card p-2 shadow-lg" aria-label="Equipe">
+                {pessoas.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => toast(`${b.nome}${b.responsavel ? ' é a pessoa responsável' : ''}${b.responsavel && b.viu ? ' e' : ''}${b.viu ? ' viu a conversa' : ''}`)}
+                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-xs hover:bg-muted"
+                  >
+                    <span className="font-semibold">{b.nome}</span>
+                    {b.responsavel && 'Responsável'}
+                    {b.viu && 'Viu'}
+                  </button>
+                ))}
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
         )}
         {!responsavel && (
           <button
             type="button"
             disabled={enviando}
             onClick={() => aplicar(assumirConversaAction(conversationId), 'Você assumiu a conversa')}
-            className="ml-1 font-medium text-primary hover:underline disabled:opacity-50"
+            className="h-10 min-w-10 shrink-0 px-1 font-medium text-primary hover:underline disabled:opacity-50"
           >
             Assumir
           </button>
@@ -151,7 +158,7 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
             type="button"
             disabled={enviando}
             onClick={() => setPassarAberto(true)}
-            className="ml-1 font-medium text-primary hover:underline disabled:opacity-50"
+            className="h-10 min-w-10 shrink-0 px-1 font-medium text-primary hover:underline disabled:opacity-50"
           >
             Passar
           </button>
@@ -159,7 +166,7 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
       </div>
 
       <Dialog open={passarAberto} onOpenChange={setPassarAberto}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Passar a conversa</DialogTitle>
             <DialogDescription>
@@ -178,7 +185,7 @@ export function ResponsavelConversa({ conversationId, responsavelInicial, viramI
                   await aplicar(passarConversaAction(conversationId, p.id), p.id === userId ? 'Você assumiu a conversa' : `Conversa passada para ${p.nome}`)
                   setPassarAberto(false)
                 }}
-                className="w-full text-left px-3 py-2 rounded-md border text-sm hover:bg-muted disabled:opacity-50"
+                className="w-full min-h-10 text-left px-3 py-2 rounded-md border text-sm hover:bg-muted disabled:opacity-50"
               >
                 {p.id === userId ? `${p.nome} (você)` : p.nome}
               </button>

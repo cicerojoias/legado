@@ -229,7 +229,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
 
   return (
     <>
-      <div className="flex items-center gap-3 px-4 py-3 border-b bg-card shrink-0">
+      <div className="flex flex-wrap items-center gap-x-1 px-1 pt-1.5 md:px-3 border-b bg-card shrink-0">
         {/* Botão voltar — só no mobile */}
         {showBackButton && (
           <button
@@ -241,7 +241,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
                 router.back()
               }
             }}
-            className="md:hidden p-1 -ml-1 text-muted-foreground"
+            className="md:hidden size-10 grid place-items-center text-muted-foreground"
             aria-label="Voltar"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -249,7 +249,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         )}
 
         {/* Avatar */}
-        <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm shrink-0">
+        <div className="size-9 mr-2 rounded-full bg-primary/20 hidden lg:flex items-center justify-center text-primary font-semibold text-sm shrink-0">
           {initials}
         </div>
 
@@ -262,6 +262,20 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
           <p className="text-xs text-muted-foreground">
             {contact.name ? contact.phone : ''}
           </p>
+        </div>
+
+        <TabelaAliancasButton />
+
+        {/* Ações — três pontinhos */}
+        <button
+          onClick={() => setActionsOpen(true)}
+          className="size-10 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
+          title="Ações"
+        >
+          <MoreVertical className="w-4 h-4" />
+        </button>
+
+        <div className="flex w-full items-center gap-1 px-1">
           <ResponsavelConversa
             key={`${conversation.id}:${responsavel?.id ?? ''}:${viram.join(',')}`}
             conversationId={conversation.id}
@@ -272,21 +286,6 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
               responsavel_desde: conversation.responsavel_desde ? new Date(conversation.responsavel_desde).toISOString() : null,
             }}
           />
-          {estaFinalizada && (
-            <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground mt-0.5">
-              <span className="whitespace-nowrap">Atendimento finalizado{quemFinalizou ? ` por ${quemFinalizou}` : ''}</span>
-              {podeDesfazer && (
-                <button
-                  type="button"
-                  disabled={finalizando}
-                  onClick={() => void handleDesfazer()}
-                  className="font-medium text-primary hover:underline disabled:opacity-50"
-                >
-                  Desfazer
-                </button>
-              )}
-            </p>
-          )}
           {availableTags.length > 0 && (
             <ConversationTagPanel
               conversationId={conversation.id}
@@ -295,17 +294,21 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
             />
           )}
         </div>
-
-        <TabelaAliancasButton />
-
-        {/* Ações — três pontinhos */}
-        <button
-          onClick={() => setActionsOpen(true)}
-          className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
-          title="Ações"
-        >
-          <MoreVertical className="w-4 h-4" />
-        </button>
+        {estaFinalizada && (
+          <p className="flex w-full min-h-10 px-2 items-center gap-x-1.5 text-xs text-muted-foreground mt-0.5">
+            <span className="min-w-0 truncate">Atendimento finalizado{quemFinalizou ? ` por ${quemFinalizou}` : ''}</span>
+            {podeDesfazer && (
+              <button
+                type="button"
+                disabled={finalizando}
+                onClick={() => void handleDesfazer()}
+                className="ml-auto h-10 font-medium text-primary hover:underline disabled:opacity-50"
+              >
+                Desfazer
+              </button>
+            )}
+          </p>
+        )}
       </div>
 
       <ConversationActionsModal

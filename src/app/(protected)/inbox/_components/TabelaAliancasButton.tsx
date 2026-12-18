@@ -26,7 +26,7 @@ export function TabelaAliancasButton() {
     <>
       <button
         onClick={() => mudar(true)}
-        className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
+        className="size-10 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
         title="Tabela de alianças"
         aria-label="Tabela de alianças"
       >

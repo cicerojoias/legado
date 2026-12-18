@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useTransition, useRef, useEffect } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, X } from 'lucide-react'
+import { Tags, X } from 'lucide-react'
+import { Popover } from 'radix-ui'
 import { cn } from '@/lib/utils'
 import { assignTag, removeTag } from '../actions/tag-conversation'
 import type { WaTag } from '@prisma/client'
@@ -45,20 +46,6 @@ export function ConversationTagPanel({ conversationId, currentTags, availableTag
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
-  const dropdownRef = useRef<HTMLDivElement>(null)
-
-  // Fechar dropdown ao clicar fora
-  useEffect(() => {
-    if (!open) return
-    function handleClickOutside(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [open])
-
   const appliedTagIds = new Set(currentTags.map(ct => ct.tagId))
   const tagsToAdd = availableTags.filter(t => !appliedTagIds.has(t.id))
 
@@ -80,65 +67,46 @@ export function ConversationTagPanel({ conversationId, currentTags, availableTag
   if (currentTags.length === 0 && availableTags.length === 0) return null
 
   return (
-    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-      {currentTags.map(ct => {
-        const colors = TAG_COLOR_CLASSES[ct.tag.color] ?? { bg: 'bg-muted', text: 'text-muted-foreground' }
-        return (
-          <span
-            key={ct.tagId}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium',
-              colors.bg, colors.text
-            )}
-          >
-            {ct.tag.name}
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs text-primary hover:bg-muted"
+        aria-label={`Etiquetas da conversa (${currentTags.length})`}
+      >
+        <Tags className="size-4" />
+        {currentTags.length}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" collisionPadding={8} aria-label="Etiquetas" className="z-[60] max-h-[50dvh] w-56 overflow-auto rounded-xl border bg-card p-2 shadow-lg">
+          {currentTags.map(({ tagId, tag }) => {
+            const colors = TAG_COLOR_CLASSES[tag.color]
+            return (
+              <div key={tagId} className="flex items-center justify-between pl-2 text-xs">
+                <span className={cn('rounded-full px-2 py-1 break-all', colors?.bg, colors?.text)}>{tag.name}</span>
+                <button
+                  onClick={() => handleRemove(tagId)}
+                  disabled={isPending}
+                  className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-muted disabled:opacity-40"
+                  aria-label={`Remover tag ${tag.name}`}
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            )
+          })}
+          {tagsToAdd.length > 0 && <p className="px-2 py-1 text-xs font-semibold text-muted-foreground">Adicionar etiqueta</p>}
+          {tagsToAdd.map(t => (
             <button
-              onClick={() => handleRemove(ct.tagId)}
+              key={t.id}
+              onClick={() => handleAssign(t.id)}
               disabled={isPending}
-              className="hover:opacity-70 transition-opacity disabled:opacity-40"
-              aria-label={`Remover tag ${ct.tag.name}`}
+              className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-xs break-all hover:bg-muted disabled:opacity-40"
             >
-              <X className="w-3 h-3" />
+              <span className={cn('size-2.5 shrink-0 rounded-full', TAG_DOT_CLASSES[t.color] ?? 'bg-muted-foreground')} />
+              {t.name}
             </button>
-          </span>
-        )
-      })}
-
-      {availableTags.length > 0 && (
-        <div className="relative" ref={dropdownRef}>
-          <button
-            onClick={() => setOpen(v => !v)}
-            disabled={isPending || tagsToAdd.length === 0}
-            className={cn(
-              'w-5 h-5 rounded-full flex items-center justify-center transition-colors',
-              'bg-muted text-muted-foreground hover:bg-muted/80',
-              'disabled:opacity-40 disabled:cursor-not-allowed'
-            )}
-            aria-label="Adicionar tag"
-            title={tagsToAdd.length === 0 ? 'Todas as tags já aplicadas' : 'Adicionar tag'}
-          >
-            <Plus className="w-3 h-3" />
-          </button>
-
-          {open && tagsToAdd.length > 0 && (
-            <div className="absolute left-0 top-6 z-50 min-w-[160px] rounded-xl shadow-lg bg-card border p-1.5 flex flex-col gap-0.5">
-              {tagsToAdd.map(t => {
-                const dot = TAG_DOT_CLASSES[t.color] ?? 'bg-muted-foreground'
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => handleAssign(t.id)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-lg hover:bg-muted/60 transition-colors text-left w-full"
-                  >
-                    <span className={cn('w-2.5 h-2.5 rounded-full shrink-0', dot)} />
-                    {t.name}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+          ))}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }

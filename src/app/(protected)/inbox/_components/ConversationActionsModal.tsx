@@ -73,7 +73,7 @@ export function ConversationActionsModal({
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed bottom-0 left-0 right-0 z-[61] rounded-t-2xl bg-background shadow-2xl overflow-hidden"
+            className="fixed bottom-0 left-0 right-0 z-[61] rounded-t-2xl bg-background shadow-2xl max-h-[90dvh] overflow-y-auto overscroll-contain md:max-w-md md:left-auto"
           >
             {/* Handle */}
             <div className="flex justify-center pt-3 pb-1">
@@ -85,7 +85,7 @@ export function ConversationActionsModal({
               <p className="flex-1 text-base font-semibold">Ações</p>
               <button
                 onClick={onClose}
-                className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
+                className="size-10 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -98,7 +98,7 @@ export function ConversationActionsModal({
               <button
                 onClick={() => { onToggleIa(); onClose() }}
                 disabled={togglingIa}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left disabled:opacity-40"
+                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left disabled:opacity-40"
               >
                 <div className={cn(
                   'w-9 h-9 rounded-full flex items-center justify-center shrink-0',
@@ -128,7 +128,7 @@ export function ConversationActionsModal({
                   if (silencio) { onSilencio(null); onClose() } else setEscolhendoPrazo((v) => !v)
                 }}
                 aria-expanded={silencio ? undefined : escolhendoPrazo}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left"
               >
                 <span className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
                   {silencio
@@ -151,7 +151,7 @@ export function ConversationActionsModal({
                       <button
                         key={prazo}
                         onClick={() => { onSilencio(prazo); onClose() }}
-                        className="rounded-full border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
+                        className="rounded-full border px-4 min-h-10 text-sm font-medium hover:bg-muted transition-colors"
                       >
                         {PRAZOS_DE_SILENCIO[prazo].rotulo}
                       </button>
@@ -166,7 +166,7 @@ export function ConversationActionsModal({
               {/* Orçamento */}
               <button
                 onClick={() => { onOrcamento(); onClose() }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left"
               >
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   <Receipt className="w-4 h-4 text-primary" />
@@ -180,7 +180,7 @@ export function ConversationActionsModal({
               {/* Me lembrar (M9): abre o seletor de prazo acima da caixa de mensagem */}
               <button
                 onClick={() => { window.dispatchEvent(new CustomEvent('wab-me-lembrar')); onClose() }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left"
               >
                 <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
                   <BellRing className="w-4 h-4 text-amber-600" />
@@ -194,7 +194,7 @@ export function ConversationActionsModal({
               {/* Buscar no chat */}
               <button
                 onClick={() => { onSearch(); onClose() }}
-                className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left"
               >
                 <div className="w-9 h-9 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
                   <Search className="w-4 h-4 text-accent" />
@@ -208,7 +208,7 @@ export function ConversationActionsModal({
               {onNaoPrecisa && (
                 <button
                   onClick={() => { onNaoPrecisa(); onClose() }}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left"
                 >
                   <span className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0">
                     <Check className="w-4 h-4 text-muted-foreground" />
@@ -220,7 +220,7 @@ export function ConversationActionsModal({
               {onFinalizar && (
                 <button
                   onClick={() => { onFinalizar(); onClose() }}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors text-left"
                 >
                   <span className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                     <CircleCheckBig className="w-4 h-4 text-primary" />
@@ -239,7 +239,7 @@ export function ConversationActionsModal({
                 {/* Limpar mensagens */}
                 <button
                   onClick={() => { onClear(); onClose() }}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-amber-500/5 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-amber-500/5 transition-colors text-left"
                 >
                   <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
                     <Eraser className="w-4 h-4 text-amber-600" />
@@ -253,7 +253,7 @@ export function ConversationActionsModal({
                 {/* Excluir conversa */}
                 <button
                   onClick={() => { onDelete(); onClose() }}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-red-500/5 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-500/5 transition-colors text-left"
                 >
                   <div className="w-9 h-9 rounded-full bg-red-500/10 flex items-center justify-center shrink-0">
                     <Trash2 className="w-4 h-4 text-red-600" />

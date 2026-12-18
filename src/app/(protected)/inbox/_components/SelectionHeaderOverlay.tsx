@@ -63,11 +63,11 @@ export function SelectionHeaderOverlay({ contactName }: SelectionHeaderOverlayPr
 
   return (
     <>
-      <div className="flex items-center gap-3 px-4 py-3 border-b bg-card shrink-0 animate-in slide-in-from-top-2 duration-150">
+      <div className="flex items-center gap-1 px-2 py-2 border-b bg-card shrink-0 animate-in slide-in-from-top-2 duration-150">
         {/* Botão fechar — sai do modo seleção */}
         <button
           onClick={clear}
-          className="p-1 -ml-1 text-muted-foreground hover:text-foreground transition-colors"
+          className="size-10 grid place-items-center text-muted-foreground hover:text-foreground transition-colors"
           aria-label="Cancelar seleção"
         >
           <X className="w-5 h-5" />
@@ -83,7 +83,7 @@ export function SelectionHeaderOverlay({ contactName }: SelectionHeaderOverlayPr
           {/* Encaminhar — sempre disponível */}
           <button
             onClick={() => setForwardOpen(true)}
-            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
+            className="size-10 grid place-items-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
             title="Encaminhar mensagens"
             aria-label="Encaminhar mensagens selecionadas"
           >
@@ -93,7 +93,7 @@ export function SelectionHeaderOverlay({ contactName }: SelectionHeaderOverlayPr
           {/* Copiar — sempre disponível */}
           <button
             onClick={handleCopy}
-            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
+            className="size-10 grid place-items-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
             title="Copiar mensagens"
             aria-label="Copiar mensagens selecionadas"
           >
@@ -103,7 +103,7 @@ export function SelectionHeaderOverlay({ contactName }: SelectionHeaderOverlayPr
           {/* Explica a limitação sem oferecer uma exclusão indisponível. */}
           <button
             onClick={() => setDeleteInfoOpen(true)}
-            className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
+            className="size-10 grid place-items-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors"
             title="Sobre excluir mensagens"
             aria-label="Sobre excluir mensagens"
           >
