@@ -60,6 +60,7 @@ Nenhuma.
 - **Pendente depois do push (teste logado obrigatório; o filtro do push de mensagem não tem teste automático e a tela nunca foi aberta):** silenciar uma conversa por 8 h numa conta; o celular de teste manda mensagem (essa conta não toca, outra toca); 🔕 na lista e no chat só para essa conta; "Reativar avisos" tira.
 - 18/12/2026, etapa 8b: Richard confirmou que funcionou em produção (teste parcial; nem todos os 5 passos foram feitos).
 - 18/12/2026, etapa 9, fechamento: entrega B no ar (v0.21.31). **Ainda por conferir:** aviso da abertura numa abertura real; job antigo de 10 min `legado-avisos` (se ainda existir, remover com ok: `select cron.unschedule('legado-avisos');`, volta por `prisma/sql/agendador.sql`). Próxima entrega: C (IA).
+- 18/12/2026: job antigo `legado-avisos` (10 min) **removido** pelo Richard; restam `legado-avisos-1min` e `legado-limpeza-cron`.
 - Testes locais: `C:\Users\joalh\tools\pgsql17-full\bin\pg_ctl.exe -D C:\Users\joalh\tools\pgdata-cicero-teste -o "-p 55433" start` (parar ao terminar); `scripts/test-avisos.ts` fica fora do git.
 
 ## Etapas
