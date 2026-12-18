@@ -2,7 +2,7 @@
 
 Resumo (18/12/2026):
 - **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
-- **Estado:** só investigação e plano. Nada codificado, nenhum banco alterado, nenhuma chamada paga.
+- **Estado:** etapa 0 publicada (v0.21.32). Da IA, nada codificado e nenhuma chamada paga. **Próximo passo:** etapa 1 e depois o teste M18 (já autorizado, limites em Decisões abertas); as decisões 4 a 9 seguem abertas.
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
