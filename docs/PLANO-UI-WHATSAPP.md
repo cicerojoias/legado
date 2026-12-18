@@ -1,4 +1,6 @@
-﻿# Interface do WhatsApp
+# Interface do WhatsApp
+
+Estado em 18/12/2026: publicada na v0.21.33 e aprovada pelo Richard. A próxima etapa está em `PLANO-PORTFOLIO-WHATSAPP.md`.
 
 ## Rolagem
 
@@ -30,5 +32,5 @@ Na versão final, 12 cenários em cada largura mantiveram duas linhas sem transb
 
 ## Pendências
 
-- Validar no aparelho com teclado aberto e fechado, arrastar além do fim, saltar para uma mensagem, abrir e fechar orçamento, trocar de conversa e voltar. Verificar se há espaço sob a caixa. A emulação não cobre o teclado real nem o efeito elástico do iOS.
+- O Richard aprovou sem detalhar cada passo do teste no aparelho; se a sobra voltar, pedir print e a ação anterior. Roteiro: validar no aparelho com teclado aberto e fechado, arrastar além do fim, saltar para uma mensagem, abrir e fechar orçamento, trocar de conversa e voltar. Verificar se há espaço sob a caixa. A emulação não cobre o teclado real nem o efeito elástico do iOS.
 - O ESLint reproduziu os mesmos quatro erros do commit inicial 7ffa07a. ChatWindow tem refs e purity, MessageInput tem set-state-in-effect e immutability. O build passou com valores locais fictícios após a primeira tentativa parar por falta de credenciais.
