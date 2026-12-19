@@ -115,6 +115,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/lib/loja/lembrete.ts` | Push "domingo/feriado vai abrir?" a partir das 10h de Recife, chamado pelo cron de 5 min (`/api/cron/daily-summary`); uma vez por dia alvo |
 | `src/lib/whatsapp/ai-prompt.ts` | Prompt da decisão da IA (responder, acionar ou ignorar) e agenda do dia, sem efeitos colaterais |
 | `src/lib/whatsapp/ia-analise.ts` + `ia-conferencia.ts` | Entrega C: regras grátis, chamada em formato fixo e trava de valor, prazo, link, promessa e "grama". Ainda sem uso em produção. Teste local sem custo: `scripts/test-ia-travas.ts` |
+| `src/lib/whatsapp/retomar.ts` + `valor-no-texto.ts` | "Retomar contato" (R21), sem IA: preço da equipe ("R$" ou centavos) sem resposta do cliente, com a janela de 24 h fechando. A mesma função alimenta o filtro "Retomar" e o push único à equipe (`wa-retomar`). Teste local: `scripts/test-retomar.ts` |
 | `src/lib/whatsapp/mascara.ts` | Esconde telefone, CPF, CEP e e-mail. Todo texto de conversa passa por aqui antes da OpenAI, sempre com `store: false` |
 | `src/lib/whatsapp/audio-transcriber.ts` | Transcreve áudio recebido (`gpt-transcribe`) e grava no `content` como `[Áudio] Transcrição: …` (formato em `transcricao.ts`); a IA vê as 2 últimas fotos do cliente direto da Meta |
 

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { silencioValendo } from '@/lib/whatsapp/silencio'
+import { conversasParaRetomar } from '@/lib/whatsapp/retomar'
 
 // GET /api/whatsapp/conversations — lista paginada de conversas
 export async function GET(req: Request) {
@@ -18,6 +19,11 @@ export async function GET(req: Request) {
   const before = beforeParam ? new Date(beforeParam) : null
   const limit = parseInt(searchParams.get('limit') ?? '50', 10)
 
+  // R21: a lista é calculada na hora, pela mesma regra do push
+  const retomar = filter === 'retomar' && !conversationId
+    ? (await conversasParaRetomar(prisma, new Date())).map((c) => c.id)
+    : null
+
   const where = conversationId
     ? { id: conversationId }
     : {
@@ -25,6 +31,7 @@ export async function GET(req: Request) {
         ...(filter === 'unread' ? { conversation_reads: { some: { userId, unreadCount: { gt: 0 } } } } : {}),
         ...(filter === 'aguardando' ? { aguardando_desde: { not: null } } : {}),
         ...(filter === 'revisar' ? { revisar: true } : {}),
+        ...(retomar ? { id: { in: retomar } } : {}),
         ...(tagId ? { conversation_tags: { some: { tagId } } } : {}),
         ...(before ? { last_message_at: { lt: before } } : {}),
       }

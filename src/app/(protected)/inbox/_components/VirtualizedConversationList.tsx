@@ -11,6 +11,7 @@ interface VirtualizedConversationListProps {
   userId?: string
   filterAguardando?: boolean
   filterRevisar?: boolean
+  filterRetomar?: boolean
   filterTagId?: string
   query?: string
 }
@@ -25,7 +26,7 @@ function cursorDaPagina(conversas: ConversationWithPreview[]) {
  * e suporte a paginação cursor-based sob rolagem (Scroll Infinito).
  */
 export function VirtualizedConversationList({
-  conversations, activeId, userId, filterAguardando, filterRevisar, filterTagId, query,
+  conversations, activeId, userId, filterAguardando, filterRevisar, filterRetomar, filterTagId, query,
 }: VirtualizedConversationListProps) {
   const [loadedConversations, setLoadedConversations] = useState<ConversationWithPreview[]>(conversations)
   const [hasMore, setHasMore] = useState(conversations.length === 50)
@@ -87,7 +88,7 @@ export function VirtualizedConversationList({
             return dateB - dateA
           })
         } else {
-          if (filterAguardando || filterRevisar) return prev
+          if (filterAguardando || filterRevisar || filterRetomar) return prev
           // Conversa totalmente nova ou fora do Top 50 carregado inicialmente. Busca dados completos da API.
           fetch(`/api/whatsapp/conversations?conversationId=${newMsg.conversation_id}`)
             .then((res) => {
@@ -202,7 +203,7 @@ export function VirtualizedConversationList({
       window.removeEventListener('wab-conversation-update', handleConversationUpdate)
       window.removeEventListener('wab-conversation-read-update', handleConversationReadUpdate)
     }
-  }, [userId, filterAguardando, filterRevisar, filterTagId])
+  }, [userId, filterAguardando, filterRevisar, filterRetomar, filterTagId])
 
   useEffect(() => {
     const el = document.getElementById('conversation-list-scroll')

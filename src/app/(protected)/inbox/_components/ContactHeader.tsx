@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, BellOff, MoreVertical, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
-import { naoPrecisaDeResposta, pausarIa, retomarIa } from '../actions/conversation'
+import { naoPrecisaDeResposta, naoPrecisaRetomar, pausarIa, retomarIa } from '../actions/conversation'
 import { reativarAvisos, silenciar } from '../actions/silencio'
 import { PRAZOS_DE_SILENCIO, type PrazoDeSilencio } from '@/lib/whatsapp/silencio-prazos'
 import { getContactInitials } from '@/lib/utils'
@@ -31,6 +31,7 @@ import { TabelaAliancasButton } from './TabelaAliancasButton'
 import { useInsertText } from './InsertTextContext'
 import { perfStart } from '@/lib/client-perf'
 import { useInboxData } from './InboxDataContext'
+import { useWabUnread } from '@/components/navigation/wab-unread-provider'
 import { ResponsavelConversa } from './ResponsavelConversa'
 import { desfazerFinalizacaoAction, finalizarConversaAction, type ResultadoAcaoFinalizar } from '../actions/finalizar'
 import type { ResponsavelEfetivo } from '@/lib/whatsapp/responsavel'
@@ -66,6 +67,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   const [silencio, setSilencio] = useState<{ ate: Date | null } | null>(meu ? { ate: meu.ate } : null)
   const [aguardando, setAguardando] = useState(Boolean(conversation.aguardando_desde))
   const [dispensando, setDispensando] = useState(false)
+  // R21: na lista Retomar a conversa não tem selo, mas também aceita "Não precisa"
+  const emRetomar = useWabUnread()?.retomar?.includes(conversation.id) ?? false
   // M5a: finalizar atendimento (etapa 8)
   const [finalizada, setFinalizada] = useState({ status: conversation.status, por: conversation.finalizada_por })
   const [finalizando, setFinalizando] = useState(false)
@@ -97,7 +100,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
     if (dispensando) return
     setDispensando(true)
     try {
-      const { success } = await naoPrecisaDeResposta(conversation.id)
+      const { success } = await (aguardando ? naoPrecisaDeResposta : naoPrecisaRetomar)(conversation.id)
       if (!success) throw new Error('Falha ao dispensar')
       toast.success('Marcada como não precisa de resposta')
     } catch {
@@ -327,7 +330,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         onClear={podeApagar ? () => { setDialogType('clear'); setDialogOpen(true) } : undefined}
         onDelete={podeApagar ? () => { setDialogType('delete'); setDialogOpen(true) } : undefined}
         onSearch={() => setSearchOpen(true)}
-        onNaoPrecisa={aguardando && !dispensando ? handleNaoPrecisa : undefined}
+        onNaoPrecisa={(aguardando || emRetomar) && !dispensando ? handleNaoPrecisa : undefined}
         onFinalizar={!estaFinalizada && !finalizando ? () => handleFinalizar() : undefined}
       />
 

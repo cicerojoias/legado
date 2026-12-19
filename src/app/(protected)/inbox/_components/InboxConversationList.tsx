@@ -30,12 +30,16 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const filterUnread = searchParams.get('filter') === 'unread'
-  const porConversa = useWabUnread()?.porConversa
+  const contadores = useWabUnread()
+  const porConversa = contadores?.porConversa
   const idsNaoLidas = filterUnread && porConversa ? Object.keys(porConversa).sort().join(',') : ''
   const filterAguardando = searchParams.get('filter') === 'aguardando'
   const filterRevisar = searchParams.get('filter') === 'revisar'
+  const filterRetomar = searchParams.get('filter') === 'retomar'
+  // A lista Retomar é calculada no servidor: muda quando os ids do contador mudam
+  const idsRetomar = filterRetomar ? (contadores?.retomar ?? []).join(',') : ''
   const filterTagId = searchParams.get('tag') ?? ''
-  const filter = filterRevisar ? 'revisar' : filterAguardando ? 'aguardando' : filterUnread ? 'unread' : 'all'
+  const filter = filterRetomar ? 'retomar' : filterRevisar ? 'revisar' : filterAguardando ? 'aguardando' : filterUnread ? 'unread' : 'all'
   const key = `${filter}-${filterTagId || 'notag'}`
   const activeId = pathname.startsWith('/inbox/') ? pathname.split('/')[2] : undefined
 
@@ -45,11 +49,12 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
   const listaVazia = useRef(false)
 
   useEffect(() => {
-    const isFiltered = filterUnread || filterRevisar || (!!filterTagId && !filterAguardando)
+    const isFiltered = filterUnread || filterRevisar || filterRetomar || (!!filterTagId && !filterAguardando)
     const qs = new URLSearchParams({ status: 'all', limit: isFiltered ? '1000' : '50' })
     if (filterUnread) qs.set('filter', 'unread')
     if (filterAguardando) qs.set('filter', 'aguardando')
     if (filterRevisar) qs.set('filter', 'revisar')
+    if (filterRetomar) qs.set('filter', 'retomar')
     if (filterTagId) qs.set('tag', filterTagId)
 
     const consulta = reconciliarAoRetomar(async (signal) => {
@@ -87,7 +92,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
         window.removeEventListener(evento, aoReceberMudanca)
       }
     }
-  }, [key, filterUnread, filterTagId, filterAguardando, filterRevisar, idsNaoLidas])
+  }, [key, filterUnread, filterTagId, filterAguardando, filterRevisar, filterRetomar, idsNaoLidas, idsRetomar])
 
   const lista = lists[key]
   const conversations = lista?.conversations ?? (key === DEFAULT_KEY ? initialConversations : null)
@@ -102,6 +107,10 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
 
   if (conversations.length === 0 && filterRevisar) {
     return <p className="py-12 text-center text-sm text-muted-foreground">Nenhuma conversa para revisar.</p>
+  }
+
+  if (conversations.length === 0 && filterRetomar) {
+    return <p className="py-12 text-center text-sm text-muted-foreground">Nenhum cliente para retomar agora.</p>
   }
 
   if (conversations.length === 0 && !filterAguardando) {
@@ -134,6 +143,7 @@ export function InboxConversationList({ initialConversations, userId }: InboxCon
       userId={userId}
       filterAguardando={filterAguardando}
       filterRevisar={filterRevisar}
+      filterRetomar={filterRetomar}
       filterTagId={filterTagId}
       query={searchParams.toString()}
     />

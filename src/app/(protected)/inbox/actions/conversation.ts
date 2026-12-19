@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { exigirGerente } from '@/lib/whatsapp/inbox-auth'
 import { revalidatePath } from 'next/cache'
 import { dispensarAguardando } from '@/lib/whatsapp/aguardando'
+import { dispensarRetomar } from '@/lib/whatsapp/retomar'
 import { z } from 'zod'
 
 export async function naoPrecisaDeResposta(conversationId: string) {
@@ -13,6 +14,21 @@ export async function naoPrecisaDeResposta(conversationId: string) {
 
   try {
     const success = await dispensarAguardando(prisma, conversationId)
+    if (success) revalidatePath(`/inbox/${conversationId}`)
+    return { success }
+  } catch {
+    return { success: false }
+  }
+}
+
+/** "Não precisa" de uma conversa na lista Retomar (R21), que não tem o selo "Aguardando". */
+export async function naoPrecisaRetomar(conversationId: string) {
+  if (!(await exigirGerente()) || !z.string().uuid().safeParse(conversationId).success) {
+    return { success: false }
+  }
+
+  try {
+    const success = await dispensarRetomar(prisma, conversationId)
     if (success) revalidatePath(`/inbox/${conversationId}`)
     return { success }
   } catch {

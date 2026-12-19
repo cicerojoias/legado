@@ -146,7 +146,7 @@ export async function processarLembretes(
  * Envio das reservas já reconferidas: um push por pessoa e por rodada, com todas as conversas dela.
  * Conclui o que chegou a algum aparelho e libera o que não chegou a nenhum (T-R2.10).
  */
-async function entregar<T extends { id: string }>(
+export async function entregar<T extends { id: string }>(
   db: PrismaClient,
   agora: Date,
   enviar: EnviarPush,
@@ -156,6 +156,8 @@ async function entregar<T extends { id: string }>(
     soResponsavel: (item: T) => boolean
     /** Tira da lista quem silenciou a conversa (etapa 8b). */
     respeitaSilencio: boolean
+    /** Todos silenciaram: por padrão ninguém recebe; 'avisa-todos' ignora o silêncio (decisão 6 da C). */
+    todosSilenciaram?: 'avisa-todos'
     montar: (lista: T[], unreadCount: number) => object
   },
 ): Promise<{ item: T; chegou: number }[]> {
@@ -172,7 +174,10 @@ async function entregar<T extends { id: string }>(
   const silenciados = regras.respeitaSilencio
     ? await quemSilenciou(db, itens.map((v) => v.id), agora)
     : new Map<string, Set<string>>()
-  const elegiveis = new Map(itens.map((v) => [v.id, todos.filter((u) => !silenciados.get(v.id)?.has(u))] as const))
+  const elegiveis = new Map(itens.map((v) => {
+    const lista = todos.filter((u) => !silenciados.get(v.id)?.has(u))
+    return [v.id, lista.length === 0 && regras.todosSilenciaram === 'avisa-todos' ? todos : lista] as const
+  }))
   const destinatarios = new Map<string, readonly string[]>(itens.map((v) => {
     const resp = responsaveis.get(v.id)
     const lista = elegiveis.get(v.id)!
@@ -333,7 +338,7 @@ export async function processarJanela24h(db: PrismaClient, agora: Date, enviar: 
   return resultado
 }
 
-function quandoFecha(vence: Date, agora: Date): string {
+export function quandoFecha(vence: Date, agora: Date): string {
   const v = agoraEmRecife(vence)
   const dia = v.iso === agoraEmRecife(agora).iso ? 'hoje' : 'amanhã'
   return `${dia} às ${String(v.hora).padStart(2, '0')}:${String(v.minuto).padStart(2, '0')}`

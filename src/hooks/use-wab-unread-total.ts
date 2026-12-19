@@ -11,6 +11,8 @@ export type WabUnreadCounts = {
   aguardando?: number
   /** Conversas no filtro "Revisar" (ativação M10); some da tela quando chega a zero. */
   revisar?: number
+  /** Conversas no filtro "Retomar" (R21): preço enviado, sem resposta, janela fechando. */
+  retomar?: string[]
 }
 
 /** Número no ícone do app instalado, onde o aparelho aceita (iPhone, computador; Android usa as notificações). */
