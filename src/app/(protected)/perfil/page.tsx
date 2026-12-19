@@ -2,12 +2,14 @@ import { createClient } from '@/lib/supabase/server';
 import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { META_GRATIS_POR_MES, contarEnviadasNoMes } from '@/lib/whatsapp/consumo-avisos';
 import { PerfilContent, type ChangelogEntry } from './perfil-content';
 
 // ─── Changelog resumido (SUPER_ADMIN) — definido no Server Component ────────
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.40', data: '19/12/2026', resumo: 'Inbox: a IA ganha um limite de R$40 por mês, com aviso a 80% e no limite (Assistente e texto dos áudios param; mensagens e avisos seguem). Administradores veem o gasto e as chaves da IA em Configurações, ainda travadas. O Assistente passa a ter limite de 20 gerações por hora por pessoa. No Perfil, o Super Admin vê quantas mensagens a loja enviou no mês.' },
     { versao: '0.21.39', data: '19/12/2026', resumo: 'Inbox: o selo "Aguardando" também acende quando o cliente responde "ok" ou 👍 a um preço escrito só com centavos ("120,00"), não só com R$.' },
     { versao: '0.21.38', data: '19/12/2026', resumo: 'Inbox: "Retomar contato". Quando a equipe passa um preço (com R$ ou centavos) e o cliente não responde, a equipe recebe um único aviso antes de acabar o prazo de 24 h, e a conversa aparece no filtro "Retomar". Sai ao responder, retomar, finalizar ou marcar "Não precisa".' },
     { versao: '0.21.37', data: '19/12/2026', resumo: 'Inbox: o assistente de rascunho usa os novos preços de solda (prata e folheado a partir de R$20, ouro a partir de R$30), escreve mais solto, varia os emojis e sabe se a loja já fechou hoje.' },
@@ -202,6 +204,9 @@ export default async function PerfilPage() {
 
     if (!dbUser) redirect('/login');
 
+    // Uso do mês na Meta: só para o SUPER_ADMIN (decisão 4 da entrega C).
+    const enviadas = dbUser.role === 'SUPER_ADMIN' ? await contarEnviadasNoMes(prisma, new Date()) : null;
+
     return (
         <div className="min-h-full">
             <Suspense fallback={null}>
@@ -213,6 +218,7 @@ export default async function PerfilPage() {
                         notifPush={dbUser.notif_push}
                         notifHorario={dbUser.notif_horario}
                         versao={CHANGELOG_RESUMIDO[0].versao}
+                        usoMeta={enviadas === null ? null : { enviadas, gratis: META_GRATIS_POR_MES }}
                         // O histórico só vai para o SUPER_ADMIN (não pesa nem aparece para os demais).
                         changelog={dbUser.role === 'SUPER_ADMIN' ? CHANGELOG_RESUMIDO.slice(0, 3) : []}
                     />

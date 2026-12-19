@@ -199,6 +199,19 @@ self.addEventListener('push', (event) => {
         return
       }
 
+      // Consumo do mês (IA e Meta): uma notificação por aviso, fora das conversas.
+      if ('type' in payload && (payload.type as string) === 'wa-consumo') {
+        const aviso = payload as unknown as { title: string; body: string; icon: string; badge: string; url: string; chave: string }
+        await self.registration.showNotification(aviso.title, {
+          body: aviso.body,
+          icon: aviso.icon,
+          badge: aviso.badge,
+          tag: aviso.chave,
+          data: { url: aviso.url, type: 'wa-consumo' },
+        })
+        return
+      }
+
       // Lembretes (M8), janela de 24 h (M13b), promessas (M9), abertura da loja (M13) e retomar contato (R21): notificação própria, sem empilhar com as mensagens do cliente.
       if ('type' in payload && (payload.type === 'wa-lembrete' || payload.type === 'wa-janela' || payload.type === 'wa-promessa' || payload.type === 'wa-abertura' || payload.type === 'wa-retomar')) {
         const aviso = payload as unknown as { title: string; body: string; icon: string; badge: string; url: string; conversationId?: string; type: string }

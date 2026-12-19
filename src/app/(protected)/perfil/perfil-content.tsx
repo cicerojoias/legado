@@ -36,6 +36,8 @@ interface PerfilContentProps {
     notifHorario: string;
     /** Versão do app, para todos (conferir se o aparelho pegou a atualização). */
     versao: string;
+    /** Mensagens enviadas no mês pelo WhatsApp; null para quem não é SUPER_ADMIN. */
+    usoMeta: { enviadas: number; gratis: number } | null;
     changelog: ChangelogEntry[];
 }
 
@@ -67,6 +69,7 @@ export function PerfilContent({
     notifPush, 
     notifHorario,
     versao,
+    usoMeta,
     changelog,
 }: PerfilContentProps) {
     const [openSection, setOpenSection] = useState<OpenSection>(null);
@@ -216,6 +219,24 @@ export function PerfilContent({
                                 </span>
                             </div>
                         </div>
+
+                        {usoMeta && (
+                            <div className="bg-card rounded-xl border p-4 space-y-2">
+                                <div className="flex justify-between items-center gap-3">
+                                    <span className="text-sm text-muted-foreground">Mensagens enviadas no mês</span>
+                                    <span className="text-sm font-medium tabular-nums">{usoMeta.enviadas} de {usoMeta.gratis}</span>
+                                </div>
+                                <div className="h-2 rounded-full bg-muted overflow-hidden">
+                                    <div
+                                        className={`h-full rounded-full ${usoMeta.enviadas >= usoMeta.gratis * 0.8 ? 'bg-amber-500' : 'bg-primary'}`}
+                                        style={{ width: `${Math.min(100, (usoMeta.enviadas / usoMeta.gratis) * 100)}%` }}
+                                    />
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    Contagem aproximada do WhatsApp. Acima de {usoMeta.gratis} a Meta cobra; o número oficial está no painel dela.
+                                </p>
+                            </div>
+                        )}
 
                         <div className="bg-card rounded-xl border p-4 space-y-3">
                             <p className="text-sm font-medium flex items-center gap-2">
