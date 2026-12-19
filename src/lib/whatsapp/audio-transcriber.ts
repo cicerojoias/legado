@@ -1,11 +1,14 @@
-import OpenAI, { toFile } from 'openai'
+import { toFile } from 'openai'
 import { prisma } from '@/lib/prisma'
+import { chamarComTeto, custoDeAudio, segundosMaximosDoAudio } from './ia-gasto'
 import { downloadMediaBuffer } from './meta-client'
+import { clienteOpenAI } from './openai-cliente'
 import { comTranscricao } from './transcricao'
 
 // gpt-transcribe: US$0,0045/min (28/11/2026). Os modelos whisper-1 e *-4o-transcribe são desligados em 26/02/2027.
 const TRANSCRIBE_MODEL = 'gpt-transcribe'
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024 // limite da API
+const TEMPO_LIMITE_MS = 90_000
 
 const EXTENSAO: Record<string, string> = {
   'audio/ogg': 'ogg',
@@ -19,17 +22,14 @@ const EXTENSAO: Record<string, string> = {
   'audio/webm': 'webm',
 }
 
-let client: OpenAI | null = null
-
 /**
  * Transcreve um áudio recebido e grava o texto no `content` da mensagem (uma vez só).
  * Roda mesmo com a IA desligada, para a equipe ler no Inbox. Falha não quebra nada:
- * a mensagem continua como "[Áudio]".
+ * a mensagem continua como "[Áudio]". No teto do mês da IA (R3) nem chama a OpenAI.
  */
 export async function transcribeInboundAudio(waMessageId: string, mediaId: string, mimeType: string): Promise<boolean> {
-  const apiKey = process.env.OPENAI_API_KEY
-  if (!apiKey) return false
-  client ??= new OpenAI({ apiKey })
+  const openai = clienteOpenAI()
+  if (!openai) return false
 
   try {
     const buffer = await downloadMediaBuffer(mediaId)
@@ -40,13 +40,22 @@ export async function transcribeInboundAudio(waMessageId: string, mediaId: strin
 
     const baseMime = mimeType.split(';')[0].trim().toLowerCase()
     const ext = EXTENSAO[baseMime] ?? 'ogg'
-    const result = await client.audio.transcriptions.create({
-      model: TRANSCRIBE_MODEL,
-      file: await toFile(buffer, `audio.${ext}`, { type: baseMime }),
-      language: 'pt',
+    const chamada = await chamarComTeto(prisma, {
+      maximo: custoDeAudio(segundosMaximosDoAudio(buffer)),
+      tentativas: 2, // ninguém tenta de novo depois: uma falha passageira deixaria o áudio sem texto
+      chamar: async () => openai.audio.transcriptions.create({
+        model: TRANSCRIBE_MODEL,
+        file: await toFile(buffer, `audio.${ext}`, { type: baseMime }),
+        language: 'pt',
+      }, { timeout: TEMPO_LIMITE_MS }),
+      custo: (r) => r.usage?.type === 'duration' ? custoDeAudio(r.usage.seconds) : undefined,
     })
+    if (!chamada.ok) {
+      console.warn(`[transcriber] teto do mês da IA: áudio sem transcrição — ${waMessageId}`)
+      return false
+    }
 
-    const texto = result.text?.trim()
+    const texto = chamada.resultado.text?.trim()
     if (!texto) return false
 
     await prisma.waMessage.update({

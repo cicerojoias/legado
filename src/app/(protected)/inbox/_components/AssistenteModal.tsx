@@ -177,6 +177,7 @@ export function AssistenteModal({ open, onClose, onAccept, conversationContext }
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  maxLength={1000}
                   placeholder={
                     state === 'editing'
                       ? 'Ajuste seu prompt e pressione Ctrl+Enter para gerar...'
