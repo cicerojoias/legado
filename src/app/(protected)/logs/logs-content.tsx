@@ -21,6 +21,8 @@ const ACAO_LABELS: Record<string, string> = {
     USUARIO_DESATIVADO: 'Usuário desativado',
     WA_CONVERSA_LIMPA: 'Conversa limpa (WhatsApp)',
     WA_CONVERSA_EXCLUIDA: 'Conversa excluída (WhatsApp)',
+    WA_CHAVE_IA: 'Chave da IA alterada (WhatsApp)',
+    WA_ASSISTENTE_USO: 'Assistente de IA usado (WhatsApp)',
 };
 
 // ─── Types ──────────────────────────────────────────────────────────────────

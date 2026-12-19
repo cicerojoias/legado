@@ -7,11 +7,15 @@ import { iniciaisDaEquipe } from './iniciais'
  * Leituras do layout do Inbox. Ficam fora dos arquivos de server actions para não
  * virarem endpoints chamáveis sem login (T-R2.15). Só o layout (servidor) usa.
  */
-export async function getSettings(): Promise<WaSettings> {
+export type AjustesInbox = Pick<WaSettings, 'welcome_enabled' | 'welcome_message'>
+
+/** Vai para o navegador de toda GERENTE+: só o que a tela usa. Chaves e teto da IA ficam em `carregarPainelIA` (ADMIN+). */
+export async function getSettings(): Promise<AjustesInbox> {
   return prisma.waSettings.upsert({
     where: { id: 'singleton' },
     create: { id: 'singleton' },
     update: {},
+    select: { welcome_enabled: true, welcome_message: true },
   })
 }
 

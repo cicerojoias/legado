@@ -23,6 +23,8 @@ const ACOES: { value: string; label: string }[] = [
     { value: 'USUARIO_DESATIVADO', label: 'Usuário desativado' },
     { value: 'WA_CONVERSA_LIMPA', label: 'Conversa limpa (WhatsApp)' },
     { value: 'WA_CONVERSA_EXCLUIDA', label: 'Conversa excluída (WhatsApp)' },
+    { value: 'WA_CHAVE_IA', label: 'Chave da IA alterada (WhatsApp)' },
+    { value: 'WA_ASSISTENTE_USO', label: 'Assistente de IA usado (WhatsApp)' },
 ];
 
 // ─── Types ──────────────────────────────────────────────────────────────────

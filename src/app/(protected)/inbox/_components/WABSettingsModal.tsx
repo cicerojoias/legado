@@ -3,13 +3,16 @@
 import { useState, useEffect, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { X, ChevronLeft, ChevronRight, Zap, Tag, MessageCircle } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, Zap, Tag, MessageCircle, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { saveWelcomeSettings } from '../actions/settings'
 import { useTemplates } from './useTemplates'
-import type { WaTag, WaSettings } from '@prisma/client'
+import { PainelIA } from './PainelIA'
+import { usePermissions } from '@/hooks/use-permissions'
+import type { WaTag } from '@prisma/client'
+import type { AjustesInbox } from '@/lib/whatsapp/inbox-dados'
 
-type Screen = 'root' | 'welcome'
+type Screen = 'root' | 'welcome' | 'ia'
 
 interface WABSettingsModalProps {
   open:            boolean
@@ -17,7 +20,7 @@ interface WABSettingsModalProps {
   onOpenTemplates: () => void
   onOpenTags:      () => void
   tags:            WaTag[]
-  initialSettings: WaSettings | null
+  initialSettings: AjustesInbox | null
 }
 
 export function WABSettingsModal({
@@ -38,6 +41,7 @@ export function WABSettingsModal({
   const [saveSuccess, setSaveSuccess] = useState(false)
 
   const { templates } = useTemplates()
+  const { isAdmin } = usePermissions()
 
   useEffect(() => { setMounted(true) }, [])
 
@@ -143,6 +147,21 @@ export function WABSettingsModal({
                     </div>
                     <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                   </button>
+                  {isAdmin && (
+                    <button
+                      onClick={() => setScreen('ia')}
+                      className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors text-left"
+                    >
+                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                        <Sparkles className="w-4 h-4 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium">IA</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Gasto do mês e chaves</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                    </button>
+                  )}
 
                   <p className="px-4 pt-4 pb-1.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Catálogos
@@ -179,6 +198,31 @@ export function WABSettingsModal({
                   </button>
                   <div className="h-4" />
                 </div>
+              </div>
+            )}
+
+            {/* ── SCREEN IA (ADMIN+) ──────────────────────────────── */}
+            {screen === 'ia' && isAdmin && (
+              <div className="flex flex-col" style={{ maxHeight: 'calc(92dvh - 20px)' }}>
+                <div className="flex items-center gap-2 px-4 py-3">
+                  <button
+                    onClick={() => setScreen('root')}
+                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-muted transition-colors text-muted-foreground"
+                    aria-label="Voltar"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <h2 className="flex-1 text-base font-semibold">IA</h2>
+                  <button
+                    onClick={onClose}
+                    className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:bg-muted transition-colors"
+                    aria-label="Fechar"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="border-t" />
+                <PainelIA />
               </div>
             )}
 

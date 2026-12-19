@@ -13,7 +13,8 @@ import { WABSettingsModal } from './WABSettingsModal'
 import { UnreadFilterTabs } from './UnreadFilterTabs'
 import { TagFilterChips } from './TagFilterChips'
 import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
-import type { WaTag, WaSettings } from '@prisma/client'
+import type { WaTag } from '@prisma/client'
+import type { AjustesInbox } from '@/lib/whatsapp/inbox-dados'
 
 // ─── Tipos das respostas da API ───────────────────────────────────────────────
 interface SearchContact {
@@ -103,7 +104,7 @@ interface ConversationSidebarProps {
   children:         React.ReactNode
   unreadTotal?:     number
   tags?:            WaTag[]
-  initialSettings?: WaSettings | null
+  initialSettings?: AjustesInbox | null
   userRole?:        string
 }
 
