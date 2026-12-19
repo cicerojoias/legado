@@ -49,10 +49,11 @@ export function custoDeAudio(segundos: number): number {
 const FOLGA_AUDIO_S = 5
 
 /**
- * Duração máxima provável. OGG Opus (áudio do WhatsApp) traz a posição final na última página, a 48 kHz;
- * o tamanho serve de piso contra cabeçalho errado. Outros formatos: supõe 8 kbps, o pior caso.
+ * Duração estimada para cima. OGG Opus (áudio do WhatsApp) traz a posição final na última página, a 48 kHz;
+ * o tamanho serve de piso contra cabeçalho errado. Outros formatos (arquivo encaminhado): supõe 32 kbps;
+ * o acerto usa a duração que a OpenAI informar.
  */
-export function segundosMaximosDoAudio(audio: Buffer): number {
+export function segundosEstimadosDoAudio(audio: Buffer): number {
   if (audio.subarray(0, 4).toString('latin1') === 'OggS' && audio.subarray(0, 100).includes('OpusHead')) {
     const ultima = audio.lastIndexOf('OggS')
     if (ultima >= 0 && ultima + 14 <= audio.length) {
@@ -60,7 +61,7 @@ export function segundosMaximosDoAudio(audio: Buffer): number {
       if (segundos > 0) return Math.max(segundos, audio.length / 8_000) + FOLGA_AUDIO_S
     }
   }
-  return audio.length / 1_000 + FOLGA_AUDIO_S
+  return audio.length / 4_000 + FOLGA_AUDIO_S
 }
 
 export function mesDeRecife(agora: Date): string {

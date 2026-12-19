@@ -1,6 +1,6 @@
 import { toFile } from 'openai'
 import { prisma } from '@/lib/prisma'
-import { chamarComTeto, custoDeAudio, segundosMaximosDoAudio } from './ia-gasto'
+import { chamarComTeto, custoDeAudio, segundosEstimadosDoAudio } from './ia-gasto'
 import { downloadMediaBuffer } from './meta-client'
 import { clienteOpenAI } from './openai-cliente'
 import { comTranscricao } from './transcricao'
@@ -8,6 +8,8 @@ import { comTranscricao } from './transcricao'
 // gpt-transcribe: US$0,0045/min (28/11/2026). Os modelos whisper-1 e *-4o-transcribe são desligados em 26/02/2027.
 const TRANSCRIBE_MODEL = 'gpt-transcribe'
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024 // limite da API
+// Um áudio de horas gastaria boa parte do teto do mês sozinho. 10 min custam cerca de R$0,27.
+const MAX_SEGUNDOS = 10 * 60 + 5
 const TEMPO_LIMITE_MS = 90_000
 
 const EXTENSAO: Record<string, string> = {
@@ -38,10 +40,16 @@ export async function transcribeInboundAudio(waMessageId: string, mediaId: strin
       return false
     }
 
+    const segundos = segundosEstimadosDoAudio(buffer)
+    if (segundos > MAX_SEGUNDOS) {
+      console.warn(`[transcriber] áudio longo demais (cerca de ${Math.round(segundos / 60)} min) — ${waMessageId}`)
+      return false
+    }
+
     const baseMime = mimeType.split(';')[0].trim().toLowerCase()
     const ext = EXTENSAO[baseMime] ?? 'ogg'
     const chamada = await chamarComTeto(prisma, {
-      maximo: custoDeAudio(segundosMaximosDoAudio(buffer)),
+      maximo: custoDeAudio(segundos),
       tentativas: 2, // ninguém tenta de novo depois: uma falha passageira deixaria o áudio sem texto
       chamar: async () => openai.audio.transcriptions.create({
         model: TRANSCRIBE_MODEL,
