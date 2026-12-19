@@ -39,7 +39,8 @@ export async function LogsContent({ usuario, acao, page }: LogsContentProps) {
     const where: Record<string, unknown> = {};
 
     if (usuario) where.usuario_id = usuario;
-    if (acao) where.acao = acao;
+    // O uso do Assistente (até 20 por hora por pessoa) só aparece no filtro próprio, para não esconder o resto.
+    where.acao = acao || { not: 'WA_ASSISTENTE_USO' };
 
     const [logs, total] = await Promise.all([
         prisma.log.findMany({
