@@ -2,7 +2,7 @@
 
 Resumo (18/12/2026):
 - **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
-- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisões 8 e 9 abertas. Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
+- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisão 9 aberta. Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
@@ -116,7 +116,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
 5. **Gasto e chaves (R3, R14)**: controle, tela para ADMIN+, uso do mês na Meta no Perfil (só SUPER_ADMIN, decisão 4), e transcrição e Assistente dentro do limite. Pronto: teto simulado para a IA e mantém os avisos.
 6. **Sugestões (M14)**: cartão com Usar, 👍, 👎, × e "Sugerir agora". Liga com ok. Pronto: teste no celular.
 7. **"Precisa de você" e "Orçamento pendente" (M12, M15g)**: motivo na lista e no chat.
-8. **Promessas pela IA (M9)** e, se aprovado, transcrição dos áudios enviados.
+8. **Promessas pela IA (M9)** e transcrição de todos os áudios enviados (decisão 8).
 9. **Registro do que enviaria (M11)** e placar por assunto (M15k, R8). Nada sai.
 
 ### C2: a IA responde sozinha (cada ligação com ok)
@@ -147,8 +147,8 @@ Uma por mensagem, nesta ordem:
 4. ~~Meta: limite de 1.000 e resposta em uma ou várias mensagens.~~ **Decidido em 19/12/2026:** uma mensagem, e duas só quando ficar longa. Aviso ao chegar a 800 no mês, só para o SUPER_ADMIN, e a IA para antes de 1.000 para sobrar para a equipe. Acompanhamento no Perfil, visível só para o SUPER_ADMIN, como o histórico de versões (entra na etapa 5).
 5. ~~"Pausar IA" cala só o envio ou também as sugestões.~~ **Decidido em 19/12/2026:** cala só o envio ao cliente. As sugestões para a equipe e os avisos de cliente esperando continuam.
 6. ~~Quem silenciou a conversa recebe os avisos novos?~~ **Decidido em 19/12/2026:** só os urgentes (reclamação ou pedido de uma pessoa). O resto, como orçamento pendente, fica só no destaque da lista. Se todos silenciaram a conversa, o aviso vai para todos.
-7. ~~Uber.~~ **Decidido em 19/12/2026:** a IA explica com o texto da M15a-2, pede o bairro e avisa a equipe; uma pessoa confirma cada corrida. Segunda etapa (cliente mandou o bairro): a IA **sugere à equipe** uma mensagem que já avisa que a proteção da Uber não cobre perda de metais, joias e pedras preciosas. Texto do aviso a aprovar. Falta definir com o Cícero quem responde por uma perda, antes de a IA responder esse assunto sozinha (C2). Base e prompt ainda dizem "só a equipe": mudar na etapa 6.
-8. Transcrever os áudios enviados pela equipe.
+7. ~~Uber.~~ **Decidido em 19/12/2026:** a IA explica com o texto da M15a-2, pede o bairro e avisa a equipe; uma pessoa confirma cada corrida. Segunda etapa (cliente mandou o bairro): a IA **sugere à equipe** uma mensagem que já avisa que a proteção da Uber não cobre perda de metais, joias e pedras preciosas. Texto proposto, a aprovar: "Só um aviso importante: a proteção da Uber não cobre perda de metais, joias e pedras preciosas, tá? Quer seguir assim mesmo?". Falta definir com o Cícero quem responde por uma perda, antes de a IA responder esse assunto sozinha (C2). Base e prompt ainda dizem "só a equipe": mudar na etapa 6.
+8. ~~Transcrever os áudios enviados pela equipe.~~ **Decidido em 19/12/2026:** transcrever todos, dentro do teto de R$40 por mês (R3); cerca de R$0,03 por minuto. Avisar a equipe de que o áudio vai inteiro para a OpenAI.
 9. Finalização automática na C2 ou depois.
 
 **Tom (M16a), decidido em 19/12/2026:** solto e simpático ("pra", "certinho"), no coletivo, com saudação na primeira resposta, repetindo o termo do cliente, sem ponto e vírgula nem travessão, informações aos poucos; resposta longa pode virar duas mensagens curtas (decisão 4). Emojis variados de uma lista fechada, no máximo 1 por mensagem (`EMOJIS_DA_IA` e `ajustarEstilo` em `ai-prompt.ts`).
