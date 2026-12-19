@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.39', data: '19/12/2026', resumo: 'Inbox: o selo "Aguardando" também acende quando o cliente responde "ok" ou 👍 a um preço escrito só com centavos ("120,00"), não só com R$.' },
     { versao: '0.21.38', data: '19/12/2026', resumo: 'Inbox: "Retomar contato". Quando a equipe passa um preço (com R$ ou centavos) e o cliente não responde, a equipe recebe um único aviso antes de acabar o prazo de 24 h, e a conversa aparece no filtro "Retomar". Sai ao responder, retomar, finalizar ou marcar "Não precisa".' },
     { versao: '0.21.37', data: '19/12/2026', resumo: 'Inbox: o assistente de rascunho usa os novos preços de solda (prata e folheado a partir de R$20, ouro a partir de R$30), escreve mais solto, varia os emojis e sabe se a loja já fechou hoje.' },
     { versao: '0.21.36', data: '18/12/2026', resumo: 'Inbox: o assistente de rascunho esconde telefone, CPF, CEP e e-mail antes de falar com a OpenAI e usa as respostas revisadas (agendar, garantia, entrada de 50%, consertos). No celular, somem as barras cinza da lista, dos filtros e das etiquetas.' },

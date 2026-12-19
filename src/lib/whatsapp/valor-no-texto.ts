@@ -8,7 +8,12 @@ const COM_CENTAVOS = /(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+|\d{2,}),\d{2}(?!\d|,\d)(
 // Pagamento em andamento ou peça pronta: o preço já foi aceito.
 const JA_COMBINADO = /comprovante|\brecebemos\b|\brecebid[oa]\b|\bchave\s+(?:do\s+)?pix\b|\bsinal\s+de\b|\b(?:est[áa]|t[áa]|ficou|ficaram|est[ãa]o)\s+pront[oa]s?(?![\p{L}])/iu
 
+/** Só o formato do preço. O selo "Aguardando" usa este: "ok" depois de "sinal de 50,00" também pede retorno. */
+export function temFormatoDePreco(texto: string | null | undefined): boolean {
+  return Boolean(texto) && (COM_CIFRAO.test(texto!) || COM_CENTAVOS.test(texto!))
+}
+
+/** Preço ainda em aberto, para o "Retomar contato": deixa de fora pagamento e peça pronta. */
 export function temValor(texto: string | null | undefined): boolean {
-  if (!texto || JA_COMBINADO.test(texto)) return false
-  return COM_CIFRAO.test(texto) || COM_CENTAVOS.test(texto)
+  return temFormatoDePreco(texto) && !JA_COMBINADO.test(texto!)
 }

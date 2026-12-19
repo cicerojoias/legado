@@ -3,6 +3,7 @@ import { ehSoConfirmacao } from './confirmacao'
 import { travarConversa } from './conversa-lock'
 import { medirWhatsApp } from './metricas'
 import { assumirAoResponder, responsavelEfetivo } from './responsavel'
+import { temFormatoDePreco } from './valor-no-texto'
 
 // Publicação da v0.21.8: antes disso o selo não existia.
 const PUBLICACAO_DO_SELO = Date.parse('2026-12-04T06:39:48.893Z')
@@ -40,7 +41,7 @@ export function ehEnvioAceito(
 }
 
 function pedeRetorno(mensagem: Mensagem) {
-  return mensagem.type !== 'text' || /[?？]|\bR\$\s*\d/i.test(mensagem.content ?? '')
+  return mensagem.type !== 'text' || /[?？]/.test(mensagem.content ?? '') || temFormatoDePreco(mensagem.content)
 }
 
 export function ehOkOuJoinha(texto: string | null) {
