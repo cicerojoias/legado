@@ -2,7 +2,7 @@
 
 Resumo (18/12/2026):
 - **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
-- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisões 4 a 9 abertas. Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
+- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisões 5 a 9 abertas. Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
@@ -113,7 +113,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
    - **Feito em 19/12/2026 (v0.21.37):** 100 casos (37 respondidos, 59 para a equipe, 4 ignorados) e 52 repetidos depois dos ajustes; R$0,64 no total, estimado pelos tokens. Corrigidos: loja já fechada no dia, botão de orçamento de banho, opções do menu (0 e 5 vão para a equipe sem custo), pergunta sobre os serviços e preço da solda. Depois da repetição entrou só a regra de não supor gênero nem copiar os exemplos, sem novo teste.
 3. **Retomar contato (R21)**, só regras: lista e um push à equipe antes de a janela fechar. Independe da IA. Pronto: testes de horário e de não repetir.
 4. **Banco da C1**: SQL, volta atrás, ensaio, backup restaurado e ok.
-5. **Gasto e chaves (R3, R14)**: controle, tela para ADMIN+, e transcrição e Assistente dentro do limite. Pronto: teto simulado para a IA e mantém os avisos.
+5. **Gasto e chaves (R3, R14)**: controle, tela para ADMIN+, uso do mês na Meta no Perfil (só SUPER_ADMIN, decisão 4), e transcrição e Assistente dentro do limite. Pronto: teto simulado para a IA e mantém os avisos.
 6. **Sugestões (M14)**: cartão com Usar, 👍, 👎, × e "Sugerir agora". Liga com ok. Pronto: teste no celular.
 7. **"Precisa de você" e "Orçamento pendente" (M12, M15g)**: motivo na lista e no chat.
 8. **Promessas pela IA (M9)** e, se aprovado, transcrição dos áudios enviados.
@@ -129,7 +129,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
 | Risco | Proteção |
 |---|---|
 | Resposta errada ao cliente | C1 inteira sem envio; liberação por assunto; trava no código; 👎 bloqueia na hora |
-| Passar de 1.000 mensagens no mês e a Meta parar de entregar, inclusive as da equipe | conferir o pagamento; contar os envios do mês; aviso à equipe a 80%; a IA para antes da equipe |
+| Passar de 1.000 mensagens no mês e a Meta parar de entregar, inclusive as da equipe | conferir o pagamento; contar os envios do mês; aviso ao SUPER_ADMIN a 80%; a IA para antes da equipe |
 | IA falar por cima de alguém | presença, 30 min desde a última pessoa, reserva antes do envio |
 | OpenAI lenta atrasar lembretes | avisos primeiro, IA depois, com tempo limite |
 | Selo sumir sem o cliente ter sido atendido | só a resposta final da IA limpa; falha no envio devolve o selo |
@@ -144,14 +144,14 @@ Uma por mensagem, nesta ordem:
    - Entrou na frente: cliente sem telefone (etapa 0). **Decidido em 18/12/2026:** corrigir antes da C1.
 2. ~~Fechar a R12 (política da OpenAI).~~ **Decidido em 18/12/2026:** encerrada. Na C1, mascarar telefone, CPF, CEP e e-mail e enviar `store: false`, também no assistente de rascunho atual (`generate-chat`), que hoje não faz nenhum dos dois. O registro de abuso de até 30 dias continua. Contrato de dados (DPA) fica opcional.
 3. ~~Ok para o teste M18 (dados, destino e valor).~~ **Decidido em 18/12/2026:** autorizado enviar à OpenAI até 100 casos reais dos últimos 90 dias, da cópia local, só texto e áudio já transcrito (sem fotos), com telefone, CPF, CEP e e-mail mascarados, `store: false`, até R$1 no total. Roda depois da etapa 1. Fotos ficam para um teste à parte, com ok próprio.
-4. Meta: limite de 1.000 e resposta em uma ou várias mensagens.
+4. ~~Meta: limite de 1.000 e resposta em uma ou várias mensagens.~~ **Decidido em 19/12/2026:** uma mensagem, e duas só quando ficar longa. Aviso ao chegar a 800 no mês, só para o SUPER_ADMIN, e a IA para antes de 1.000 para sobrar para a equipe. Acompanhamento no Perfil, visível só para o SUPER_ADMIN, como o histórico de versões (entra na etapa 5).
 5. "Pausar IA" cala só o envio ou também as sugestões.
 6. Quem silenciou a conversa recebe os avisos novos?
 7. Uber.
 8. Transcrever os áudios enviados pela equipe.
 9. Finalização automática na C2 ou depois.
 
-**Tom (M16a), decidido em 19/12/2026:** solto e simpático ("pra", "certinho"), no coletivo, com saudação na primeira resposta, repetindo o termo do cliente, sem ponto e vírgula nem travessão, informações aos poucos; resposta longa pode virar duas mensagens curtas (o envio depende da decisão 4). Emojis variados de uma lista fechada, no máximo 1 por mensagem (`EMOJIS_DA_IA` e `ajustarEstilo` em `ai-prompt.ts`).
+**Tom (M16a), decidido em 19/12/2026:** solto e simpático ("pra", "certinho"), no coletivo, com saudação na primeira resposta, repetindo o termo do cliente, sem ponto e vírgula nem travessão, informações aos poucos; resposta longa pode virar duas mensagens curtas (decisão 4). Emojis variados de uma lista fechada, no máximo 1 por mensagem (`EMOJIS_DA_IA` e `ajustarEstilo` em `ai-prompt.ts`).
 
 Ficam para a hora certa: texto da loja fechada (etapa 11), texto e 10 min da M17 (etapa 12).
 
