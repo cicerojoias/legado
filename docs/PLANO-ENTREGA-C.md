@@ -2,7 +2,7 @@
 
 Resumo (18/12/2026):
 - **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
-- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisões 5 a 9 abertas. Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
+- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisões 6 a 9 abertas. Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
@@ -145,7 +145,7 @@ Uma por mensagem, nesta ordem:
 2. ~~Fechar a R12 (política da OpenAI).~~ **Decidido em 18/12/2026:** encerrada. Na C1, mascarar telefone, CPF, CEP e e-mail e enviar `store: false`, também no assistente de rascunho atual (`generate-chat`), que hoje não faz nenhum dos dois. O registro de abuso de até 30 dias continua. Contrato de dados (DPA) fica opcional.
 3. ~~Ok para o teste M18 (dados, destino e valor).~~ **Decidido em 18/12/2026:** autorizado enviar à OpenAI até 100 casos reais dos últimos 90 dias, da cópia local, só texto e áudio já transcrito (sem fotos), com telefone, CPF, CEP e e-mail mascarados, `store: false`, até R$1 no total. Roda depois da etapa 1. Fotos ficam para um teste à parte, com ok próprio.
 4. ~~Meta: limite de 1.000 e resposta em uma ou várias mensagens.~~ **Decidido em 19/12/2026:** uma mensagem, e duas só quando ficar longa. Aviso ao chegar a 800 no mês, só para o SUPER_ADMIN, e a IA para antes de 1.000 para sobrar para a equipe. Acompanhamento no Perfil, visível só para o SUPER_ADMIN, como o histórico de versões (entra na etapa 5).
-5. "Pausar IA" cala só o envio ou também as sugestões.
+5. ~~"Pausar IA" cala só o envio ou também as sugestões.~~ **Decidido em 19/12/2026:** cala só o envio ao cliente. As sugestões para a equipe e os avisos de cliente esperando continuam.
 6. Quem silenciou a conversa recebe os avisos novos?
 7. Uber.
 8. Transcrever os áudios enviados pela equipe.
