@@ -54,6 +54,11 @@ model User {
   presencas_chat        WaPresenca[]
   promessas_criadas     WaPromessa[]         @relation("promessa_criada_por")
   conversas_silenciadas WaSilencio[]
+  sugestoes_vistas      WaSugestao[]         @relation("sugestao_vista_por")
+  sugestoes_usadas      WaSugestao[]         @relation("sugestao_usada_por")
+  sugestoes_avaliadas   WaSugestao[]         @relation("sugestao_avaliada_por")
+  sugestoes_fechadas    WaSugestao[]         @relation("sugestao_fechada_por")
+  assuntos_liberados    WaPlacarAssunto[]
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -228,7 +233,7 @@ model Log {
 // ─── WhatsApp ────────────────────────────────────────────────────────────────
 
 model WaContact {
-  id         String   @id @default(uuid())
+  id           String   @id @default(uuid())
   // Todo contato tem telefone ou meta_user_id (CHECK em prisma/sql/cliente-sem-telefone.sql)
   phone        String?  @unique // "5583911800251" (sem + e sem espaços); null = a Meta não informou
   name         String? // nome que a Meta retorna
@@ -271,6 +276,9 @@ model WaConversation {
   ia_pausada_por String?
   ia_pausou      User?     @relation("conversa_ia_pausada_por", fields: [ia_pausada_por], references: [id], onDelete: SetNull)
 
+  // Entrega C (docs/PLANO-ENTREGA-C.md, etapa 4)
+  analisar_em DateTime? // M14: a IA analisa a partir daqui (última mensagem do cliente + 1 min); nulo = nada a analisar
+
   messages           WaMessage[]
   notes              WaConversationNote[]
   conversation_reads WaConversationRead[]
@@ -279,11 +287,13 @@ model WaConversation {
   presencas          WaPresenca[]
   promessas          WaPromessa[]
   silencios          WaSilencio[]
+  sugestoes          WaSugestao[]
 
   @@index([last_message_at(sort: Desc)])
   @@index([status])
   @@index([aguardando_desde])
   @@index([responsavel_id])
+  @@index([analisar_em])
   @@map("wa_conversations")
 }
 
@@ -315,6 +325,12 @@ model WaMessage {
 
   // Forward
   forwarded Boolean @default(false)
+
+  // R5: menu | boas_vindas | resposta_ia | vou_verificar | loja_fechada. Nulo = pessoa, cliente ou mensagem
+  // anterior à C (nessas, sent_by 'ai' = menu). Só 'resposta_ia' limpa o selo "Aguardando".
+  automatica String?
+
+  sugestoes WaSugestao[]
 
   @@index([conversation_id, timestamp(sort: Desc)])
   @@map("wa_messages")
@@ -361,6 +377,8 @@ model WaSettings {
   chave_sugestoes        Boolean @default(false)
   chave_envio_automatico Boolean @default(false)
   chave_aviso_fechado    Boolean @default(false)
+
+  teto_ia_centavos Int @default(4000) // R3: teto mensal da IA, em centavos de real
 
   @@map("wa_settings")
 }
@@ -487,4 +505,79 @@ model WaSilencio {
   @@id([user_id, conversation_id])
   @@index([conversation_id])
   @@map("wa_silencios")
+}
+
+// Entrega C, etapa 4: cada linha é uma análise da IA (sugestão M14, decisão e registro M11). Some junto com a
+// conversa e também ao "Limpar" (que só apaga as mensagens), pela ligação com a mensagem analisada (T-R2.11).
+model WaSugestao {
+  id              String         @id @default(uuid())
+  conversation_id String
+  conversation    WaConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  mensagem_id     String // última mensagem da conversa quando foi analisada
+  mensagem        WaMessage      @relation(fields: [mensagem_id], references: [id], onDelete: Cascade)
+  tipo            String         @default("resposta") // resposta | finalizar (decisão 9)
+
+  // Resultado da análise (DecisaoIA em ia-analise.ts)
+  acao              String // responder | acionar | ignorar
+  origem            String // regra | ia | trava
+  assunto           String
+  item              String?
+  texto             String?   @db.Text
+  motivo            String?   @db.Text
+  abre_pendencia    Boolean   @default(false) // R6
+  problemas         String[]  @default([])
+  barrado           String?   @db.Text // texto que a conferência barrou; nunca enviar
+  cotacao_centavos  Int? // R10: cotação do ouro usada
+  custo_micro_reais Int       @default(0) // 1 real = 1.000.000
+  enviaria_em       DateTime? // M11: quando a IA teria enviado sozinha (só registro)
+
+  // O que a equipe fez com o cartão
+  vista_em     DateTime?
+  vista_por    String?
+  quem_viu     User?     @relation("sugestao_vista_por", fields: [vista_por], references: [id], onDelete: SetNull)
+  usada_em     DateTime?
+  usada_por    String?
+  quem_usou    User?     @relation("sugestao_usada_por", fields: [usada_por], references: [id], onDelete: SetNull)
+  avaliacao    String? // boa (👍) | ruim (👎)
+  avaliada_em  DateTime?
+  avaliada_por String?
+  quem_avaliou User?     @relation("sugestao_avaliada_por", fields: [avaliada_por], references: [id], onDelete: SetNull)
+  fechada_em   DateTime? // ×
+  fechada_por  String?
+  quem_fechou  User?     @relation("sugestao_fechada_por", fields: [fechada_por], references: [id], onDelete: SetNull)
+  resultado    String? // R8: acerto | erro
+  contada_em   DateTime? // já somada no placar (um acerto por conversa)
+
+  created_at DateTime @default(now())
+
+  @@index([conversation_id, created_at(sort: Desc)])
+  @@index([mensagem_id])
+  @@index([created_at])
+  @@map("wa_sugestoes")
+}
+
+// R3 / T-R2.8: reserva antes de cada chamada paga, acerto depois. Uma linha por mês (Recife), sem dados de cliente.
+model WaGastoIa {
+  mes                   String   @id @db.VarChar(7) // "2026-12"
+  reservado_micro_reais Int      @default(0)
+  gasto_micro_reais     Int      @default(0)
+  updated_at            DateTime @updatedAt
+
+  @@map("wa_gasto_ia")
+}
+
+// M15k / R8: placar por assunto. Sem ligação com conversa ou cliente: sobrevive à exclusão e à limpeza de 90 dias.
+model WaPlacarAssunto {
+  assunto          String    @id
+  acertos_seguidos Int       @default(0)
+  acertos          Int       @default(0)
+  erros            Int       @default(0)
+  bloqueado_em     DateTime? // 👎 bloqueia na hora e zera os seguidos
+  liberado_em      DateTime?
+  liberado_por     String?
+  quem_liberou     User?     @relation(fields: [liberado_por], references: [id], onDelete: SetNull)
+  updated_at       DateTime  @updatedAt
+
+  @@index([liberado_por])
+  @@map("wa_placar_assuntos")
 }

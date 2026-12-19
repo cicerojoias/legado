@@ -2,7 +2,7 @@
 
 Resumo (19/12/2026):
 - **O que é:** terceira entrega da M19 (A conversas → B avisos → **C IA**). Dividida (decidido em 18/12) em **C1** (a IA só ajuda a equipe; nada vai ao cliente) e **C2** (a IA responde sozinha, assunto por assunto, só com ok do Richard).
-- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisões 1 a 9 fechadas. Etapa 3 (retomar contato) publicada em 19/12/2026 (v0.21.38, e v0.21.39 com a correção do selo). Próxima: etapa 4 (banco da C1). Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
+- **Estado:** etapa 0 publicada (v0.21.32). Etapas 1 e 2 publicadas na v0.21.37 (19/12/2026), com ok do Richard. A IA segue sem responder clientes. Decisões 1 a 9 fechadas. Etapa 3 (retomar contato) publicada em 19/12/2026 (v0.21.38, e v0.21.39 com a correção do selo). Etapa 4 (banco da C1): SQL pronto e ensaiado na cópia local, na branch `entrega-c-banco`; **não aplicado na produção**. Para a próxima rodada paga: conferir com a IA joia sob medida ("Vou verificar pra você" abrindo pendência) e a opção 2 do menu.
 - **Por que vale:** em 30 dias foram 322 blocos de mensagens de clientes. Com a loja aberta, a espera mediana por uma pessoa foi de **27 min**; fechada, cerca de 4h40. Só 8% dos blocos com a loja aberta tiveram resposta em até 2 min. Ou seja: na C2, com a regra dos 2 min, a IA seria **a primeira a responder na maioria das conversas** dos assuntos liberados.
 - **Custo da OpenAI é pequeno:** estimativa de R$3 a R$6 por mês (teto R3: R$40).
 - **Risco novo, da Meta:** desde 01/10/2026 ela cobra mensagem de atendimento acima de **1.000 por mês**. Sem forma de pagamento cadastrada, o que passar disso **não é entregue, nem as mensagens da equipe**. Hoje são cerca de 620 por mês. Conferir no painel da Meta.
@@ -118,6 +118,9 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
    - **Silêncio (decisão 6):** quem silenciou vê só na lista; se todos silenciaram, vai para todos.
    - **Medida (90 dias, cópia local):** 36 avisos, cerca de 3 por semana, e 4 só na lista. Só com "R$" seriam 16.
 4. **Banco da C1**: SQL, volta atrás, ensaio, backup restaurado e ok.
+   - **Ensaiado em 19/12/2026** (`prisma/sql/entrega-c-ia.sql`). Tabelas `wa_sugestoes`, `wa_gasto_ia` e `wa_placar_assuntos`; colunas `wa_conversations.analisar_em`, `wa_messages.automatica` e `wa_settings.teto_ia_centavos` (4000).
+   - **Ordem obrigatória:** backup restaurado, SQL na produção, só então juntar a branch na `main`. Com o `schema.prisma` novo no ar antes do SQL, o Inbox quebra.
+   - **Para o código:** "Limpar" mantém a conversa, então precisa zerar `analisar_em` também (as sugestões já somem com as mensagens). Custo em micro-reais (1 real = 1.000.000), convertido do dólar no código.
 5. **Gasto e chaves (R3, R14)**: controle, tela para ADMIN+, uso do mês na Meta no Perfil (só SUPER_ADMIN, decisão 4), e transcrição e Assistente dentro do limite. Pronto: teto simulado para a IA e mantém os avisos.
 6. **Sugestões (M14)**: cartão com Usar, 👍, 👎, × e "Sugerir agora". Liga com ok. Pronto: teste no celular.
 7. **"Precisa de você" e "Orçamento pendente" (M12, M15g)**: motivo na lista e no chat.
@@ -163,6 +166,7 @@ Ficam para a hora certa: texto da loja fechada (etapa 11), texto e 10 min da M17
 **Conferências do Richard (18/12/2026):** OpenAI com o compartilhamento de dados desligado; Meta com cartão cadastrado ("aparentemente ok"). Falta só o preço por mensagem no Brasil.
 
 ## Andamento
+- 19/12/2026, etapa 4 (local, branch `entrega-c-banco`): ensaio em `c1_ensaio` (cópia de `restauro_c0`, que não foi alterada). Aplicar, desfazer e reaplicar: 23 tabelas com contagens iguais (694 contatos, 694 conversas, 9.504 mensagens), esquema desfeito idêntico ao original, diferença do Prisma vazia, RLS ligado e sem acesso anon/authenticated nas 3 tabelas. Limpar e excluir conversa apagam as sugestões e mantêm o placar; reserva acima do teto recusada; 5 de 5 valores inválidos recusados; `tsc` limpo. Falta: backup de produção restaurado, ok e aplicar.
 - 19/12/2026, etapa 3 (v0.21.38): `scripts/test-retomar.ts` (18 casos, banco local `retomar_teste`, fora do git) e os 33 de `test-avisos.ts` ok; `tsc` e build limpos. Publicada com ok do Richard: deploys com sucesso, rotas protegidas, agendador sem erro no log. **Ainda não visto:** a notificação no aparelho e o filtro na tela logada.
   - **Teste no celular, se precisar (oferecido pelo Richard em 19/12/2026):** ele liga a depuração USB e escreve do número pessoal para a loja; tudo só na conversa dele. Selo: a loja manda "Teste 120,00", ele responde "ok", o selo acende na hora. Retomar: a loja manda o preço e ele não responde; o aviso sai cerca de 2 h antes de fechar as 24 h e vai para a **equipe toda** (avisar antes).
   - **Lacuna corrigida na v0.21.39 (ok do Richard):** o selo "Aguardando" só reconhecia preço com "R$"; agora "ok" ou 👍 depois de "120,00" também liga. Na cópia local, nenhuma das 694 conversas muda de selo ao recalcular.
