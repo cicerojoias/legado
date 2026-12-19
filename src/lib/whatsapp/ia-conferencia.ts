@@ -37,13 +37,20 @@ const DIA = '(?:hoje|amanh[ãa]|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado
 
 /** Valores "a partir de" que a base permite, e de qual material cada um é. */
 function valoresPermitidos(cotacaoCentavos: number | null): Map<number, string | null> {
-  const m = new Map<number, string | null>([[15, null], [20, null], [300, 'prata']])
+  const m = new Map<number, string | null>([[20, null], [30, 'ouro'], [300, 'prata']])
   if (cotacaoCentavos !== null) {
     const t = montarTabela(cotacaoCentavos)
     m.set(t.ouro16k[0].reais, '16')
     m.set(t.ouro18k[0].reais, '18')
   }
   return m
+}
+
+/** Solda (19/12/2026): R$20 é prata ou folheado, R$30 é ouro. Olha o material citado logo antes e logo depois do valor. */
+function soldaConfere(texto: string, inicio: number, fim: number, valor: number): boolean {
+  const citados = [...texto.matchAll(/ouro|prata|folhead/giu)].map((m) => ({ em: m.index, ouro: /ouro/i.test(m[0]) }))
+  const perto = [citados.filter((c) => c.em < inicio).at(-1), citados.find((c) => c.em >= fim)].filter((c) => c !== undefined)
+  return valor === 30 ? perto.some((c) => c.ouro) : perto.length === 0 || perto.some((c) => !c.ouro)
 }
 
 /** O material citado mais perto do valor (antes ou depois) precisa ser o dele. */
@@ -72,7 +79,11 @@ export function conferirResposta(texto: string, ctx: ContextoConferencia): Probl
     const centavos = m[2] ?? m[4] ?? m[6]
     const n = Number(inteiro.replace(/\./g, '')) + Number(centavos ?? 0) / 100
     const material = permitidos.get(n)
+    const solda = /sold/iu.test(semLinks)
     if (material === undefined) p.add('valor')
+    else if (n === 30 || (n === 20 && solda)) {
+      if (!solda || !soldaConfere(semLinks, m.index, m.index + m[0].length, n)) p.add('valor')
+    }
     else if (material !== null && !materialConfere(semLinks, m.index, m.index + m[0].length, material)) p.add('valor')
     if (!/a partir d/iu.test(semLinks.slice(0, m.index + m[0].length))) p.add('sem_a_partir_de')
   }

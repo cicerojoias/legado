@@ -15,7 +15,7 @@
 - **D6. Prazo do banho:** em média 15 dias úteis, podendo entregar antes conforme a urgência do cliente e a nossa demanda.
 - **D7. Catálogo:** só o site cicerojoias.com/portfolio (o link do Drive não se usa mais). Vale para todas as opções do menu, inclusive a 3 (28/11).
 - **D8. Garantia do banho em anéis/alianças:** tem, conforme o nível (6 meses/1 ano). Sempre explicar: anel fica em contato e atrito constante, e a garantia não cobre mau uso, desgaste natural nem arranhões. Usamos sempre a melhor qualidade possível, mas sem cuidado nenhum banho segura.
-- **D9. Preços de conserto ("a partir de"):** solda comum R$15 (prata/folheado) e R$20 (ouro, corrente fina; corrente mais grossa leva mais solda e custa mais); pilha de relógio a partir de R$20. Valor final só com foto avaliada pelo atendente. *(ajuste de tamanho R$30–50: não confirmado → a IA não informa valor)*
+- **D9. Preços de conserto ("a partir de"):** solda comum R$20 (prata/folheado) e R$30 (ouro), para corrente fina; a mais grossa custa mais *(valores novos da loja, de 30/11/2026, informados pelo Richard em 19/12/2026)*; pilha de relógio a partir de R$20. Valor final só com foto avaliada pelo atendente. *(ajuste de tamanho R$30–50: não confirmado → a IA não informa valor)*
 - **D10. Aliança (valores de ouro substituídos em 03/12/2026 pela tabela com cotação, ver PLANO-TRIAGEM-IA.md M15f):** pode dizer "par em ouro 16k a partir do valor da tabela e em prata a partir de R$300" (3 mm) e mostrar os modelos desse preço. Modelos a enviar (3 mm, atualizados em 03/12): ouro 16k https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-ouro-16k-abauladas-classicas-0v7t9z?largura=3 · prata 990 https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-prata-990-abauladas-classicas-xeoysl?largura=3
 - **D11. Banho em aço inox:** fazemos; como todo material, depende da foto pra orçar e confirmar.
 - **D12. Busca e entrega:** depende de alguns fatores; a IA não oferece, só humano combina.
@@ -31,7 +31,7 @@
 
 ### Banho de ouro (≈150)
 6. **Diferença entre os níveis?** — Básico 5 milésimos (sem garantia), Intermediário 10 milésimos (6 meses), Avançado 20 milésimos (1 ano). Os três ficam com a mesma cor do ouro 18k; muda a espessura e a durabilidade. *(Cor diferente, ex. mais avermelhada: só se o cliente perguntar → "pode ser verificado com o ourives", passar pra humano. Não oferecer por conta própria.)*
-7. **Quanto custa?** — Depende da peça; mandar foto que mostre a peça inteira e, se possível, variações: mais de perto, outro ângulo e com objeto de referência (a própria mão, régua, moeda…). Respondemos com os 3 valores.
+7. **Quanto custa?** — Depende da peça; mandar foto da peça inteira e, se der, outra com algo do lado para comparar o tamanho. Respondemos com os 3 valores.
 8. **Faz banho em…?** — Sim (com foto): prata, folheado, bijuteria, Rommanel/Pandora, aço inox, moeda antiga, armação de óculos, medalhas e outras peças de metal (canetas, talheres, peças de instrumento, peças eletrônicas…), dependendo de tamanho, quantidade etc. Não: relógios (no momento), peças douradas de fábrica (relógio/pulseira), tungstênio, titânio; alguns materiais não aceitam banho.
 9. **Faz banho de prata / ródio / ouro branco / níquel?** — Não, só banho de ouro amarelo.
 10. **Tem polimento?** — Só nas peças que cabem nesse processo (superfícies lisas e espaçadas; é manual, na bucha rotativa). Não fazemos em correntes nem em todas as peças. Confirmar com foto.
@@ -41,7 +41,7 @@
 
 ### Consertos (≈40 + ajuste de tamanho ≈45)
 14. **Vocês consertam…?** — Joias de ouro, prata, folheado e Rommanel; relógios (pilha, vidro, pulseira, fecho); óculos (perna, armação, plaqueta, parafuso). Mandar foto pra orçar.
-15. **Solda: quanto e quando fica pronto?** — Conforme D9 (prata/folheado R$15 por ponto; ouro 18k R$20). Geralmente na hora ou no mesmo dia, conforme o movimento.
+15. **Solda: quanto e quando fica pronto?** — Conforme D9 (prata/folheado a partir de R$20; ouro a partir de R$30). Geralmente na hora ou no mesmo dia, conforme o movimento.
 16. **Aumentar/diminuir aliança ou anel?** — Pode ser possível, mas um profissional precisa ver a peça antes de confirmar (pedras, formato diferente e outros impedimentos podem não permitir). Valor só na loja (ver D9). Precisa trazer pra medir o dedo; quando dá, costuma sair no mesmo dia. Peça banhada: fica uma pequena marca da solda e retocamos o banho. Aço: não alteramos tamanho.
 17. **Troca de pilha?** — Fazemos na hora, mas precisa ver o relógio pessoalmente: muitas vezes parece pilha e é outro defeito. Se for a pilha, cobra só a pilha (conforme D9: a partir de R$20), com 1 ano de garantia.
 18. **Repor pedra?** — Fazemos; trazer ou mandar foto pra ver se temos no tamanho exato.

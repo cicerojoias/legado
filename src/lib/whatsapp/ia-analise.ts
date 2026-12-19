@@ -4,7 +4,7 @@ import type OpenAI from 'openai'
 import { z } from 'zod'
 import { contextoAliancas } from '@/lib/aliancas/tabela'
 import { diaDaSemana, type MarcacaoDia } from './agenda-loja'
-import { ASSUNTOS_DA_EQUIPE, ASSUNTOS_LIBERAVEIS, SYSTEM_PROMPT, contextoDoDia, formatarParaWhatsApp } from './ai-prompt'
+import { ASSUNTOS_DA_EQUIPE, ASSUNTOS_LIBERAVEIS, SYSTEM_PROMPT, ajustarEstilo, contextoDoDia, formatarParaWhatsApp } from './ai-prompt'
 import { ehSoConfirmacao } from './confirmacao'
 import { conferirResposta, prometeVerificar, type Problema } from './ia-conferencia'
 import { FAQ } from './knowledge-base'
@@ -96,6 +96,9 @@ export function mensagensNovas<T extends MensagemIA>(mensagens: T[]): T[] {
 const PERGUNTA_ROBO = /(?<!\p{L})(?:rob[ôo]|bot|intelig[êe]ncia artificial|atendente virtual|[ée] (?:uma )?(?:ia|m[áa]quina|grava[çc][ãa]o))(?!\p{L})/iu
 const PEDE_PESSOA = /(?:falar|conversar|atendid[oa]) (?:com|por) (?:um |uma |o |a |alguma )?(?:atendente|pessoa|humano|algu[ée]m|vendedor|gerente|respons[áa]vel)/iu
 
+// Opções 0 (atendente) e 5 (Cícero) do menu automático, como número ou emoji de número.
+const MENU_PESSOA = /^\s*[05]\uFE0F?\u20E3?\s*$/u
+
 type Regra = Pick<DecisaoIA, 'acao' | 'assunto' | 'motivo'>
 
 /** Regras sem custo. Null = precisa da IA. */
@@ -108,7 +111,7 @@ export function decidirPorRegra(mensagens: MensagemIA[]): Regra | null {
 
   const textos = novas.map((m) => (m.type === 'text' ? m.content ?? '' : transcricaoDoAudio(m.content) ?? ''))
   if (textos.some((t) => PERGUNTA_ROBO.test(t))) return { acao: 'acionar', assunto: 'pergunta_se_e_robo', motivo: 'perguntou se é robô' }
-  if (textos.some((t) => PEDE_PESSOA.test(t))) return { acao: 'acionar', assunto: 'pediu_uma_pessoa', motivo: 'pediu para falar com uma pessoa' }
+  if (textos.some((t) => PEDE_PESSOA.test(t) || MENU_PESSOA.test(t))) return { acao: 'acionar', assunto: 'pediu_uma_pessoa', motivo: 'pediu para falar com uma pessoa' }
 
   if (novas.every((m) => m.type === 'sticker' || (m.type === 'text' && ehSoConfirmacao(m.content)))) {
     // R20: "ok" depois de pergunta, valor ou mídia nossa espera um retorno da equipe.
@@ -162,6 +165,7 @@ export async function analisarConversa(cliente: OpenAI, entrada: EntradaAnalise)
 
   const pedido = montarPedido(entrada)
   const textosDoCliente = entrada.mensagens.filter((m) => m.direction === 'inbound').map((m) => m.content ?? '')
+  const ultimaDaLoja = entrada.mensagens.findLast((m) => m.direction !== 'inbound' && m.type === 'text')?.content ?? ''
   const domingoMarcado = entrada.marcacoes.some((m) => diaDaSemana(m.data) === 0)
 
   // Segunda tentativa só para "grama" (R11); qualquer outro problema vai direto para a equipe.
@@ -189,7 +193,7 @@ export async function analisarConversa(cliente: OpenAI, entrada: EntradaAnalise)
     const { acao, assunto, item, motivo } = lido.data
     if (acao !== 'responder') return { ...base, acao, assunto, item, motivo, origem: 'ia' }
 
-    const texto = formatarParaWhatsApp(lido.data.texto).trim()
+    const texto = ajustarEstilo(formatarParaWhatsApp(lido.data.texto), ultimaDaLoja)
     if ((ASSUNTOS_DA_EQUIPE as readonly string[]).includes(assunto)) return acionar(motivo, { assunto, item, barrado: texto })
     if (item === 'nenhum' && assunto !== 'saudacao') return acionar('resposta sem apoio na base', { assunto, barrado: texto })
 

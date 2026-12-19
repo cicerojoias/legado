@@ -110,6 +110,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
 ### C1: a IA ajuda a equipe (nada vai ao cliente)
 1. **Base e prompt alinhados**, conferência no código e mascaramento. Sem custo. Pronto: testes locais das travas.
 2. **Teste M18** (ok próprio; até 100 casos; até R$1). Cópia local; respostas fora do repo. Estimativa medida em 18/12: R$0,55 a R$0,65 por rodada de 100, então cabe uma rodada cheia e uma repetição pequena. Pronto: Richard revisou as respostas e fechou o tom (M16a).
+   - **Feito em 19/12/2026 (v0.21.37):** 100 casos (37 respondidos, 59 para a equipe, 4 ignorados) e 52 repetidos depois dos ajustes; R$0,64 no total, estimado pelos tokens. Corrigidos: loja já fechada no dia, botão de orçamento de banho, opções do menu (0 e 5 vão para a equipe sem custo), pergunta sobre os serviços e preço da solda. Depois da repetição entrou só a regra de não supor gênero nem copiar os exemplos, sem novo teste.
 3. **Retomar contato (R21)**, só regras: lista e um push à equipe antes de a janela fechar. Independe da IA. Pronto: testes de horário e de não repetir.
 4. **Banco da C1**: SQL, volta atrás, ensaio, backup restaurado e ok.
 5. **Gasto e chaves (R3, R14)**: controle, tela para ADMIN+, e transcrição e Assistente dentro do limite. Pronto: teto simulado para a IA e mantém os avisos.
@@ -150,7 +151,9 @@ Uma por mensagem, nesta ordem:
 8. Transcrever os áudios enviados pela equipe.
 9. Finalização automática na C2 ou depois.
 
-Ficam para a hora certa: tom (M16a, na etapa 2), texto da loja fechada (etapa 11), texto e 10 min da M17 (etapa 12).
+**Tom (M16a), decidido em 19/12/2026:** solto e simpático ("pra", "certinho"), no coletivo, com saudação na primeira resposta, repetindo o termo do cliente, sem ponto e vírgula nem travessão, informações aos poucos; resposta longa pode virar duas mensagens curtas (o envio depende da decisão 4). Emojis variados de uma lista fechada, no máximo 1 por mensagem (`EMOJIS_DA_IA` e `ajustarEstilo` em `ai-prompt.ts`).
+
+Ficam para a hora certa: texto da loja fechada (etapa 11), texto e 10 min da M17 (etapa 12).
 
 **Conferências do Richard (18/12/2026):** OpenAI com o compartilhamento de dados desligado; Meta com cartão cadastrado ("aparentemente ok"). Falta só o preço por mensagem no Brasil.
 

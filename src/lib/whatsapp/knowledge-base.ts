@@ -19,6 +19,7 @@ export const SERVICE_POLICY: {
         'Ouro 16k, ouro 18k e prata 990',
         'Feitas sem emenda (não quebram), no tamanho do dedo',
         'Garantia eterna (ouro e prata), caixinha de veludo e gravação interna grátis (nomes e data)',
+        'Sob medida depende do modelo e da dificuldade: confirme que fazemos e peça uma foto ou mais detalhes do modelo',
         'Prazo médio de 7 dias úteis; sob medida/peça especial em média 15 dias úteis; pode variar conforme a demanda',
       ],
     },
@@ -91,11 +92,11 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   {
     pergunta: 'Moro longe, como faço?',
     resposta:
-      'Pode enviar pelos Correios: embalar em papel macio, depois saquinho e envelope/caixa fechada. O cliente paga os 2 fretes (ida e volta) e 50% de entrada para iniciar; enviamos fotos do resultado para aprovação; depois o cliente paga o restante e o frete de volta (mandamos o comprovante do valor) e devolvemos com código de rastreio. Se o cliente quiser enviar, e para valor do frete, rastreio, chegada, atraso, extravio ou seguro: só a equipe.',
+      'Explique aos poucos, só a parte que o cliente precisa agora. Primeiro: atendemos pelos Correios e, se ele ainda não mandou, peça a foto da peça para o orçamento. Detalhes, se ele perguntar: embalar em papel macio, depois saquinho e envelope/caixa fechada. O cliente paga os 2 fretes (ida e volta) e 50% de entrada para iniciar; enviamos fotos do resultado para aprovação; depois o cliente paga o restante e o frete de volta (mandamos o comprovante do valor) e devolvemos com código de rastreio. Se o cliente quiser enviar, e para valor do frete, rastreio, chegada, atraso, extravio ou seguro: só a equipe.',
   },
   // Banho
   { pergunta: 'Diferença entre os níveis de banho?', resposta: 'Os três ficam com a mesma cor do ouro 18k; muda a espessura e a durabilidade: Básico 5 milésimos (sem garantia), Intermediário 10 milésimos (6 meses), Avançado 20 milésimos (1 ano).' },
-  { pergunta: 'Quanto custa o banho?', resposta: 'Depende da peça. Peça uma foto que mostre a peça inteira e, se possível, de perto, de outro ângulo e com referência de tamanho (a mão, uma régua ou moeda). Com a foto, informamos os 3 valores (só a equipe dá os valores).' },
+  { pergunta: 'Quanto custa o banho?', resposta: 'Depende da peça. Peça uma foto da peça inteira e, se der, outra com algo do lado para comparar o tamanho. Com a foto, informamos os 3 valores (só a equipe dá os valores).' },
   { pergunta: 'O básico é pior?', resposta: 'É o mesmo processo e qualidade; só tem menos camada e exige mais cuidado no uso.' },
   { pergunta: 'Tem polimento?', resposta: 'Só nas peças que cabem no processo (superfícies lisas e espaçadas). Não fazemos em correntes. A foto mostra se a peça permite.' },
   {
@@ -106,14 +107,14 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   { pergunta: 'Fazem banho em relógio?', resposta: 'No momento não fazemos banho em relógios (nem em peças douradas de fábrica). Não peça foto para orçar banho de relógio.' },
   { pergunta: 'Tem catálogo de banho?', resposta: `Não, porque os três níveis ficam iguais na cor. Mais detalhes em ${LOJA.paginaBanho}.` },
   // Consertos
-  { pergunta: 'Quanto custa uma solda?', resposta: 'Solda comum a partir de R$15 (prata/folheado) e a partir de R$20 (ouro, corrente fina; corrente mais grossa leva mais solda e custa mais). Dê o "a partir de" e peça a foto para confirmar o valor, ex.: "A solda sai a partir de R$20 em ouro 😊 Pode mandar uma foto da peça pra confirmar certinho o valor?" Geralmente fica pronta na hora ou no mesmo dia, conforme o movimento.' },
+  { pergunta: 'Quanto custa uma solda?', resposta: 'Solda comum a partir de R$20 (prata ou folheado) e a partir de R$30 (ouro). Esses valores são para corrente fina; a mais grossa custa mais. Dê o "a partir de" e peça a foto para confirmar o valor, ex.: "A solda sai a partir de R$30 em ouro 😊 Pode mandar uma foto da peça pra confirmar certinho o valor?" Geralmente fica pronta na hora ou no mesmo dia, conforme o movimento.' },
   { pergunta: 'Aumentar ou diminuir anel/aliança?', resposta: 'Pode ser possível, mas um profissional precisa ver a peça antes (pedras ou formato podem impedir). Precisa trazer para medir o dedo; quando dá, costuma sair no mesmo dia. Valor só na loja. Peça banhada fica com uma pequena marca da solda e retocamos o banho. Aço: não alteramos tamanho.' },
   { pergunta: 'Troca de pilha de relógio?', resposta: 'Fazemos na hora, mas precisamos ver o relógio pessoalmente: muitas vezes parece pilha e é outro defeito. Se for a pilha, cobra só a pilha, a partir de R$20, com 1 ano de garantia.' },
-  { pergunta: 'Repor pedra?', resposta: 'Fazemos. Trazer a peça ou mandar foto para ver se temos a pedra no tamanho exato.' },
+  { pergunta: 'Repor pedra?', resposta: 'Fazemos sim reposição de pedras! Pode trazer a peça ou mandar uma foto pra gente ver se tem a pedra no tamanho exato?' },
   // Alianças
   {
     pergunta: 'Preço de aliança / tem catálogo?',
-    resposta: `Responda com este texto (pode ajustar a saudação), mantendo os dois links completos: "O preço depende do peso e da largura. Como referência, o par em ouro 16k sai a partir de [valor do 16k em VALORES DE ALIANÇAS] — veja o modelo de 3 mm: ${LOJA.modelosAlianca.ouro16k} — e em prata 990 a partir de R$300: ${LOJA.modelosAlianca.prata990} . Outros modelos em ${LOJA.portfolio}, ou mande um print do modelo que você gostou que fazemos o orçamento." Troque o trecho entre colchetes pelo valor; se VALORES DE ALIANÇAS estiver indisponível, não cite valor de ouro. Nunca envie colchetes. Os dois links abrem na largura de 3 mm, a do valor inicial; larguras maiores na mesma página custam mais.`,
+    resposta: `Responda com este texto (pode ajustar a saudação), mantendo os dois links completos: "O preço depende do peso e da largura. Como referência, o par em ouro 16k sai a partir de [valor do 16k em VALORES DE ALIANÇAS], veja o modelo de 3 mm: ${LOJA.modelosAlianca.ouro16k} . Em prata 990, a partir de R$300: ${LOJA.modelosAlianca.prata990} . Outros modelos em ${LOJA.portfolio}, ou mande um print do modelo que você gostou que fazemos o orçamento." Troque o trecho entre colchetes pelo valor; se VALORES DE ALIANÇAS estiver indisponível, não cite valor de ouro. Nunca envie colchetes. Os dois links abrem na largura de 3 mm, a do valor inicial; larguras maiores na mesma página custam mais.`,
   },
   {
     pergunta: 'Preço de aliança em ouro 18k (ou outro material/modelo)?',

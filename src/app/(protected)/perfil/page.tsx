@@ -8,6 +8,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.37', data: '19/12/2026', resumo: 'Inbox: o assistente de rascunho usa os novos preços de solda (prata e folheado a partir de R$20, ouro a partir de R$30), escreve mais solto, varia os emojis e sabe se a loja já fechou hoje.' },
     { versao: '0.21.36', data: '18/12/2026', resumo: 'Inbox: o assistente de rascunho esconde telefone, CPF, CEP e e-mail antes de falar com a OpenAI e usa as respostas revisadas (agendar, garantia, entrada de 50%, consertos). No celular, somem as barras cinza da lista, dos filtros e das etiquetas.' },
     { versao: '0.21.35', data: '18/12/2026', resumo: 'WhatsApp no celular: a conversa não rola mais inteira; cabeçalho e caixa de mensagem ficam sempre na tela' },
     { versao: '0.21.34', data: '18/12/2026', resumo: 'Inbox: "Portfólio" no clipe da conversa. Busca o modelo do site, escolhe a largura e coloca a foto na caixa com nome, largura e link, para revisar antes de enviar.' },

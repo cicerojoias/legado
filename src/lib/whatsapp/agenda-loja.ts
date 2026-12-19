@@ -326,6 +326,18 @@ export function abertaAgora(now: Date, marcacoes: MarcacaoDia[] = []): boolean {
   return Boolean(janela && agora >= janela.abre && agora < janela.fecha)
 }
 
+/** Frase para a IA não dizer "hoje abrimos" depois de fechar. Vazia em dia sem expediente certo (a agenda explica). */
+export function situacaoAgora(now: Date, marcacoes: MarcacaoDia[] = []): string {
+  const { iso, hora, minuto } = agoraEmRecife(now)
+  const janela = janelaDoDia(iso, marcacoes)
+  if (!janela) return ''
+  const agora = hora * 60 + minuto
+  const texto = (min: number) => hhmmParaTexto(`${Math.floor(min / 60)}:${min % 60}`)
+  if (agora < janela.abre) return ` AGORA a loja ainda não abriu: hoje abre às ${texto(janela.abre)} e fecha às ${texto(janela.fecha)}.`
+  if (agora < janela.fecha) return ` AGORA a loja está aberta e fecha às ${texto(janela.fecha)}.`
+  return ` AGORA a loja já fechou: hoje fechou às ${texto(janela.fecha)} e ${descreverVolta(iso, marcacoes)}.`
+}
+
 /**
  * Próxima abertura a partir de agora, contando hoje (madrugada de segunda = segunda 9h).
  * Se já está aberta, devolve a abertura de hoje. Null se não achar em 14 dias.
