@@ -22,6 +22,8 @@ export type MensagemIA = {
   content: string | null
   /** 'ai' = menu automático; null em envio = boas-vindas automáticas; outro = pessoa da equipe. */
   sent_by: string | null
+  /** Anterior ao último "Não precisa" ou Finalizar: já resolvida, vai só como histórico. */
+  resolvida?: boolean
 }
 
 export type UsoIA = { entrada: number; entradaEmCache: number; saida: number; chamadas: number }
@@ -73,6 +75,10 @@ const FORMATO = {
   },
 }
 
+/** O motivo aparece para a equipe depois de "Precisa de você:". */
+export const MOTIVO_SEM_RESPOSTA = 'a IA não conseguiu responder agora'
+const MOTIVO_BARRADA = 'a resposta da IA não passou na nossa conferência'
+
 const MIDIA: Record<string, string> = {
   image: 'uma foto', video: 'um vídeo', document: 'um documento', sticker: 'uma figurinha', audio: 'um áudio',
 }
@@ -91,7 +97,7 @@ const ehPessoa = (m: MensagemIA) => m.direction !== 'inbound' && Boolean(m.sent_
 /** Mensagens do cliente depois da última resposta de uma pessoa. */
 export function mensagensNovas<T extends MensagemIA>(mensagens: T[]): T[] {
   const ultima = mensagens.findLastIndex(ehPessoa)
-  return mensagens.slice(ultima + 1).filter((m) => m.direction === 'inbound' && m.type !== 'deleted' && m.type !== 'system')
+  return mensagens.slice(ultima + 1).filter((m) => m.direction === 'inbound' && !m.resolvida && m.type !== 'deleted' && m.type !== 'system')
 }
 
 const PERGUNTA_ROBO = /(?<!\p{L})(?:rob[ôo]|bot|intelig[êe]ncia artificial|atendente virtual|[ée] (?:uma )?(?:ia|m[áa]quina|grava[çc][ãa]o))(?!\p{L})/iu
@@ -108,7 +114,7 @@ export function decidirPorRegra(mensagens: MensagemIA[]): Regra | null {
   if (novas.length === 0) return { acao: 'ignorar', assunto: 'fora_da_base', motivo: 'nada novo do cliente' }
 
   const semLeitura = novas.find((m) => !['text', 'image', 'sticker'].includes(m.type) && !(m.type === 'audio' && transcricaoDoAudio(m.content)))
-  if (semLeitura) return { acao: 'acionar', assunto: 'fora_da_base', motivo: semLeitura.type === 'audio' ? 'áudio sem transcrição' : 'mídia que a IA não vê' }
+  if (semLeitura) return { acao: 'acionar', assunto: 'fora_da_base', motivo: semLeitura.type === 'audio' ? 'mandou um áudio que não virou texto' : 'mandou algo que a IA não consegue ver' }
 
   const textos = novas.map((m) => (m.type === 'text' ? m.content ?? '' : transcricaoDoAudio(m.content) ?? ''))
   if (textos.some((t) => PERGUNTA_ROBO.test(t))) return { acao: 'acionar', assunto: 'pergunta_se_e_robo', motivo: 'perguntou se é robô' }
@@ -154,7 +160,16 @@ export function montarPedido({ mensagens, now, marcacoes, cotacaoCentavos }: Ent
   ]
 }
 
-export async function analisarConversa(cliente: OpenAI, entrada: EntradaAnalise): Promise<DecisaoIA> {
+type PedidoIA = OpenAI.Chat.ChatCompletionCreateParamsNonStreaming
+
+/** Faz UMA chamada paga, já dentro do teto do mês (`chamarComTeto`), sem repetir sozinha. Null = não coube no teto. */
+export type ChamarIA = (
+  pedido: PedidoIA,
+  opcoes: { timeout: number; maxRetries: 0 },
+) => Promise<OpenAI.Chat.ChatCompletion | null>
+
+/** Null = o teto do mês não deixou nem a primeira chamada. Falha da OpenAI é lançada. */
+export async function analisarConversa(chamar: ChamarIA, entrada: EntradaAnalise): Promise<DecisaoIA | null> {
   const uso: UsoIA = { entrada: 0, entradaEmCache: 0, saida: 0, chamadas: 0 }
   const base = { item: 'nenhum', texto: '', abrePendencia: false, problemas: [] as Problema[], uso }
 
@@ -171,32 +186,34 @@ export async function analisarConversa(cliente: OpenAI, entrada: EntradaAnalise)
 
   // Segunda tentativa só para "grama" (R11); qualquer outro problema vai direto para a equipe.
   for (let tentativa = 1; ; tentativa++) {
-    const r = await cliente.chat.completions.create(
+    const r = await chamar(
       { model: MODELO_IA, messages: pedido, response_format: FORMATO, max_completion_tokens: 800, reasoning_effort: 'none', store: false },
-      { timeout: TEMPO_LIMITE_MS, maxRetries: 1 },
+      { timeout: TEMPO_LIMITE_MS, maxRetries: 0 },
     )
+    // Sem verba para refazer a "grama": fica para a equipe, como se a segunda também tivesse falhado.
+    if (!r) return tentativa === 1 ? null : acionar(MOTIVO_BARRADA, { problemas: ['grama'] })
     uso.chamadas++
     uso.entrada += r.usage?.prompt_tokens ?? 0
     uso.entradaEmCache += r.usage?.prompt_tokens_details?.cached_tokens ?? 0
     uso.saida += r.usage?.completion_tokens ?? 0
 
     const escolha = r.choices[0]
-    if (!escolha || escolha.finish_reason !== 'stop' || escolha.message.refusal) return acionar('a IA não concluiu a resposta')
+    if (!escolha || escolha.finish_reason !== 'stop' || escolha.message.refusal) return acionar(MOTIVO_SEM_RESPOSTA)
     let bruto: unknown
     try {
       bruto = JSON.parse(escolha.message.content ?? '')
     } catch {
-      return acionar('resposta da IA fora do formato')
+      return acionar(MOTIVO_SEM_RESPOSTA)
     }
     const lido = RespostaSchema.safeParse(bruto)
-    if (!lido.success) return acionar('resposta da IA fora do formato')
+    if (!lido.success) return acionar(MOTIVO_SEM_RESPOSTA)
 
     const { acao, assunto, item, motivo } = lido.data
     if (acao !== 'responder') return { ...base, acao, assunto, item, motivo, origem: 'ia' }
 
     const texto = ajustarEstilo(formatarParaWhatsApp(lido.data.texto), ultimaDaLoja)
     if ((ASSUNTOS_DA_EQUIPE as readonly string[]).includes(assunto)) return acionar(motivo, { assunto, item, barrado: texto })
-    if (item === 'nenhum' && assunto !== 'saudacao') return acionar('resposta sem apoio na base', { assunto, barrado: texto })
+    if (item === 'nenhum' && assunto !== 'saudacao') return acionar('a IA não achou a resposta na nossa base', { assunto, barrado: texto })
 
     const problemas = conferirResposta(texto, { textosDoCliente, cotacaoCentavos: entrada.cotacaoCentavos, domingoMarcado })
     if (problemas.length === 0) return { ...base, acao, assunto, item, texto, motivo, abrePendencia: prometeVerificar(texto), origem: 'ia' }
@@ -204,6 +221,6 @@ export async function analisarConversa(cliente: OpenAI, entrada: EntradaAnalise)
       pedido.push({ role: 'system', content: 'Refaça sem usar a palavra "grama" nem peso em gramas: o cliente não falou nisso.' })
       continue
     }
-    return acionar('a conferência barrou a resposta', { assunto, item, problemas, barrado: texto })
+    return acionar(MOTIVO_BARRADA, { assunto, item, problemas, barrado: texto })
   }
 }
