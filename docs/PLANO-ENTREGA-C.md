@@ -148,7 +148,7 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
    - **Fora desta etapa:** fotos para a IA (hoje ela só sabe que chegou uma foto; envio tem ok próprio), push de sugestão, placar (etapa 9) e limpeza de 90 dias (M20, ok próprio antes de março de 2027).
    - **Custo:** no M18, 144 chamadas custaram R$0,64, cerca de R$0,0045 cada. São cerca de 250 pagas por mês (322 blocos menos os resolvidos por regra), mais as refeitas de manhã e "Sugerir agora": **R$1 a R$3 por mês**, dentro do teto. Quase sem desconto de cache.
    - **Expectativa:** no M18 (amostra variada), 37 de 100 tiveram resposta pronta e 59 foram para a equipe.
-   - **Falta decidir, nesta ordem:** (a) o que o cartão mostra quando a IA não sabe responder; (b) como ligar: lista de teste por variável na Vercel, todos de uma vez, ou cartão só para o SUPER_ADMIN no começo; (c) texto do aviso da Uber. Ligar a chave autoriza chamadas pagas contínuas na chave de produção.
+   - **Falta decidir, nesta ordem:** (a) ~~o que o cartão mostra quando a IA não sabe responder~~ **decidido em 19/12/2026:** uma linha curta com o motivo ("Precisa de você: quer orçamento de banho e já mandou a foto"), sem texto pronto; (b) como ligar: lista de teste por variável na Vercel, todos de uma vez, ou cartão só para o SUPER_ADMIN no começo; (c) texto do aviso da Uber. Ligar a chave autoriza chamadas pagas contínuas na chave de produção.
 7. **"Precisa de você" e "Orçamento pendente" (M12, M15g)**: motivo na lista e no chat.
 8. **Promessas pela IA (M9)** transcrição de todos os áudios enviados (decisão 8) e sugestão de finalizar, confirmada com um toque (decisão 9).
 9. **Registro do que enviaria (M11)** e placar por assunto (M15k, R8). Nada sai.
