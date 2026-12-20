@@ -9,6 +9,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.42', data: '20/12/2026', resumo: 'Inbox: a chave "Sugestões para a equipe" já pode ser ligada pelos administradores em Configurações. Começa em teste, só nas conversas escolhidas; nada vai sozinho ao cliente.' },
     { versao: '0.21.41', data: '20/12/2026', resumo: 'Inbox: pronta, mas ainda desligada, a sugestão de resposta da IA para a equipe revisar (nada vai sozinho ao cliente). Já vale: se a cotação do ouro mudou desde que você abriu a conversa, o app avisa antes de enviar um valor em reais. O chat acompanha a última mensagem quando o teclado abre, e o Assistente aprende a explicar a busca e entrega pela Uber.' },
     { versao: '0.21.40', data: '19/12/2026', resumo: 'Inbox: a IA ganha um limite de R$40 por mês, com aviso a 80% e no limite (Assistente e texto dos áudios param; mensagens e avisos seguem). Administradores veem o gasto e as chaves da IA em Configurações, ainda travadas. O Assistente passa a ter limite de 20 gerações por hora por pessoa. No Perfil, o Super Admin vê quantas mensagens a loja enviou no mês.' },
     { versao: '0.21.39', data: '19/12/2026', resumo: 'Inbox: o selo "Aguardando" também acende quando o cliente responde "ok" ou 👍 a um preço escrito só com centavos ("120,00"), não só com R$.' },

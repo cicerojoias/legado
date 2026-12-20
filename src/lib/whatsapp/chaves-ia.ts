@@ -9,7 +9,7 @@ export type ChaveIA = (typeof CHAVES_IA)[number]
  * for publicada, com ok dele; senão alguém liga hoje e a IA começaria a responder clientes meses depois.
  * Desligar é sempre permitido.
  */
-export const CHAVES_LIBERADAS: readonly ChaveIA[] = []
+export const CHAVES_LIBERADAS: readonly ChaveIA[] = ['chave_sugestoes']
 
 export type ResultadoChave = 'mudou' | 'igual' | 'nao_liberada'
 
