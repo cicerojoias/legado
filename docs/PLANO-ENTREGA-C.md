@@ -130,6 +130,25 @@ Cada etapa: `tsc`, teste local da área (Postgres 55433), commit, versão, ok qu
    - **Limites conhecidos:** queda do servidor no meio de uma chamada deixa a reserva contando até virar o mês; a contagem da Meta perde as conversas limpas ou excluídas; áudio que chega no teto não é transcrito depois.
    - **Para a etapa 6:** `analisarConversa` (`ia-analise.ts`) ainda não reserva gasto e usa `maxRetries: 1`; cada tentativa precisa passar por `chamarComTeto`. Liberar `chave_sugestoes`.
 6. **Sugestões (M14)**: cartão com Usar, 👍, 👎, × e "Sugerir agora". Liga com ok. Pronto: teste no celular.
+   - **Plano (19/12/2026, investigado; nada codificado, aguardando ok). Sem mudança no banco.**
+   - **Gerar:** o webhook marca `analisar_em` (hora do servidor + 60 s) só para mensagem de verdade, não para `system`. A tarefa de 1 min gera depois de responder os avisos (`after`), com limite de conversas por rodada e `maxDuration` declarado (conferir o limite atual da Vercel).
+   - **Sem gasto dobrado:** cada rodada toma a conversa com um `UPDATE` condicional em `analisar_em`; "Sugerir agora" usa a mesma trava. Uma tentativa só, sem repetição automática em falha (demora conta como gasta); quem recupera é o "Sugerir agora".
+   - **Gasto:** `analisarConversa` recebe a chamada já embrulhada em `chamarComTeto`, com `maxRetries: 0`; a 2ª tentativa da "grama" reserva de novo. O arquivo continua sem banco (os testes dependem disso).
+   - **Sem enxurrada ao ligar:** marca vencida há mais de alguns minutos é ignorada.
+   - **Zerar `analisar_em`:** envio de pessoa, Limpar, Finalizar e "Não precisa".
+   - **Áudio:** a transcrição pode passar de 1 min; adiar enquanto houver áudio recente sem texto.
+   - **Falha achada:** `mensagensNovas` conta envio da equipe que falhou ou foi apagado como resposta, e o cliente ficaria sem sugestão. Filtrar ao carregar.
+   - **Tela:** `wa_sugestoes` não chega pelo tempo real (RLS, sem acesso `authenticated`). O sinal é o `UPDATE` em `wa_conversations`, que já chega; o cartão busca por server action (GERENTE+, papel lido do banco).
+   - **Cartão velho some:** mensagem nova do cliente, resposta de pessoa, janela de 24 h fechada ou chave desligada. Mudou o dia, o período da saudação, a situação da loja (aberta/fechada) ou a cotação (R10): refaz ao abrir o chat. Sem isso, "boa noite, já fechamos" apareceria às 9h.
+   - **"Usar":** hoje inserir texto apaga o que já estava digitado (`MessageInput`); o cartão não pode apagar. O envio leva o id da sugestão e o servidor guarda se a informação mudou (`resultado`, R8; a contagem fica na etapa 9).
+   - **R10 no envio:** texto com valor em reais e cotação mudada desde que o chat abriu = pede conferência antes de enviar.
+   - **R6:** enviar sugestão com "Vou verificar pra você" cria o lembrete de 2 h de loja.
+   - **"Sugerir agora":** 20 por hora por pessoa, separado do Assistente.
+   - **Uber (decisão 7):** muda `knowledge-base.ts` (serviços, FAQ e NUNCA), `ai-prompt.ts` (`ASSUNTOS_DA_EQUIPE` e "SEMPRE ACIONAR"), D12 em `ATENDENTE-IA-FAQ.md` e o caso de `test-ia-travas.ts`. O Assistente lê a mesma base e muda junto. `buscar_ou_entregar` segue proibido no envio automático (C2).
+   - **Fora desta etapa:** fotos para a IA (hoje ela só sabe que chegou uma foto; envio tem ok próprio), push de sugestão, placar (etapa 9) e limpeza de 90 dias (M20, ok próprio antes de março de 2027).
+   - **Custo:** no M18, 144 chamadas custaram R$0,64, cerca de R$0,0045 cada. São cerca de 250 pagas por mês (322 blocos menos os resolvidos por regra), mais as refeitas de manhã e "Sugerir agora": **R$1 a R$3 por mês**, dentro do teto. Quase sem desconto de cache.
+   - **Expectativa:** no M18 (amostra variada), 37 de 100 tiveram resposta pronta e 59 foram para a equipe.
+   - **Falta decidir, nesta ordem:** (a) o que o cartão mostra quando a IA não sabe responder; (b) como ligar: lista de teste por variável na Vercel, todos de uma vez, ou cartão só para o SUPER_ADMIN no começo; (c) texto do aviso da Uber. Ligar a chave autoriza chamadas pagas contínuas na chave de produção.
 7. **"Precisa de você" e "Orçamento pendente" (M12, M15g)**: motivo na lista e no chat.
 8. **Promessas pela IA (M9)** transcrição de todos os áudios enviados (decisão 8) e sugestão de finalizar, confirmada com um toque (decisão 9).
 9. **Registro do que enviaria (M11)** e placar por assunto (M15k, R8). Nada sai.

@@ -121,7 +121,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/lib/whatsapp/assistente.ts` | Assistente de rascunho (rota `generate-chat`, GERENTE+ lido do banco): máscara, 20 gerações por hora por pessoa e teto |
 | `src/lib/whatsapp/retomar.ts` + `valor-no-texto.ts` | "Retomar contato" (R21), sem IA: preço da equipe ("R$" ou centavos) sem resposta do cliente, com a janela de 24 h fechando. A mesma função alimenta o filtro "Retomar" e o push único à equipe (`wa-retomar`). Teste local: `scripts/test-retomar.ts` |
 | `src/lib/whatsapp/mascara.ts` | Esconde telefone, CPF, CEP e e-mail. Todo texto de conversa passa por aqui antes da OpenAI, sempre com `store: false` |
-| `src/lib/whatsapp/audio-transcriber.ts` | Transcreve áudio recebido (`gpt-transcribe`) e grava no `content` como `[Áudio] Transcrição: …` (formato em `transcricao.ts`); a IA vê as 2 últimas fotos do cliente direto da Meta |
+| `src/lib/whatsapp/audio-transcriber.ts` | Transcreve áudio recebido (`gpt-transcribe`) e grava no `content` como `[Áudio] Transcrição: …` (formato em `transcricao.ts`). A IA não recebe fotos, só sabe que chegou uma |
 
 ### UI Conventions
 - **Color system:** Background `#F7F5F0` (creme), Primary `#184434` (dark green), Accent `#C79A34` (gold). ENTRADA = emerald, SAIDA = rose.
