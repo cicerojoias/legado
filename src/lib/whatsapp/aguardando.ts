@@ -130,6 +130,14 @@ export async function registrarEnvioHumano(
       const respostaHumana = ehEnvioAceito(salva) && Boolean(salva.sent_by) && salva.sent_by !== 'ai' && !salva.forwarded
       if (respostaHumana) {
         await tx.waConversation.updateMany({ where: { id: conversationId, revisar: true }, data: { revisar: false } })
+        // M14: respondida, a IA não precisa mais sugerir. Vale só se o cliente não escreveu durante o envio.
+        await tx.waConversation.updateMany({
+          where: {
+            id: conversationId, analisar_em: { not: null },
+            messages: { none: { direction: 'inbound', created_at: { gt: salva.created_at } } },
+          },
+          data: { analisar_em: null },
+        })
       }
       await recalcularAguardando(tx, conversationId)
       // A primeira resposta humana aceita pela Meta assume a conversa sem responsável.
@@ -155,6 +163,7 @@ export async function dispensarAguardando(db: PrismaClient, conversationId: stri
         where: { id: conversationId, aguardando_desde: { not: null } },
         data: { nao_precisa_em: new Date(), aguardando_desde: null, revisar: false },
       })
+      await tx.waConversation.updateMany({ where: { id: conversationId, analisar_em: { not: null } }, data: { analisar_em: null } })
       return true
     })
     if (existe) resultado = 'ok'

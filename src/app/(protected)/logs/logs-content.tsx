@@ -23,6 +23,7 @@ const ACAO_LABELS: Record<string, string> = {
     WA_CONVERSA_EXCLUIDA: 'Conversa excluída (WhatsApp)',
     WA_CHAVE_IA: 'Chave da IA alterada (WhatsApp)',
     WA_ASSISTENTE_USO: 'Assistente de IA usado (WhatsApp)',
+    WA_SUGESTAO_PEDIDA: 'Sugestão da IA pedida (WhatsApp)',
 };
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -39,8 +40,8 @@ export async function LogsContent({ usuario, acao, page }: LogsContentProps) {
     const where: Record<string, unknown> = {};
 
     if (usuario) where.usuario_id = usuario;
-    // O uso do Assistente (até 20 por hora por pessoa) só aparece no filtro próprio, para não esconder o resto.
-    where.acao = acao || { not: 'WA_ASSISTENTE_USO' };
+    // Assistente e sugestões pedidas (até 20 por hora por pessoa, cada) só aparecem no filtro próprio.
+    where.acao = acao || { notIn: ['WA_ASSISTENTE_USO', 'WA_SUGESTAO_PEDIDA'] };
 
     const [logs, total] = await Promise.all([
         prisma.log.findMany({

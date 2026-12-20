@@ -85,7 +85,7 @@ export async function finalizarConversa(
       where: { id: conversationId },
       data: {
         status: 'resolved', aguardando_desde: null, finalizada_em: agora, finalizada_por: autor.id,
-        responsavel_id: null, responsavel_desde: null, revisar: false,
+        responsavel_id: null, responsavel_desde: null, revisar: false, analisar_em: null,
       },
     })
     // M9 (decisão de 14/12/2026): Finalizar também fecha as promessas abertas da conversa.

@@ -231,7 +231,7 @@ export async function dispensarRetomar(db: PrismaClient, conversationId: string,
     if (!(await travarConversa(tx, conversationId))) return false
     await tx.waConversation.updateMany({
       where: { id: conversationId, aguardando_desde: null },
-      data: { nao_precisa_em: agora },
+      data: { nao_precisa_em: agora, analisar_em: null },
     })
     return true
   })

@@ -25,6 +25,7 @@ const ACOES: { value: string; label: string }[] = [
     { value: 'WA_CONVERSA_EXCLUIDA', label: 'Conversa excluída (WhatsApp)' },
     { value: 'WA_CHAVE_IA', label: 'Chave da IA alterada (WhatsApp)' },
     { value: 'WA_ASSISTENTE_USO', label: 'Assistente de IA usado (WhatsApp)' },
+    { value: 'WA_SUGESTAO_PEDIDA', label: 'Sugestão da IA pedida (WhatsApp)' },
 ];
 
 // ─── Types ──────────────────────────────────────────────────────────────────

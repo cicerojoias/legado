@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { createServerTiming } from '@/lib/server-timing'
 import { exigirAdmin } from '@/lib/whatsapp/inbox-auth'
-import { travarConversa } from '@/lib/whatsapp/conversa-lock'
+import { limparOuExcluirConversa } from '@/lib/whatsapp/limpar'
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -76,30 +76,7 @@ export async function DELETE(req: Request, { params }: RouteParams) {
     return Response.json({ error: 'Ação inválida' }, { status: 400 })
   }
 
-  const apagadas = await prisma.$transaction(async (tx) => {
-    if (!(await travarConversa(tx, id))) return null
-    const conversa = await tx.waConversation.findUnique({ where: { id }, select: { contact_id: true } })
-    if (!conversa) return null
-
-    // Mensagens não têm cascata no schema: apagar antes da conversa
-    const { count } = await tx.waMessage.deleteMany({ where: { conversation_id: id } })
-    if (action === 'delete') {
-      await tx.waConversation.delete({ where: { id } })
-    } else {
-      await tx.waConversation.update({ where: { id }, data: { aguardando_desde: null } })
-      await tx.waConversationRead.updateMany({ where: { conversationId: id }, data: { unreadCount: 0 } })
-    }
-
-    // Só ids e quantidade: nada de texto, nome ou telefone do cliente
-    await tx.log.create({
-      data: {
-        acao: action === 'delete' ? 'WA_CONVERSA_EXCLUIDA' : 'WA_CONVERSA_LIMPA',
-        detalhe: JSON.stringify({ conversaId: id, contatoId: conversa.contact_id, mensagens: count }),
-        usuario_id: usuario.id,
-      },
-    })
-    return count
-  })
+  const apagadas = await limparOuExcluirConversa(prisma, { conversationId: id, acao: action, usuarioId: usuario.id })
 
   if (apagadas === null) return Response.json({ error: 'Não encontrada' }, { status: 404 })
   return Response.json({ success: true, action })

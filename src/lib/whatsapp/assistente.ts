@@ -6,6 +6,7 @@ import { ESTILO, contextoDoDia } from './ai-prompt'
 import { MODELO_IA } from './ia-analise'
 import { chamarComTeto, custoDeTexto, custoMaximoDeTexto } from './ia-gasto'
 import { KNOWLEDGE_BASE_BLOCK } from './knowledge-base'
+import { registrarUsoDaIA } from './limite-por-pessoa'
 import { criarMascara } from './mascara'
 import { clienteOpenAI } from './openai-cliente'
 
@@ -16,7 +17,6 @@ export const GERACOES_POR_HORA = 20
 const MAX_CONTEXTO = 6000
 const MAX_SAIDA_TOKENS = 2000
 const TEMPO_LIMITE_MS = 30_000
-const HORA_MS = 60 * 60 * 1000
 
 const SYSTEM_PROMPT = `Voce e o assistente de IA integrado do WhatsApp da Cícero Joias, joalheria familiar de Santa Rita (PB) com mais de 40 anos de tradição. Seu papel e gerar mensagens simpaticas e claras, baseadas no prompt do atendente e no contexto da conversa.
 
@@ -43,25 +43,12 @@ export type ResultadoRascunho =
   | { ok: true; texto: string }
   | { ok: false; motivo: 'sem_chave' | 'limite_pessoa' | 'teto' | 'falha' }
 
-/** Limite por pessoa guardado em `logs` (sem o texto): vale em todas as instâncias. A trava impede dois cliques juntos de furar. */
-async function registrarUso(usuarioId: string, agora: Date): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`assistente:${usuarioId}`}))`
-    const usadas = await tx.log.count({
-      where: { acao: 'WA_ASSISTENTE_USO', usuario_id: usuarioId, created_at: { gt: new Date(agora.getTime() - HORA_MS) } },
-    })
-    if (usadas >= GERACOES_POR_HORA) return false
-    await tx.log.create({ data: { acao: 'WA_ASSISTENTE_USO', usuario_id: usuarioId, created_at: agora } })
-    return true
-  })
-}
-
 export async function gerarRascunho(pedido: z.infer<typeof PedidoSchema>, usuarioId: string): Promise<ResultadoRascunho> {
   const openai = clienteOpenAI()
   if (!openai) return { ok: false, motivo: 'sem_chave' }
 
   const agora = new Date()
-  if (!(await registrarUso(usuarioId, agora))) return { ok: false, motivo: 'limite_pessoa' }
+  if (!(await registrarUsoDaIA(prisma, { acao: 'WA_ASSISTENTE_USO', usuarioId, porHora: GERACOES_POR_HORA, agora }))) return { ok: false, motivo: 'limite_pessoa' }
 
   // Telefone, CPF, CEP e e-mail vão mascarados e voltam no rascunho. Mascarar antes de cortar: um telefone
   // partido ao meio passaria pela máscara.

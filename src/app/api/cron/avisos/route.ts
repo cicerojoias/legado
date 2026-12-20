@@ -1,12 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { processarAbertura, processarJanela24h, processarLembretes } from '@/lib/whatsapp/avisos'
 import { processarPromessas } from '@/lib/whatsapp/promessas'
 import { processarRetomar } from '@/lib/whatsapp/retomar'
+import { processarSugestoes } from '@/lib/whatsapp/sugestoes'
 import { processarAvisosDeConsumo } from '@/lib/whatsapp/consumo-avisos'
 import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
 import { sendPush } from '@/lib/whatsapp/push-client'
 import { dispatchLembreteDiasLoja } from '@/lib/loja/lembrete'
+
+/** A rota responde depois dos avisos; a IA segue no `after`: até 5 conversas juntas, 40 s cada no pior caso. */
+export const maxDuration = 300
 
 /**
  * Cron de 1 min (pg_cron no Supabase; entrega B, R4). Idempotente: tudo passa pela reserva atômica de
@@ -44,6 +48,12 @@ export async function POST(req: NextRequest) {
     processarAvisosDeConsumo(prisma, agora, (a, payload) => sendPush(a.endpoint, a.p256dh, a.auth, payload)))
   const resumo = await executar('resumo', () => dispatchPushResumoDiario())
   const diasLoja = await executar('dias da loja', () => dispatchLembreteDiasLoja(prisma, agora))
+
+  // M14: só depois de todos os avisos, para a OpenAI lenta nunca atrasar um lembrete.
+  after(async () => {
+    const r = await executar('sugestões da IA', () => processarSugestoes(prisma, new Date()))
+    if ('vencidas' in r && r.vencidas > 0) console.log('[cron/avisos] sugestões', r)
+  })
 
   return NextResponse.json({ success: true, lembretes, janela, promessas, abertura, retomar, consumo, resumo, diasLoja, timestamp: agora.toISOString() })
 }

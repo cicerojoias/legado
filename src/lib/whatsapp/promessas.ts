@@ -218,7 +218,7 @@ export async function listarPromessasAbertas(db: PrismaClient, conversationId: s
 
 export async function criarPromessa(
   db: PrismaClient,
-  d: { conversationId: string; autorId: string; prazo: Prazo; origem: 'botao' | 'texto'; trecho?: string | null; agora?: Date },
+  d: { conversationId: string; autorId: string; prazo: Prazo; origem: 'botao' | 'texto' | 'ia'; trecho?: string | null; agora?: Date },
 ): Promise<{ ok: true; promessa: PromessaAberta } | { ok: false; erro: ErroPromessa }> {
   const agora = d.agora ?? new Date()
   const conversa = await db.waConversation.findUnique({ where: { id: d.conversationId }, select: { id: true } })

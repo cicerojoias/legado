@@ -3,6 +3,7 @@ import type { WebhookPayload } from '@/lib/whatsapp/types'
 import { statusSubstituiveis } from '@/lib/whatsapp/status-order'
 import { recalcularAguardando } from '@/lib/whatsapp/aguardando'
 import { travarConversa } from '@/lib/whatsapp/conversa-lock'
+import { analisarDepoisDe } from '@/lib/whatsapp/marca-analise'
 import { acharEAtualizarContato, acharOuCriarContato, type Identidade } from '@/lib/whatsapp/contato-core'
 import { nomeDoContato, type Destinatario } from '@/lib/whatsapp/contato'
 
@@ -167,12 +168,14 @@ async function processarMensagem(
       })
       const lastMessageAt = existingConv?.last_message_at && existingConv.last_message_at > messageTimestamp
         ? existingConv.last_message_at : messageTimestamp
+      // M14: cada mensagem do cliente zera a espera de 1 min da IA. Aviso do sistema não é o cliente escrevendo.
+      const marca = msg.type === 'system' ? {} : { analisar_em: analisarDepoisDe(recebidoEm) }
       const conversa = existingConv
         ? await tx.waConversation.update({
-            where: { id: existingConv.id }, data: { status: 'open', last_message_at: lastMessageAt },
+            where: { id: existingConv.id }, data: { status: 'open', last_message_at: lastMessageAt, ...marca },
           })
         : await tx.waConversation.create({
-            data: { contact_id: contato.id, status: 'open', last_message_at: lastMessageAt },
+            data: { contact_id: contato.id, status: 'open', last_message_at: lastMessageAt, ...marca },
           })
 
       const citada = msg.context?.id ? await tx.waMessage.findFirst({
