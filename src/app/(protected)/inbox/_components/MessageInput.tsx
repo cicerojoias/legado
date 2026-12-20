@@ -353,7 +353,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
 
   // ── Envio (texto ou mídia) ─────────────────────────────────────────────────
   async function handleSend() {
-    if (conferindoValorRef.current || textSendLockRef.current || mediaSendLockRef.current) return
+    if (conferindoValorRef.current) return
     if (await pararPelaCotacao()) return
     const sugestaoId = sugestaoRef.current ?? undefined
     // Se há mídia em preview, enviar como mensagem de mídia
