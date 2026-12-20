@@ -4,7 +4,7 @@ import type OpenAI from 'openai'
 import { z } from 'zod'
 import { contextoAliancas } from '@/lib/aliancas/tabela'
 import { diaDaSemana, type MarcacaoDia } from './agenda-loja'
-import { ASSUNTOS_DA_EQUIPE, ASSUNTOS_LIBERAVEIS, SYSTEM_PROMPT, ajustarEstilo, contextoDoDia, formatarParaWhatsApp } from './ai-prompt'
+import { ASSUNTOS_DA_EQUIPE, ASSUNTOS_LIBERAVEIS, ASSUNTOS_SO_SUGESTAO, SYSTEM_PROMPT, ajustarEstilo, contextoDoDia, formatarParaWhatsApp } from './ai-prompt'
 import { ehSoConfirmacao } from './confirmacao'
 import { conferirResposta, prometeVerificar, type Problema } from './ia-conferencia'
 import { FAQ } from './knowledge-base'
@@ -42,11 +42,12 @@ export type DecisaoIA = {
   uso: UsoIA
 }
 
+const ASSUNTOS = [...ASSUNTOS_LIBERAVEIS, ...ASSUNTOS_SO_SUGESTAO, ...ASSUNTOS_DA_EQUIPE] as const
 const ITENS = ['nenhum', 'SERVIÇOS', 'PAGAMENTO', 'AGENDA DA LOJA', 'VALORES DE ALIANÇAS', ...FAQ.map((f) => f.pergunta)]
 
 const RespostaSchema = z.object({
   acao: z.enum(['responder', 'acionar', 'ignorar']),
-  assunto: z.enum([...ASSUNTOS_LIBERAVEIS, ...ASSUNTOS_DA_EQUIPE]),
+  assunto: z.enum(ASSUNTOS),
   item: z.string().refine((i) => ITENS.includes(i)),
   texto: z.string(),
   motivo: z.string(),
@@ -61,7 +62,7 @@ const FORMATO = {
       type: 'object',
       properties: {
         acao: { type: 'string', enum: ['responder', 'acionar', 'ignorar'] },
-        assunto: { type: 'string', enum: [...ASSUNTOS_LIBERAVEIS, ...ASSUNTOS_DA_EQUIPE] },
+        assunto: { type: 'string', enum: [...ASSUNTOS] },
         item: { type: 'string', enum: ITENS },
         texto: { type: 'string' },
         motivo: { type: 'string' },

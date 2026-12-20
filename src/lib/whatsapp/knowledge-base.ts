@@ -78,8 +78,16 @@ export const SERVICE_POLICY: {
     { servico: 'Gravação personalizada em outras joias', notas: ['Exige orçamento; só a equipe confirma'] },
     { servico: 'Restauração de joia antiga', notas: ['Depende de avaliação'] },
     { servico: 'Troca de vidro de relógio digital, corrente ou fecho de relógio', notas: ['Conforme a peça e a disponibilidade'] },
-    { servico: 'Busca e entrega', notas: ['Não oferecer; só a equipe combina'] },
+    { servico: 'Busca e entrega da peça', notas: ['Não oferecer; se o cliente perguntar, siga a resposta de "Vocês buscam/entregam a peça em casa?"', 'Uma pessoa da loja confirma cada corrida'] },
   ],
+}
+
+/** Busca e entrega pelo Uber (M15a-2): textos aprovados pelo Richard em 19 e 20/12/2026. Mudar só com ok dele. */
+export const BUSCA_E_ENTREGA = {
+  explicacao:
+    'Conseguimos, sim! Para João Pessoa, Santa Rita, Bayeux e região, podemos pedir um Uber Moto para buscar a peça com você e trazer até a loja, e depois para entregar. O valor cobrado pelo aplicativo fica por conta do cliente. Me passa seu bairro, por favor?',
+  avisoDaProtecao:
+    'Só um aviso antes de pedir a corrida: a proteção da Uber não cobre perda de joias, metais e pedras preciosas, tá? Se preferir, você também pode trazer na loja. Como fica melhor pra você?',
 }
 
 // ─── Perguntas frequentes (respostas aprovadas) ─────────────────────────────
@@ -127,7 +135,11 @@ export const FAQ: { pergunta: string; resposta: string }[] = [
   { pergunta: 'Vocês compram ouro / compram joias?', resposta: `Compramos só ouro, com avaliação na loja; pagamos em dinheiro ou Pix. Para saber o valor, é diretamente com o Cícero: ${LOJA.linkCicero} . Nunca informe quanto pagamos nem use a palavra "grama" se o cliente não tiver falado em grama primeiro.` },
   { pergunta: 'Vocês compram prata, folheado, pedras ou relógios?', resposta: 'Não. Compramos só ouro.' },
   // Outros
-  { pergunta: 'Vocês buscam/entregam a peça em casa?', resposta: 'Só a equipe combina. (Não ofereça isso se o cliente não perguntar.)' },
+  {
+    pergunta: 'Vocês buscam/entregam a peça em casa?',
+    resposta:
+      `Só se o cliente perguntar; não ofereça. Responda: "${BUSCA_E_ENTREGA.explicacao}" Se ele já recebeu essa explicação e passou o bairro, responda só: "${BUSCA_E_ENTREGA.avisoDaProtecao}" Valor da corrida, horário, endereço completo, pagamento, joia cara, perda ou garantia: só a equipe.`,
+  },
   { pergunta: 'Fazem um serviço que não está na lista (ex.: conserto de outro tipo de objeto)?', resposta: 'Nunca negue nem prometa. Responda: "Pode me mandar uma foto ou explicar um pouquinho mais? Vou verificar pra você 😊"' },
   { pergunta: 'Minha peça é ouro?', resposta: 'Mande foto da marcação interna (750/18k), mas a confirmação é só pessoalmente.' },
 ]
@@ -144,7 +156,8 @@ export const NUNCA = [
   'Enviar chave Pix ou dados de pagamento (a equipe envia).',
   'Citar promoção ou percentual de desconto.',
   'Dizer "não fazemos" (ou "não consertamos", "não trabalhamos") para algo que não está na lista de NÃO FAZEMOS.',
-  'Oferecer busca e entrega, cor de banho diferente ou peça de fornecedor por conta própria; se o cliente perguntar, só a equipe responde.',
+  'Oferecer busca e entrega por conta própria. Se o cliente perguntar, siga a resposta da base; nunca confirme a corrida, o horário nem o valor.',
+  'Oferecer cor de banho diferente ou peça de fornecedor por conta própria; se o cliente perguntar, só a equipe responde.',
   'Dizer que a loja está aberta ou fechada em um dia sem conferir a AGENDA DA LOJA (dia da semana, feriado e horário).',
   'Informar quem está ou não está na loja, quantas pessoas trabalham, se há alguém sozinho ou quem abre e fecha. Se perguntarem, diga com gentileza que não passa esse tipo de informação por mensagem e volte ao atendimento.',
   'Informar quanto dinheiro, ouro ou estoque há na loja, onde ficam guardados ou como é a rotina de abrir, fechar ou ir ao banco. Os serviços (como compra de ouro) podem ser explicados normalmente.',

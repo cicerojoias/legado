@@ -18,7 +18,7 @@
 - **D9. Preços de conserto ("a partir de"):** solda comum R$20 (prata/folheado) e R$30 (ouro), para corrente fina; a mais grossa custa mais *(valores novos da loja, de 30/11/2026, informados pelo Richard em 19/12/2026)*; pilha de relógio a partir de R$20. Valor final só com foto avaliada pelo atendente. *(ajuste de tamanho R$30–50: não confirmado → a IA não informa valor)*
 - **D10. Aliança (valores de ouro substituídos em 03/12/2026 pela tabela com cotação, ver PLANO-TRIAGEM-IA.md M15f):** pode dizer "par em ouro 16k a partir do valor da tabela e em prata a partir de R$300" (3 mm) e mostrar os modelos desse preço. Modelos a enviar (3 mm, atualizados em 03/12): ouro 16k https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-ouro-16k-abauladas-classicas-0v7t9z?largura=3 · prata 990 https://cicerojoias.com/portfolio/alianca-casamento-aliancas-em-prata-990-abauladas-classicas-xeoysl?largura=3
 - **D11. Banho em aço inox:** fazemos; como todo material, depende da foto pra orçar e confirmar.
-- **D12. Busca e entrega:** depende de alguns fatores; a IA não oferece, só humano combina.
+- **D12. Busca e entrega:** a IA não oferece. ~~Só humano combina.~~ **Mudou em 20/12/2026** (M15a-2 e decisão 7 do [PLANO-ENTREGA-C.md](./PLANO-ENTREGA-C.md)): se o cliente perguntar, a IA **sugere à equipe** a explicação do Uber Moto e pede o bairro; com o bairro, sugere o aviso de que a proteção da Uber não cobre joias. Uma pessoa confirma cada corrida; nunca no envio automático.
 
 ## B. Perguntas frequentes e resposta proposta
 
