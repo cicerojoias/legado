@@ -64,6 +64,11 @@ interface MediaPreview {
 
 const ESPERA_COTACAO_MS = 4000
 
+/** No celular (tela de toque), o teclado não deve abrir sozinho sem toque na caixa. */
+const temMousePreciso = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(pointer: fine) and (hover: hover)').matches
+
 const reais = (centavos: number | null) =>
   centavos === null ? 'sem valor' : (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -74,6 +79,8 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   const [text, setText] = useState('')
   const textSendLockRef = useRef(false)
   const mediaSendLockRef = useRef(false)
+  // Guarda se a caixa estava focada antes de o toque no botão Enviar tirar o foco (celular).
+  const estavaFocadoAoEnviarRef = useRef(false)
   // Sugestão da IA que está na caixa: vai junto no envio, só para registro (R8) e lembrete (R6).
   const sugestaoRef = useRef<string | null>(null)
   const cotacaoVistaRef = useRef(cotacaoAoAbrir)
@@ -94,7 +101,9 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       sugestaoRef.current = null
     }
     clearPendingText()
-    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 50)
+    if (temMousePreciso()) {
+      setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 50)
+    }
   }, [pendingText, pendingSugestao, clearPendingText])
 
   // Caixa esvaziada sem enviar: a sugestão não está mais ali e o cartão volta. No envio, a referência já foi tirada antes.
@@ -357,9 +366,17 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     return true
   }
 
+  function focarAposEnvio(manterFoco: boolean) {
+    if (!manterFoco) return
+    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
+  }
+
   // ── Envio (texto ou mídia) ─────────────────────────────────────────────────
-  async function handleSend() {
+  async function handleSend(forcouFoco = false) {
     if (conferindoValorRef.current) return
+    // Captura antes do await da cotação para não perder se o teclado já estava aberto.
+    const manterFoco = temMousePreciso() || forcouFoco || estavaFocadoAoEnviarRef.current || document.activeElement === textareaRef.current
+    estavaFocadoAoEnviarRef.current = false
     // A Meta não entrega legenda em áudio: o texto fica na caixa, para enviar depois.
     const ehAudio = mediaPreview?.mimeType.startsWith('audio/') ?? false
     if (!ehAudio && (await pararPelaCotacao())) return
@@ -385,7 +402,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
         sugestaoRef.current = null
         setText('')
       }
-      setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
+      focarAposEnvio(manterFoco)
       setTimeout(() => { mediaSendLockRef.current = false }, 0)
       try {
         const res = await fetch('/api/whatsapp/send-media', {
@@ -424,7 +441,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     textSendLockRef.current = true
     sugestaoRef.current = null
     setText('')
-    setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
+    focarAposEnvio(manterFoco)
     setTimeout(() => { textSendLockRef.current = false }, 0)
     // Envio otimista: a bolha aparece na hora com id gerado aqui; o servidor grava com o
     // mesmo id, então o INSERT do realtime é deduplicado pelo ChatWindow e pela lista.
@@ -510,7 +527,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       e.preventDefault()
       // Ignora auto-repetição da tecla e Enter de confirmação do IME (teclados móveis)
       if (e.repeat || e.nativeEvent.isComposing) return
-      handleSend()
+      handleSend(true)
     }
   }
 
@@ -677,7 +694,13 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
         {/* Botão enviar (aparece quando há texto ou mídia pronta) */}
         {(canSend || isUploading) && (
           <button
-            onClick={handleSend}
+            onPointerDown={() => {
+              estavaFocadoAoEnviarRef.current = document.activeElement === textareaRef.current
+            }}
+            onMouseDown={(e) => {
+              if (document.activeElement === textareaRef.current) e.preventDefault()
+            }}
+            onClick={() => handleSend()}
             disabled={!canSend || isUploading || conferindoValor}
             className="shrink-0 w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-40 transition-opacity active:scale-95 cursor-pointer hover:bg-primary/90"
             title="Enviar"

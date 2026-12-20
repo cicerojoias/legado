@@ -45,6 +45,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false, // Prevents zooming on mobile inputs
+  interactiveWidget: "resizes-content", // Faz o app encolher com o teclado no Chrome Android
   themeColor: "#ffffff",
 };
 
