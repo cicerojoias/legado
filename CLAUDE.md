@@ -114,7 +114,10 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/app/(protected)/dias-da-loja/` | Tela e server actions (GERENTE+, papel lido do banco) para marcar domingo/feriado; cartão em Hoje: `components/financeiro/aviso-dia-loja.tsx` + `cartao-dia-loja.tsx` |
 | `src/lib/loja/lembrete.ts` | Push "domingo/feriado vai abrir?" a partir das 10h de Recife, chamado pelo cron de 5 min (`/api/cron/daily-summary`); uma vez por dia alvo |
 | `src/lib/whatsapp/ai-prompt.ts` | Prompt da decisão da IA (responder, acionar ou ignorar) e agenda do dia, sem efeitos colaterais |
-| `src/lib/whatsapp/ia-analise.ts` + `ia-conferencia.ts` | Entrega C: regras grátis, chamada em formato fixo e trava de valor, prazo, link, promessa e "grama". Ainda sem uso em produção. Teste local sem custo: `scripts/test-ia-travas.ts` |
+| `src/lib/whatsapp/ia-analise.ts` + `ia-conferencia.ts` | Entrega C: regras grátis, chamada em formato fixo e trava de valor, prazo, link, promessa e "grama". Usada só por `sugestoes.ts`. Teste local sem custo: `scripts/test-ia-travas.ts` |
+| `src/lib/whatsapp/sugestoes.ts` | Sugestões da IA para a equipe (M14; **nada vai ao cliente**): portões (chave, lista de teste, teto), uma análise por vez por conversa, estado do cartão, uso no envio. Gerada pelo cron de 1 min (`/api/cron/avisos`, em `after`) ou pelo "Sugerir agora". Teste local sem custo: `scripts/test-sugestoes.ts` |
+| `src/lib/whatsapp/marca-analise.ts` | Significado de `wa_conversations.analisar_em` (espera de 1 min **e** trava da análise). Tudo que resolve a conversa precisa zerar esse campo |
+| `src/app/(protected)/inbox/_components/SugestaoCard.tsx` + `inbox/actions/sugestoes.ts` | Cartão da sugestão acima da caixa e as ações (GERENTE+). Teste de tela com dados fictícios: `scripts/test-cartao-sugestao.mjs` |
 | `src/lib/whatsapp/ia-gasto.ts` | Teto mensal da IA (R$40, `wa_settings.teto_ia_centavos`). **Toda chamada paga à OpenAI passa por `chamarComTeto`** (reserva no banco antes, acerto depois) com o cliente de `openai-cliente.ts` (sem repetição automática). Teste local sem custo: `scripts/test-ia-gasto.ts` |
 | `src/lib/whatsapp/chaves-ia.ts` | Três chaves da IA (ADMIN+, com Log). Uma chave só pode ser ligada depois de entrar em `CHAVES_LIBERADAS`, com ok do Richard |
 | `src/lib/whatsapp/consumo-avisos.ts` | Push de consumo do mês (`wa-consumo`): IA a 80% e no teto (ADMIN+), 800 mensagens na Meta (SUPER_ADMIN). Contagem usada também no Perfil |
@@ -183,6 +186,7 @@ New users must exist in **both** Supabase Auth (`auth.users`) and the app's `pub
 - `WHATSAPP_VERIFY_TOKEN` — token de verificação do webhook
 - `LOJA_HORARIO_DOMINGO` — horário habitual de domingo ("Xh às Yh"), **sensível e só na Vercel/.env.local** (repo público): lido por `agenda-loja.ts`, usado nos lembretes da equipe e no domingo marcado aberto sem horário. Domingo sem marcação: a IA não responde, só a equipe
 - `META_APP_SECRET` — segredo do app Meta; o webhook confere a assinatura `X-Hub-Signature-256` com ele (`src/lib/whatsapp/validate-signature.ts`). Sem ele, em produção o webhook recusa tudo (401)
+- `IA_SUGESTOES_CONVERSAS` — quais conversas recebem sugestão da IA: ausente = nenhuma; `todos` = todas; ou ids de conversa separados por vírgula (nunca telefone). Só vale com a chave de sugestões ligada; mudança exige publicação nova
 - `LOJA_LEMBRETE_DESTINOS` — liga o lembrete dos dias da loja: ausente = desligado; `todos` = todo GERENTE+ com push inscrito; ou ids de usuário separados por vírgula (teste)
 - `SUPABASE_SERVICE_ROLE_KEY` — necessária apenas para outbound (download do Storage com bypass de RLS)
 
