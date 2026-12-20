@@ -17,6 +17,7 @@ import { useInsertText } from './InsertTextContext'
 
 const ESPERA_SINAL_MS = 500
 const CONFERIR_GERANDO_MS = 5000
+const CONFERIR_CARTAO_MS = 60_000
 
 const ERROS: Record<string, string> = {
   teto: 'A IA chegou ao limite do mês. Ela volta no dia 1º.',
@@ -27,9 +28,8 @@ const ERROS: Record<string, string> = {
 }
 
 export function SugestaoCard({ conversationId }: { conversationId: string }) {
-  const { requestInsert } = useInsertText()
+  const { requestInsert, sugestaoUsada } = useInsertText()
   const [estado, setEstado] = useState<EstadoSugestao | null>(null)
-  const [usadaId, setUsadaId] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const pedidoRef = useRef(0)
   const ligadaRef = useRef(false)
@@ -93,6 +93,14 @@ export function SugestaoCard({ conversationId }: { conversationId: string }) {
     return () => clearInterval(timer)
   }, [gerando, buscar])
 
+  // Chat aberto e parado: sem isto, "abertos até as 17h" seguiria na tela depois de a loja fechar.
+  const temTexto = estado?.cartao?.acao === 'responder' && estado.cartao.id !== sugestaoUsada
+  useEffect(() => {
+    if (!temTexto) return
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void buscar() }, CONFERIR_CARTAO_MS)
+    return () => clearInterval(timer)
+  }, [temTexto, buscar])
+
   async function sugerir() {
     if (ocupado) return
     setOcupado(true)
@@ -138,11 +146,10 @@ export function SugestaoCard({ conversationId }: { conversationId: string }) {
     const cartao = estado?.cartao
     if (!cartao) return
     requestInsert(cartao.texto, { id: cartao.id, cotacaoCentavos: cartao.cotacaoCentavos })
-    setUsadaId(cartao.id)
   }
 
   if (!estado?.ligada) return null
-  const cartao = estado.cartao?.id === usadaId ? null : estado.cartao
+  const cartao = estado.cartao?.id === sugestaoUsada ? null : estado.cartao
 
   if (!cartao) {
     if (!estado.gerando && !estado.podeSugerir) return null

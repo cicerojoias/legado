@@ -20,6 +20,7 @@ import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-reto
 
 const WINDOW_MS = 24 * 60 * 60 * 1000 // 24 horas em ms
 const REACTIONS = ['✅', '💚', '🤝', '🙏'] as const
+const SALTO_MS = 1000
 const BOTTOM_THRESHOLD = 150 // px — considera "no fundo" se dentro desse limite
 
 function getLocalDateString(dateInput: Date | string | null): string {
@@ -129,6 +130,8 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
   const topSentinelRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const isAtBottomRef = useRef(true)
+  /** Até quando a busca está levando a uma mensagem: nesse tempo, o teclado fechando não puxa para o fim. */
+  const saltandoAteRef = useRef(0)
   const acompanharFimRef = useRef(true)
   const rafRef = useRef<number | null>(null)
   const ultimaLeituraRef = useRef<string | null | undefined>(undefined)
@@ -246,7 +249,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
       // Pela altura de antes, e não por `isAtBottomRef`: o evento de rolagem pode chegar depois do encolhimento.
       const estavaNoFim = el.scrollHeight - el.scrollTop - altura <= BOTTOM_THRESHOLD
       altura = el.clientHeight
-      if (estavaNoFim) el.scrollTop = el.scrollHeight
+      if (estavaNoFim && Date.now() > saltandoAteRef.current) el.scrollTop = el.scrollHeight
     })
     observador.observe(el)
     return () => observador.disconnect()
@@ -453,6 +456,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
       if (exists) {
         const element = document.getElementById(`msg-${messageId}`)
         if (element) {
+          saltandoAteRef.current = Date.now() + SALTO_MS
           centralizarMensagem(scrollContainerRef.current, element)
           element.classList.add('animate-highlight-pulse')
           setTimeout(() => {
@@ -504,6 +508,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
           setTimeout(() => {
             const element = document.getElementById(`msg-${messageId}`)
             if (element) {
+              saltandoAteRef.current = Date.now() + SALTO_MS
               centralizarMensagem(scrollContainerRef.current, element)
               element.classList.add('animate-highlight-pulse')
               setTimeout(() => {

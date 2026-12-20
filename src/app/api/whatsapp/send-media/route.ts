@@ -171,7 +171,8 @@ export async function POST(req: Request) {
 
     // Sugestão da IA enviada como legenda: mesmo registro do envio de texto, sem derrubar o que já saiu
     const { lembrete } = await registrarUsoDaSugestao(prisma, {
-      sugestaoId, conversationId, usuarioId: user.id, textoEnviado: caption ?? '',
+      // A Meta não entrega legenda em áudio: o cliente não recebeu o texto.
+      sugestaoId: waType === 'audio' ? undefined : sugestaoId, conversationId, usuarioId: user.id, textoEnviado: caption ?? '',
     })
     return Response.json({ message, lembrete })
   } catch (error: unknown) {

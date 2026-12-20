@@ -259,8 +259,12 @@ function momento(em: Date, marcacoes: MarcacaoDia[]): string {
 async function envelheceu(db: PrismaClient, s: WaSugestao, agora: Date): Promise<boolean> {
   // "Precisa de você" não cita hora nem valor: continua valendo.
   if (s.acao !== 'responder') return false
-  const [marcacoes, cotacao] = await Promise.all([lerMarcacoes(db, agora), cotacaoAtual(db)])
-  return momento(s.created_at, marcacoes) !== momento(agora, marcacoes) || (cotacao?.valorCentavos ?? null) !== s.cotacao_centavos
+  const [marcacoes, cotacao, mexidas] = await Promise.all([
+    lerMarcacoes(db, agora), cotacaoAtual(db),
+    // `momento` usa as marcações de agora dos dois lados: dia marcado, mudado ou apagado depois só aparece no registro.
+    db.log.count({ where: { acao: { in: ['LOJA_DIA_MARCADO', 'LOJA_DIA_ALTERADO', 'LOJA_DIA_APAGADO'] }, created_at: { gt: s.created_at } } }),
+  ])
+  return mexidas > 0 || momento(s.created_at, marcacoes) !== momento(agora, marcacoes) || (cotacao?.valorCentavos ?? null) !== s.cotacao_centavos
 }
 
 /**

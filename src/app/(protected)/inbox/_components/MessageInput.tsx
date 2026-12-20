@@ -81,7 +81,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   const [conferindoValor, setConferindoValor] = useState(false)
 
   // Injeta texto gerado pelo OrcamentoModal no textarea
-  const { pendingText, pendingSugestao, clearPendingText, setOrcamentoOpen } = useInsertText()
+  const { pendingText, pendingSugestao, clearPendingText, soltarSugestao, setOrcamentoOpen } = useInsertText()
   useEffect(() => {
     if (!pendingText) return
     if (pendingSugestao) {
@@ -97,15 +97,20 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 50)
   }, [pendingText, pendingSugestao, clearPendingText])
 
-  // Caixa vazia: a sugestão não está mais ali.
+  // Caixa esvaziada sem enviar: a sugestão não está mais ali e o cartão volta. No envio, a referência já foi tirada antes.
   useEffect(() => {
-    if (!text.trim()) sugestaoRef.current = null
-  }, [text])
+    if (text.trim() || !sugestaoRef.current) return
+    sugestaoRef.current = null
+    soltarSugestao()
+  }, [text, soltarSugestao])
 
   // Upload de arquivo
   const [uploadState, setUploadState] = useState<UploadState>('idle')
   const [mediaPreview, setMediaPreview] = useState<MediaPreview | null>(null)
   const [portfolioOpen, setPortfolioOpen] = useState(false)
+  // O que está na caixa agora, para o envio perceber mudança durante a conferência da cotação.
+  const rascunhoRef = useRef({ text, mediaPreview, replyTo })
+  useEffect(() => { rascunhoRef.current = { text, mediaPreview, replyTo } }, [text, mediaPreview, replyTo])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Gravação de áudio
@@ -124,6 +129,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   function handleTemplateSelect(template: Template) {
     setText(template.content)
     sugestaoRef.current = null
+    soltarSugestao()
     setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
   }
 
@@ -354,21 +360,31 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   // ── Envio (texto ou mídia) ─────────────────────────────────────────────────
   async function handleSend() {
     if (conferindoValorRef.current) return
-    if (await pararPelaCotacao()) return
-    const sugestaoId = sugestaoRef.current ?? undefined
+    // A Meta não entrega legenda em áudio: o texto fica na caixa, para enviar depois.
+    const ehAudio = mediaPreview?.mimeType.startsWith('audio/') ?? false
+    if (!ehAudio && (await pararPelaCotacao())) return
+    const agora = rascunhoRef.current
+    if (agora.text !== text || agora.mediaPreview !== mediaPreview || agora.replyTo !== replyTo) {
+      toast.info('A mensagem mudou enquanto o valor era conferido. Confira e toque em enviar.', { position: 'top-center' })
+      return
+    }
+    const sugestaoId = ehAudio ? undefined : sugestaoRef.current ?? undefined
     // Se há mídia em preview, enviar como mensagem de mídia
     if (mediaPreview && uploadState === 'preview') {
       if (mediaSendLockRef.current) return
-      if (text.trim().length > LEGENDA_MAX) {
+      if (!ehAudio && text.trim().length > LEGENDA_MAX) {
         toast.error(`A legenda passou de ${LEGENDA_MAX} caracteres. Encurte o texto para enviar.`)
         return
       }
       const previewSnapshot = mediaPreview
-      const captionSnapshot = text
+      const captionSnapshot = ehAudio ? '' : text
       mediaSendLockRef.current = true
       setMediaPreview(null)
       setUploadState('idle')
-      setText('')
+      if (!ehAudio) {
+        sugestaoRef.current = null
+        setText('')
+      }
       setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
       setTimeout(() => { mediaSendLockRef.current = false }, 0)
       try {
@@ -393,7 +409,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       } catch (err) {
         setMediaPreview((current) => current ?? previewSnapshot)
         setUploadState((current) => (current === 'idle' ? 'preview' : current))
-        devolverTexto(captionSnapshot, sugestaoId)
+        if (!ehAudio) devolverTexto(captionSnapshot, sugestaoId)
         toast.error(err instanceof Error ? err.message : 'Erro ao enviar mídia.')
       } finally {
         mediaSendLockRef.current = false
@@ -406,6 +422,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     if (!trimmed) return
     if (textSendLockRef.current) return
     textSendLockRef.current = true
+    sugestaoRef.current = null
     setText('')
     setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
     setTimeout(() => { textSendLockRef.current = false }, 0)
@@ -552,6 +569,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           </div>
           <button
             onClick={cancelMedia}
+            aria-label="Remover anexo"
             className="size-10 shrink-0 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
           >
             <X className="w-3.5 h-3.5" />
@@ -634,7 +652,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={mediaPreview ? 'Legenda (opcional)...' : 'Mensagem...'}
+          placeholder={mediaPreview && !mediaPreview.mimeType.startsWith('audio/') ? 'Legenda (opcional)...' : 'Mensagem...'}
           rows={1}
           disabled={recording}
           readOnly={conferindoValor}
