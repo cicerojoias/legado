@@ -5,8 +5,10 @@ import { Send, Calculator, Paperclip, Mic, MicOff, X, FileText, Image as ImageIc
 import { DropdownMenu } from 'radix-ui'
 import { toast } from 'sonner'
 import { parecePromessa, prazoSugerido } from '@/lib/whatsapp/promessa-texto'
-import { sugerirLembrete } from './PromessasCard'
+import { temValorEmReais } from '@/lib/whatsapp/sugestao-texto'
+import { avisarLembreteCriado, sugerirLembrete } from './PromessasCard'
 import { useInsertText } from './InsertTextContext'
+import { conferirCotacaoAction } from '../actions/sugestoes'
 import { PortfolioDialog } from './PortfolioDialog'
 import { juntarLegenda, LEGENDA_MAX } from '@/lib/whatsapp/portfolio-texto'
 import { TemplateMenu } from './TemplateMenu'
@@ -27,6 +29,8 @@ interface MessageInputProps {
   replyTo?: ReplyContext | null
   onClearReply?: () => void
   onOpenAssistente?: () => void
+  /** Cotação do ouro quando o chat abriu (R10). Undefined = não deu para ler: não confere. */
+  cotacaoAoAbrir?: number | null
 }
 
 // Tipos MIME aceitos no seletor de arquivo.
@@ -58,22 +62,45 @@ interface MediaPreview {
   fileName: string
 }
 
+const ESPERA_COTACAO_MS = 4000
+
+const reais = (centavos: number | null) =>
+  centavos === null ? 'sem valor' : (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
 const menuItemClass = 'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm outline-none focus:bg-muted'
 
-export function MessageInput({ conversationId, onMessageSent, replyTo, onClearReply, onOpenAssistente }: MessageInputProps) {
+export function MessageInput({ conversationId, onMessageSent, replyTo, onClearReply, onOpenAssistente, cotacaoAoAbrir }: MessageInputProps) {
   const { userId } = useInboxData()
   const [text, setText] = useState('')
   const textSendLockRef = useRef(false)
   const mediaSendLockRef = useRef(false)
+  // Sugestão da IA que está na caixa: vai junto no envio, só para registro (R8) e lembrete (R6).
+  const sugestaoRef = useRef<string | null>(null)
+  const cotacaoVistaRef = useRef(cotacaoAoAbrir)
+  const conferindoValorRef = useRef(false)
+  const [conferindoValor, setConferindoValor] = useState(false)
 
   // Injeta texto gerado pelo OrcamentoModal no textarea
-  const { pendingText, clearPendingText, setOrcamentoOpen } = useInsertText()
+  const { pendingText, pendingSugestao, clearPendingText, setOrcamentoOpen } = useInsertText()
   useEffect(() => {
     if (!pendingText) return
-    setText(pendingText)
+    if (pendingSugestao) {
+      setText((atual) => (atual.trim() ? `${atual.trimEnd()}\n\n${pendingText}` : pendingText))
+      sugestaoRef.current = pendingSugestao.id
+      // Com texto da pessoa na caixa, vale a cotação mais antiga: o valor dela pode ser de antes.
+      if (!textareaRef.current?.value.trim()) cotacaoVistaRef.current = pendingSugestao.cotacaoCentavos
+    } else {
+      setText(pendingText)
+      sugestaoRef.current = null
+    }
     clearPendingText()
     setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 50)
-  }, [pendingText, clearPendingText])
+  }, [pendingText, pendingSugestao, clearPendingText])
+
+  // Caixa vazia: a sugestão não está mais ali.
+  useEffect(() => {
+    if (!text.trim()) sugestaoRef.current = null
+  }, [text])
 
   // Upload de arquivo
   const [uploadState, setUploadState] = useState<UploadState>('idle')
@@ -96,6 +123,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
 
   function handleTemplateSelect(template: Template) {
     setText(template.content)
+    sugestaoRef.current = null
     setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 0)
   }
 
@@ -297,8 +325,37 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     recorder.stop()
   }, [])
 
+  /**
+   * R10: se a cotação do ouro mudou desde que o chat abriu, avisa uma vez e para; tocar em enviar de novo envia.
+   * Confere antes de a bolha aparecer. Sem resposta a tempo, o envio segue: nunca impede a equipe de escrever.
+   */
+  async function pararPelaCotacao(): Promise<boolean> {
+    const vista = cotacaoVistaRef.current
+    if (vista === undefined || !temValorEmReais(text)) return false
+    conferindoValorRef.current = true
+    setConferindoValor(true)
+    const r = await Promise.race([
+      conferirCotacaoAction(vista).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), ESPERA_COTACAO_MS)),
+    ])
+    conferindoValorRef.current = false
+    setConferindoValor(false)
+    if (!r?.mudou) return false
+    cotacaoVistaRef.current = r.atual
+    toast.warning('A cotação do ouro mudou', {
+      description: `Era ${reais(vista)} quando você abriu a conversa e agora é ${reais(r.atual)}. Confira o valor e toque em enviar de novo.`,
+      duration: 10000,
+      // Embaixo, o aviso cobriria o botão de enviar, que é o próximo toque.
+      position: 'top-center',
+    })
+    return true
+  }
+
   // ── Envio (texto ou mídia) ─────────────────────────────────────────────────
   async function handleSend() {
+    if (conferindoValorRef.current || textSendLockRef.current || mediaSendLockRef.current) return
+    if (await pararPelaCotacao()) return
+    const sugestaoId = sugestaoRef.current ?? undefined
     // Se há mídia em preview, enviar como mensagem de mídia
     if (mediaPreview && uploadState === 'preview') {
       if (mediaSendLockRef.current) return
@@ -323,6 +380,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
             mediaUrl: previewSnapshot.url,
             mimeType: previewSnapshot.mimeType,
             caption: captionSnapshot.trim() || undefined,
+            sugestaoId,
           }),
         })
         if (!res.ok) {
@@ -330,10 +388,12 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           throw new Error(error ?? 'Erro ao enviar mídia.')
         }
         onMessageSent?.()
+        const { lembrete } = await res.json().catch(() => ({}))
+        if (lembrete) avisarLembreteCriado(conversationId)
       } catch (err) {
         setMediaPreview((current) => current ?? previewSnapshot)
         setUploadState((current) => (current === 'idle' ? 'preview' : current))
-        setText((current) => (current.trim() ? current : captionSnapshot))
+        devolverTexto(captionSnapshot, sugestaoId)
         toast.error(err instanceof Error ? err.message : 'Erro ao enviar mídia.')
       } finally {
         mediaSendLockRef.current = false
@@ -392,12 +452,16 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           text: trimmed,
           replyToId,
           replyToSnapshot: replySnapshot,
+          sugestaoId,
         }),
       })
       if (!res.ok) throw new Error('Falha ao enviar')
       perfEnd(`send-confirm:${clientId}`, 'envio: confirmação do servidor', res.headers.get('server-timing') ?? undefined)
       // M9: texto que parece promessa só sugere o lembrete (1 toque); nada é criado sozinho.
-      if (parecePromessa(trimmed)) sugerirLembrete(conversationId, trimmed, { tipo: prazoSugerido(trimmed) })
+      // Sugestão da IA com "Vou verificar pra você" já voltou com o lembrete criado (R6).
+      const { lembrete } = await res.json().catch(() => ({}))
+      if (lembrete) avisarLembreteCriado(conversationId)
+      else if (parecePromessa(trimmed)) sugerirLembrete(conversationId, trimmed, { tipo: prazoSugerido(trimmed) })
     } catch {
       window.dispatchEvent(new CustomEvent('wab-message-update', {
         detail: {
@@ -410,11 +474,18 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           content: trimmed,
         },
       }))
-      setText((current) => (current.trim() ? current : trimmed))
+      devolverTexto(trimmed, sugestaoId)
       toast.error('Erro ao enviar mensagem')
     } finally {
       textSendLockRef.current = false
     }
+  }
+
+  /** Envio que falhou: o texto volta para a caixa, se ela seguir vazia, com a sugestão de onde veio. */
+  function devolverTexto(texto: string, sugestaoId: string | undefined) {
+    if (textareaRef.current?.value.trim()) return
+    setText(texto)
+    sugestaoRef.current = texto.trim() ? sugestaoId ?? null : null
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -566,6 +637,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           placeholder={mediaPreview ? 'Legenda (opcional)...' : 'Mensagem...'}
           rows={1}
           disabled={recording}
+          readOnly={conferindoValor}
           className="min-w-0 flex-1 resize-none rounded-2xl border bg-muted/40 px-3 py-2.5 text-base md:text-sm outline-none focus:ring-2 focus:ring-primary/30 max-h-[140px] leading-5 hover:cursor-text [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
         />
 
@@ -588,11 +660,11 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
         {(canSend || isUploading) && (
           <button
             onClick={handleSend}
-            disabled={!canSend || isUploading}
+            disabled={!canSend || isUploading || conferindoValor}
             className="shrink-0 w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center disabled:opacity-40 transition-opacity active:scale-95 cursor-pointer hover:bg-primary/90"
             title="Enviar"
           >
-            {isUploading ? (
+            {isUploading || conferindoValor ? (
               <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
             ) : (
               <Send className="w-4 h-4" />

@@ -180,6 +180,14 @@ export function PromessasCard({ conversationId }: { conversationId: string }) {
   )
 }
 
+/** O servidor já criou o lembrete (sugestão da IA que promete verificar, R6): mostra na conversa e avisa. */
+export function avisarLembreteCriado(conversationId: string) {
+  toast.success('Lembrete criado: 2 h de loja para voltar a falar com o cliente')
+  listarPromessasAction(conversationId).then((r) => {
+    if (r.success) window.dispatchEvent(new CustomEvent(EVENTO_PROMESSAS, { detail: { conversationId, promessas: r.promessas } }))
+  }).catch(() => {})
+}
+
 /** Sugestão depois de enviar texto que parece promessa: 1 toque cria o lembrete com o prazo sugerido. */
 export function sugerirLembrete(conversationId: string, texto: string, prazo: Prazo) {
   toast('Parece uma promessa ao cliente', {

@@ -6,6 +6,7 @@ import { uploadMediaToMeta, sendMediaByMediaId } from '@/lib/whatsapp/meta-clien
 import { getWhatsAppMediaType } from '@/lib/whatsapp/mime-utils'
 import { WhatsAppError } from '@/lib/whatsapp/errors'
 import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
+import { registrarUsoDaSugestao } from '@/lib/whatsapp/sugestoes'
 
 // â”€â”€ Constantes de seguranÃ§a â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -45,14 +46,14 @@ export async function POST(req: Request) {
   if (!rl.success) return Response.json({ error: rl.message }, { status: 429 })
 
   // 3. Parse do body
-  let body: { conversationId?: string; mediaUrl?: string; mimeType?: string; caption?: string }
+  let body: { conversationId?: string; mediaUrl?: string; mimeType?: string; caption?: string; sugestaoId?: string }
   try {
     body = await req.json()
   } catch {
     return Response.json({ error: 'Body invÃ¡lido' }, { status: 400 })
   }
 
-  const { conversationId, mediaUrl, mimeType, caption } = body
+  const { conversationId, mediaUrl, mimeType, caption, sugestaoId } = body
 
   if (!conversationId || !mediaUrl || !mimeType) {
     return Response.json({ error: 'conversationId, mediaUrl e mimeType sÃ£o obrigatÃ³rios' }, { status: 400 })
@@ -168,7 +169,11 @@ export async function POST(req: Request) {
     })
     console.log('[send-media] ok', { conversationId, mimeType, waMessageId })
 
-    return Response.json({ message })
+    // Sugestão da IA enviada como legenda: mesmo registro do envio de texto, sem derrubar o que já saiu
+    const { lembrete } = await registrarUsoDaSugestao(prisma, {
+      sugestaoId, conversationId, usuarioId: user.id, textoEnviado: caption ?? '',
+    })
+    return Response.json({ message, lembrete })
   } catch (error: unknown) {
     if (draftId) {
       await registrarEnvioHumano(prisma, conversationId, draftId, { status: 'failed' }).catch(() => {})

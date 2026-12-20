@@ -15,6 +15,7 @@ import { clearPendingChatPreview } from './chat-preview'
 import { OLDER_PAGE_SIZE } from './chat-constants'
 import { usePresencaChat } from './usePresencaChat'
 import { PromessasCard } from './PromessasCard'
+import { SugestaoCard } from './SugestaoCard'
 import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 
 const WINDOW_MS = 24 * 60 * 60 * 1000 // 24 horas em ms
@@ -68,6 +69,7 @@ interface ChatWindowProps {
   conversationId: string
   initialMessages: WaMessage[]
   initialHasMore: boolean
+  cotacaoAoAbrir?: number | null
 }
 
 function centralizarMensagem(lista: HTMLElement | null, mensagem: HTMLElement) {
@@ -77,7 +79,7 @@ function centralizarMensagem(lista: HTMLElement | null, mensagem: HTMLElement) {
   lista.scrollBy({ top: alvo.top - caixa.top + (alvo.height - caixa.height) / 2, behavior: 'smooth' })
 }
 
-export function ChatWindow({ conversationId, initialMessages, initialHasMore }: ChatWindowProps) {
+export function ChatWindow({ conversationId, initialMessages, initialHasMore, cotacaoAoAbrir }: ChatWindowProps) {
   usePresencaChat(conversationId)
   const [messages, setMessages] = useState<WaMessage[]>(initialMessages)
   const messagesRef = useRef<WaMessage[]>(messages)
@@ -234,6 +236,21 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       window.removeEventListener('focus', marcarSeVisivel)
     }
   }, [marcarSeVisivel])
+
+  // O cartão da IA, o teclado ou a caixa crescendo encolhem o histórico: quem estava no fim continua vendo a última mensagem.
+  useEffect(() => {
+    const el = scrollContainerRef.current
+    if (!el) return
+    let altura = el.clientHeight
+    const observador = new ResizeObserver(() => {
+      // Pela altura de antes, e não por `isAtBottomRef`: o evento de rolagem pode chegar depois do encolhimento.
+      const estavaNoFim = el.scrollHeight - el.scrollTop - altura <= BOTTOM_THRESHOLD
+      altura = el.clientHeight
+      if (estavaNoFim) el.scrollTop = el.scrollHeight
+    })
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [])
 
   // Limpar timeout do scroll ao desmontar
   useEffect(() => {
@@ -685,13 +702,17 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore }: 
       {windowExpired ? (
         <TemplateSelector conversationId={conversationId} onMessageSent={handleMessageSent} />
       ) : (
-        <MessageInput
-          conversationId={conversationId}
-          onMessageSent={handleMessageSent}
-          replyTo={replyTo}
-          onClearReply={() => setReplyTo(null)}
-          onOpenAssistente={() => setAssistenteOpen(true)}
-        />
+        <>
+          <SugestaoCard key={conversationId} conversationId={conversationId} />
+          <MessageInput
+            conversationId={conversationId}
+            cotacaoAoAbrir={cotacaoAoAbrir}
+            onMessageSent={handleMessageSent}
+            replyTo={replyTo}
+            onClearReply={() => setReplyTo(null)}
+            onOpenAssistente={() => setAssistenteOpen(true)}
+          />
+        </>
       )}
 
       {/* Modal do Assistente IA */}

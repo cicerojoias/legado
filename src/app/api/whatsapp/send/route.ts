@@ -2,6 +2,7 @@ import { mensagemErroWhatsApp } from '@/lib/whatsapp/errors'
 import { prisma } from '@/lib/prisma'
 import { sendTextMessage } from '@/lib/whatsapp/meta-client'
 import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
+import { registrarUsoDaSugestao } from '@/lib/whatsapp/sugestoes'
 import { createClient } from '@/lib/supabase/server'
 import { createServerTiming } from '@/lib/server-timing'
 
@@ -20,8 +21,9 @@ export async function POST(req: Request) {
       text: string
       replyToId?: string
       replyToSnapshot?: string
+      sugestaoId?: string
     }
-    const { clientId, conversationId, text, replyToId, replyToSnapshot } = body
+    const { clientId, conversationId, text, replyToId, replyToSnapshot, sugestaoId } = body
 
     if (!conversationId || !text?.trim()) {
       return Response.json({ error: 'conversationId e text são obrigatórios' }, { status: 400 })
@@ -88,8 +90,13 @@ export async function POST(req: Request) {
         status: 'sent',
       }))
 
+      // A mensagem já saiu: registro da sugestão e lembrete nunca viram erro de envio.
+      const { lembrete } = await registrarUsoDaSugestao(prisma, {
+        sugestaoId, conversationId, usuarioId: user.id, textoEnviado: text.trim(),
+      })
+
       timing.log()
-      return Response.json({ message }, { headers: { 'Server-Timing': timing.header() } })
+      return Response.json({ message, lembrete }, { headers: { 'Server-Timing': timing.header() } })
     } catch (error: unknown) {
       await touchConversation
       await registrarEnvioHumano(prisma, conversationId, draft.id, { status: 'failed' }).catch(() => {})

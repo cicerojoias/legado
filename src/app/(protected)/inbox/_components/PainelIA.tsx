@@ -59,8 +59,8 @@ export function PainelIA() {
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
           {gasto.nivel === 'teto'
-            ? 'Limite atingido: o Assistente e o texto dos áudios voltam no dia 1º. Mensagens e avisos seguem normais.'
-            : 'Valor estimado do Assistente e do texto dos áudios. No limite, a IA para até o dia 1º; mensagens e avisos continuam.'}
+            ? 'Limite atingido: o Assistente, as sugestões e o texto dos áudios voltam no dia 1º. Mensagens e avisos seguem normais.'
+            : 'Valor estimado do Assistente, das sugestões e do texto dos áudios. No limite, a IA para até o dia 1º; mensagens e avisos continuam.'}
         </p>
       </section>
 

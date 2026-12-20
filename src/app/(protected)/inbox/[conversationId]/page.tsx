@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+import { cotacaoAtual } from '@/lib/aliancas/cotacao'
 import { createServerTiming } from '@/lib/server-timing'
 import { ChatWindow } from '../_components/ChatWindow'
 import { ContactHeader } from '../_components/ContactHeader'
@@ -27,7 +28,7 @@ export default async function ConversationPage({ params }: PageProps) {
   const { conversationId } = await params
   const timing = createServerTiming('inbox/chat-page')
 
-  const [conversation, rawMessages, notes, responsavel, viram] = await Promise.all([
+  const [conversation, rawMessages, notes, responsavel, viram, cotacaoAoAbrir] = await Promise.all([
     timing.measure('conversation', prisma.waConversation.findUnique({
       where: { id: conversationId },
       include: {
@@ -63,6 +64,8 @@ export default async function ConversationPage({ params }: PageProps) {
     }) as Promise<ConversationNoteWithAuthor[]>),
     timing.measure('responsavel', responsavelEfetivo(prisma, conversationId)),
     timing.measure('quem-viu', quemViu(prisma, conversationId)),
+    // R10: só para conferir valores no envio; se falhar, o chat abre sem a conferência.
+    timing.measure('cotacao', cotacaoAtual(prisma).then((c) => c?.valorCentavos ?? null).catch(() => undefined)),
   ])
   timing.log()
 
@@ -89,6 +92,7 @@ export default async function ConversationPage({ params }: PageProps) {
             conversationId={conversationId}
             initialMessages={messages}
             initialHasMore={initialHasMore}
+            cotacaoAoAbrir={cotacaoAoAbrir}
           />
         </SelectionProvider>
       </InsertTextProvider>
