@@ -476,6 +476,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     onClearReply?.()
     onMessageSent?.()
 
+    let aviso: string | null = null
     try {
       const res = await fetch('/api/whatsapp/send', {
         method: 'POST',
@@ -489,7 +490,11 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
           sugestaoId,
         }),
       })
-      if (!res.ok) throw new Error('Falha ao enviar')
+      if (!res.ok) {
+        // 409: a IA está enviando nesta conversa agora (etapa 10); a resposta do servidor explica.
+        if (res.status === 409) aviso = (await res.json().catch(() => ({}))).error ?? null
+        throw new Error('Falha ao enviar')
+      }
       perfEnd(`send-confirm:${clientId}`, 'envio: confirmação do servidor', res.headers.get('server-timing') ?? undefined)
       // M9: texto que parece promessa só sugere o lembrete (1 toque); nada é criado sozinho.
       // Sugestão da IA com "Vou verificar pra você" já voltou com o lembrete criado (R6).
@@ -509,7 +514,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
         },
       }))
       devolverTexto(trimmed, sugestaoId)
-      toast.error('Erro ao enviar mensagem')
+      toast.error(aviso ?? 'Erro ao enviar mensagem')
     } finally {
       textSendLockRef.current = false
     }

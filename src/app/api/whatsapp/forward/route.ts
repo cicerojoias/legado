@@ -3,6 +3,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { rateLimit } from '@/lib/rate-limit'
+import { AVISO_IA_ENVIANDO, criarRascunhoHumano } from '@/lib/whatsapp/envio-automatico'
 import {
   sendTextMessage,
   sendMediaByMediaId,
@@ -66,10 +67,32 @@ export async function POST(req: Request) {
 
     for (const msg of messages) {
       if (msg.type === 'deleted') continue
+      // Sem mídia acessível (nem texto, nem mediaId, nem arquivo nosso em outbound/): pular antes de gravar.
+      const storagePath = msg.mediaUrl?.startsWith(storagePrefix) ? msg.mediaUrl.slice(storagePrefix.length) : null
+      if (msg.type !== 'text' && !msg.mediaId && !storagePath?.startsWith('outbound/')) continue
 
+      let draftId: string | null = null
       try {
+        // Etapa 10 (T-R2.4): grava "enviando" com a conversa travada antes da Meta; se a IA estiver enviando, não encaminha por cima.
+        const rascunho = await criarRascunhoHumano(prisma, {
+          conversation_id: conversation.id,
+          direction: 'outbound',
+          type: msg.type,
+          content: msg.content,
+          mimeType: msg.mimeType,
+          mediaUrl: msg.type === 'text' ? null : msg.mediaUrl ?? null,
+          status: 'pending',
+          sent_by: user.id,
+          timestamp: new Date(),
+          forwarded: true,
+        })
+        if (!rascunho.ok) {
+          errors.push({ conversationId: conversation.id, error: rascunho.motivo === 'ia_enviando' ? AVISO_IA_ENVIANDO : 'Conversa não encontrada.' })
+          continue
+        }
+        draftId = rascunho.mensagem.id
+
         let waMessageId = ''
-        let savedMediaUrl: string | null = null
 
         // ── Texto ──────────────────────────────────────────────────────────
         if (msg.type === 'text') {
@@ -90,14 +113,8 @@ export async function POST(req: Request) {
             const newId = await uploadMediaToMeta(buffer, msg.mimeType ?? 'application/octet-stream', `media.${ext}`)
             waMessageId = await sendMediaByMediaId(destino, newId, msg.mimeType ?? 'application/octet-stream', caption)
           }
-          // Reusar proxy URL da mensagem original para exibir na bolha encaminhada
-          savedMediaUrl = msg.mediaUrl ?? null
-
-        // ── Mídia outbound (URL no Supabase Storage) ───────────────────────
-        } else if (msg.mediaUrl?.startsWith(storagePrefix)) {
-          const storagePath = msg.mediaUrl.slice(storagePrefix.length)
-          if (!storagePath.startsWith('outbound/')) continue // segurança: nunca servir inbound por aqui
-
+        // ── Mídia outbound (URL no Supabase Storage; só outbound/, nunca servir inbound por aqui) ──
+        } else if (storagePath) {
           const adminSupabase = createAdminClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY!)
           const { data: blobData, error: dlErr } = await adminSupabase.storage
             .from('whatsapp-media')
@@ -114,26 +131,12 @@ export async function POST(req: Request) {
             : undefined
 
           waMessageId = await sendMediaByMediaId(destino, metaMediaId, msg.mimeType!, caption)
-          savedMediaUrl = msg.mediaUrl
-        } else {
-          continue // sem mídia acessível — pular
         }
 
-        // ── Persistir no banco ─────────────────────────────────────────────
-        await prisma.waMessage.create({
-          data: {
-            conversation_id: conversation.id,
-            wa_message_id: waMessageId || undefined,
-            direction: 'outbound',
-            type: msg.type,
-            content: msg.content,
-            mimeType: msg.mimeType,
-            mediaUrl: savedMediaUrl,
-            status: 'sent',
-            sent_by: user.id,
-            timestamp: new Date(),
-            forwarded: true,
-          },
+        // ── Persistir no banco (a bolha encaminhada reusa a URL da original) ──
+        await prisma.waMessage.update({
+          where: { id: draftId },
+          data: { wa_message_id: waMessageId || undefined, status: 'sent' },
         })
 
         await prisma.waConversation.update({
@@ -146,6 +149,7 @@ export async function POST(req: Request) {
         const errMsg = err instanceof Error ? err.message : String(err)
         console.error('[forward] erro:', { conversationId: conversation.id, msgId: msg.id, err: errMsg })
         errors.push({ conversationId: conversation.id, error: mensagemErroWhatsApp(err, 'Falha ao encaminhar.') })
+        if (draftId) await prisma.waMessage.update({ where: { id: draftId }, data: { status: 'failed' } }).catch(() => {})
       }
     }
   }

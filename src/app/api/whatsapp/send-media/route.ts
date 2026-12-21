@@ -7,6 +7,7 @@ import { uploadMediaToMeta, sendMediaByMediaId } from '@/lib/whatsapp/meta-clien
 import { getWhatsAppMediaType } from '@/lib/whatsapp/mime-utils'
 import { WhatsAppError } from '@/lib/whatsapp/errors'
 import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
+import { AVISO_IA_ENVIANDO, criarRascunhoHumano } from '@/lib/whatsapp/envio-automatico'
 import { registrarUsoDaSugestao } from '@/lib/whatsapp/sugestoes'
 import { transcreverAudioEnviado } from '@/lib/whatsapp/audio-transcriber'
 import { detectarPromessaEnviada } from '@/lib/whatsapp/promessas-ia'
@@ -139,19 +140,24 @@ export async function POST(req: Request) {
       waType === 'audio' ? '[Áudio]'  :
       waType === 'video' ? '[Vídeo]'  : '[Arquivo]'
 
-    const draft = await prisma.waMessage.create({
-      data: {
-        conversation_id: conversationId,
-        direction: 'outbound',
-        type: waType,
-        content: caption ?? displayContent,
-        mediaUrl,
-        mimeType,
-        status: 'pending',
-        sent_by: user.id,
-        timestamp: now,
-      },
+    // Com a conversa travada: se a IA estiver enviando agora (etapa 10), recusa em vez de responder por cima.
+    const rascunho = await criarRascunhoHumano(prisma, {
+      conversation_id: conversationId,
+      direction: 'outbound',
+      type: waType,
+      content: caption ?? displayContent,
+      mediaUrl,
+      mimeType,
+      status: 'pending',
+      sent_by: user.id,
+      timestamp: now,
     })
+    if (!rascunho.ok) {
+      return rascunho.motivo === 'ia_enviando'
+        ? Response.json({ error: AVISO_IA_ENVIANDO }, { status: 409 })
+        : Response.json({ error: 'Conversa não encontrada' }, { status: 404 })
+    }
+    const draft = rascunho.mensagem
     draftId = draft.id
 
     await prisma.waConversation.updateMany({

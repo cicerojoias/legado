@@ -3,6 +3,7 @@ import { mensagemErroWhatsApp } from '@/lib/whatsapp/errors'
 import { prisma } from '@/lib/prisma'
 import { sendTextMessage } from '@/lib/whatsapp/meta-client'
 import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
+import { AVISO_IA_ENVIANDO, criarRascunhoHumano } from '@/lib/whatsapp/envio-automatico'
 import { registrarUsoDaSugestao } from '@/lib/whatsapp/sugestoes'
 import { parecePromessa } from '@/lib/whatsapp/promessa-texto'
 import { detectarPromessaEnviada } from '@/lib/whatsapp/promessas-ia'
@@ -55,20 +56,25 @@ export async function POST(req: Request) {
     const contextWaMessageId = replyMsg?.wa_message_id ?? undefined
 
     // Persistir primeiro como pendente para que o realtime publique a linha imediatamente.
-    const draft = await timing.measure('draft', prisma.waMessage.create({
-      data: {
-        ...(clientId ? { id: clientId } : {}),
-        conversation_id: conversationId,
-        direction: 'outbound',
-        type: 'text',
-        content: text.trim(),
-        status: 'pending',
-        sent_by: user.id,
-        timestamp: now,
-        replyToId: replyToId ?? null,
-        replyToSnapshot: replyToSnapshot ? replyToSnapshot.slice(0, 500) : null,
-      },
+    // Com a conversa travada: se a IA estiver enviando agora (etapa 10), recusa em vez de responder por cima.
+    const rascunho = await timing.measure('draft', criarRascunhoHumano(prisma, {
+      ...(clientId ? { id: clientId } : {}),
+      conversation_id: conversationId,
+      direction: 'outbound',
+      type: 'text',
+      content: text.trim(),
+      status: 'pending',
+      sent_by: user.id,
+      timestamp: now,
+      replyToId: replyToId ?? null,
+      replyToSnapshot: replyToSnapshot ? replyToSnapshot.slice(0, 500) : null,
     }))
+    if (!rascunho.ok) {
+      return rascunho.motivo === 'ia_enviando'
+        ? Response.json({ error: AVISO_IA_ENVIANDO }, { status: 409 })
+        : Response.json({ error: 'Conversa não encontrada' }, { status: 404 })
+    }
+    const draft = rascunho.mensagem
 
     // Reordenação da lista não precisa esperar a Meta (e vice-versa)
     const touchConversation = timing.measure('touch-conv', prisma.waConversation.updateMany({
