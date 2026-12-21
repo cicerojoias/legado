@@ -71,6 +71,16 @@ export async function maybeRespondWithAI(
 }
 
 /**
+ * M22a: envio nosso que respondeu o cliente depois do menu e invalida o número escolhido. Aviso automático que não
+ * responde nada (loja fechada, boas-vindas sem `automatica`, que vêm com `sent_by` nulo) não invalida.
+ */
+export function respondeuAoMenu(m: { direction: string; sent_by: string | null; automatica: string | null }): boolean {
+  if (m.direction !== 'outbound') return false
+  if (m.automatica === 'loja_fechada' || m.automatica === 'boas_vindas') return false
+  return m.sent_by !== null || m.automatica !== null
+}
+
+/**
  * Tenta processar uma resposta como seleção de menu automático
  * Funciona mesmo com IA desativada se a resposta for 0-5 após boas-vindas
  */
@@ -118,15 +128,16 @@ async function tryHandleWelcomeMenu(
   if (!welcomeMessage) return false
 
   // O número só vale como escolha enquanto o menu está "sem resposta":
-  // 1) nada foi enviado ao cliente depois do menu (resposta automática, IA ou atendente);
+  // 1) nenhuma resposta foi enviada ao cliente depois do menu (do menu, da IA ou de atendente);
+  //    aviso automático que não responde nada (loja fechada, boas-vindas) não conta (M22a);
   // 2) as mensagens anteriores dele depois do menu não citam números.
   // Assim "oi?" + "5" vale (intenção de escolher), mas "tamanho 3" + "3" ou
   // um "2" depois de já ter escolhido uma opção são conversa normal.
   const afterWelcome = await prisma.waMessage.findMany({
     where: { conversation_id: conversationId, timestamp: { gt: welcomeMessage.timestamp } },
-    select: { id: true, direction: true, content: true },
+    select: { id: true, direction: true, content: true, sent_by: true, automatica: true },
   })
-  if (afterWelcome.some((m) => m.direction === 'outbound')) return false
+  if (afterWelcome.some(respondeuAoMenu)) return false
   const earlierInboundCitesNumber = afterWelcome.some(
     (m) => m.direction === 'inbound' && m.id !== lastInbound.id && /\d/.test(m.content ?? '')
   )
@@ -148,6 +159,7 @@ async function tryHandleWelcomeMenu(
       status: 'sent',
       timestamp: new Date(),
       sent_by: 'ai', // Marca como resposta automática
+      automatica: 'menu', // R5: não limpa o selo "Aguardando"
     },
   })
 

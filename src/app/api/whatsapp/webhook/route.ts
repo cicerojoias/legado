@@ -71,6 +71,7 @@ async function trySendWelcomeMessage(
       content: settings.welcome_message,
       status: 'sent',
       timestamp: new Date(),
+      automatica: 'boas_vindas', // R5: não limpa o selo; M22a: não invalida o número do menu
     },
   })
   console.log(`[webhook] Welcome message sent in ${conversationId}`)
