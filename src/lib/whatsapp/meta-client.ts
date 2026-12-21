@@ -53,6 +53,8 @@ export async function sendTextMessage(
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(payload),
+    // Sem resposta em 15 s vira erro (T-R2.4): quem chamou marca "falhou" e não reenvia sozinho.
+    signal: AbortSignal.timeout(META_TEMPO_LIMITE_MS),
   })
 
   if (!res.ok) {
@@ -63,6 +65,9 @@ export async function sendTextMessage(
   const data = (await res.json()) as { messages: Array<{ id: string }> }
   return data.messages[0]?.id ?? ''
 }
+
+/** Prazo de `sendTextMessage`. O envio automático preso há mais que isso (com folga) não segura a equipe. */
+export const META_TEMPO_LIMITE_MS = 15_000
 
 /**
  * Marca uma mensagem como "lida" (double check azul no WhatsApp do cliente).
