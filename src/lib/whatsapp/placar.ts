@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from '@prisma/client'
 import { ASSUNTOS_LIBERAVEIS } from './ai-prompt'
 import { ehEnvioAceito } from './aguardando'
 import { mensagensNovas } from './ia-analise'
-import { quemEstaNoChat } from './presenca'
+import { equipeOlhouHaPouco } from './presenca'
 
 /**
  * Entrega C, etapa 9: registro do que a IA teria enviado (M11, nada sai ao cliente) e placar por assunto
@@ -377,7 +377,7 @@ export async function processarEnviosSimulados(
 
     r.avaliadas++
 
-    if ((await quemEstaNoChat(db, s.conversation_id, agora)).length > 0) continue
+    if (await equipeOlhouHaPouco(db, s.conversation_id, agora)) continue
 
     const linhas = await db.waMessage.findMany({
       where: { conversation_id: s.conversation_id },
