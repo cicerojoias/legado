@@ -10,6 +10,7 @@ import {
   type ErroPedido, type EstadoSugestao, type Tomada,
 } from '@/lib/whatsapp/sugestoes'
 import { abrirSugestaoFinalizar, type CartaoFinalizar } from '@/lib/whatsapp/sugestao-finalizar'
+import type { ResultadoAvaliacao } from '@/lib/whatsapp/placar'
 
 /**
  * Sugestões da IA (M14). GERENTE+ com papel e `ativo` lidos do banco. A geração roda em `after`: o navegador
@@ -46,7 +47,7 @@ export async function pedirSugestaoAction(conversationId: string): Promise<{ ok:
 
 const AvaliarSchema = z.object({ conversationId: uuid, id: uuid, avaliacao: z.enum(['boa', 'ruim']).nullable() })
 
-export async function avaliarSugestaoAction(conversationId: string, id: string, avaliacao: 'boa' | 'ruim' | null): Promise<boolean> {
+export async function avaliarSugestaoAction(conversationId: string, id: string, avaliacao: 'boa' | 'ruim' | null): Promise<ResultadoAvaliacao> {
   const usuario = await exigirGerente()
   const dados = AvaliarSchema.safeParse({ conversationId, id, avaliacao })
   if (!usuario || !dados.success) return false

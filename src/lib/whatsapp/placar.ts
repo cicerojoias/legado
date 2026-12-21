@@ -101,16 +101,32 @@ async function jaContouAcertoNaConversa(
   return linhas.some(ehVereditoAcerto)
 }
 
+/** 👎 ainda pode ser desfeito: até 15 s, sem `resultado = 'erro'` e sem bloqueio mais novo no assunto. */
+function podeDesfazerRuim(
+  atual: { resultado: string | null; avaliada_em: Date | null; contada_em: Date | null },
+  placar: { bloqueado_em: Date | null },
+  agora: Date,
+): boolean {
+  if (atual.resultado === 'erro' || atual.contada_em === null || atual.avaliada_em === null) return false
+  const dentroDaJanela = agora.getTime() - atual.avaliada_em.getTime() <= JANELA_DESFAZER_RUIM_MS
+  const mesmoBloqueio = placar.bloqueado_em !== null && placar.bloqueado_em.getTime() === atual.avaliada_em.getTime()
+  return dentroDaJanela && mesmoBloqueio
+}
+
+/** `erro_ja_contado`: 👍 recusado porque a sugestão já contou como erro (👎 fora dos 15 s ou erro no envio). */
+export type ResultadoAvaliacao = boolean | 'erro_ja_contado'
+
 /**
  * Avalia (👍, 👎 ou desfazer) e atualiza o placar M15k/R8 na mesma transação:
  * - Erro sempre vence acerto (zera sequência e bloqueia na hora).
  * - Desfazer 👍 só desconta da sequência atual se a marcação foi depois do último bloqueio.
  * - Desfazer 👎 só reverte erro/bloqueio se ocorrer em até 15 s, sem `resultado = 'erro'` e sem bloqueio mais novo.
+ * - Trocar 👎 por 👍 dentro dessa janela = desfazer o 👎 e marcar 👍; fora dela, recusa (`erro_ja_contado`).
  */
 export async function aplicarAvaliacaoComPlacar(
   db: PrismaClient,
   params: { id: string; conversationId: string; usuarioId: string; avaliacao: 'boa' | 'ruim' | null; agora?: Date },
-): Promise<boolean> {
+): Promise<ResultadoAvaliacao> {
   const agora = params.agora ?? new Date()
   return db.$transaction(async (tx) => {
     const s = await tx.waSugestao.findFirst({
@@ -146,7 +162,19 @@ export async function aplicarAvaliacaoComPlacar(
     let manterAvaliadaEm = false
 
     if (params.avaliacao === 'boa') {
-      if (atual.avaliacao !== 'boa' && !ehVereditoErro(atual) && atual.contada_em === null) {
+      if (ehVereditoErro(atual)) {
+        // Erro vence acerto: a troca só vale como "desfaz o 👎" dentro da janela de 15 s.
+        if (atual.avaliacao !== 'ruim' || !podeDesfazerRuim(atual, placar, agora)) return 'erro_ja_contado'
+        placar.erros = Math.max(0, placar.erros - 1)
+        // Sequência segue zerada por segurança, como no desfazer 👎.
+        placar.acertos_seguidos = 0
+        placar.bloqueado_em = null
+        await gravarPlacar(tx, atual.assunto, {
+          acertos: placar.acertos, acertos_seguidos: 0, erros: placar.erros, bloqueado_em: null,
+        })
+        contadaEm = null
+      }
+      if (atual.avaliacao !== 'boa' && contadaEm === null) {
         const repetida = await jaContouAcertoNaConversa(tx, {
           conversationId: atual.conversation_id, assunto: atual.assunto, excetoId: atual.id,
         })
@@ -190,10 +218,7 @@ export async function aplicarAvaliacaoComPlacar(
           contadaEm = null
         }
       } else if (atual.avaliacao === 'ruim') {
-        const dentroDaJanela = atual.avaliada_em !== null && agora.getTime() - atual.avaliada_em.getTime() <= JANELA_DESFAZER_RUIM_MS
-        const mesmoBloqueio = placar.bloqueado_em !== null && atual.avaliada_em !== null
-          && placar.bloqueado_em.getTime() === atual.avaliada_em.getTime()
-        if (atual.resultado !== 'erro' && atual.contada_em !== null && dentroDaJanela && mesmoBloqueio) {
+        if (podeDesfazerRuim(atual, placar, agora)) {
           await gravarPlacar(tx, atual.assunto, {
             acertos: placar.acertos,
             // Sequência segue zerada por segurança (sem coluna extra para histórico do streak).

@@ -10,7 +10,7 @@ import { registrarUsoDaIA } from './limite-por-pessoa'
 import { analisarDepoisDe, analiseEmAndamento, tomadaEm } from './marca-analise'
 import { clienteOpenAI } from './openai-cliente'
 import { criarPromessa } from './promessas'
-import { aplicarAvaliacaoComPlacar, aplicarResultadoUsoNoPlacar } from './placar'
+import { aplicarAvaliacaoComPlacar, aplicarResultadoUsoNoPlacar, type ResultadoAvaliacao } from './placar'
 import { compararInformacao } from './sugestao-texto'
 import { transcricaoDoAudio } from './transcricao'
 
@@ -332,7 +332,7 @@ export async function pedirSugestao(
 export async function avaliarSugestao(
   db: PrismaClient,
   { id, conversationId, usuarioId, avaliacao }: { id: string; conversationId: string; usuarioId: string; avaliacao: 'boa' | 'ruim' | null },
-): Promise<boolean> {
+): Promise<ResultadoAvaliacao> {
   return aplicarAvaliacaoComPlacar(db, { id, conversationId, usuarioId, avaliacao })
 }
 

@@ -126,7 +126,10 @@ export function SugestaoCard({ conversationId }: { conversationId: string }) {
     pintar(nova)
     const ok = await avaliarSugestaoAction(conversationId, cartao.id, nova).catch(() => false)
     setOcupado(false)
-    if (!ok) {
+    if (ok === 'erro_ja_contado') {
+      pintar(cartao.avaliacao)
+      toast.error('Esta sugestão já contou como erro. Para trocar, desfaça o 👎 em até 15 s.')
+    } else if (!ok) {
       pintar(cartao.avaliacao)
       toast.error('Não foi possível guardar sua avaliação.')
     }
