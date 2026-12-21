@@ -316,6 +316,78 @@ export type DepsM11 = {
   envelheceu: (db: PrismaClient, s: { acao: string; created_at: Date; cotacao_centavos: number | null }, agora: Date) => Promise<boolean>
 }
 
+export type MotivoNaoEnviar =
+  | 'sem_conversa' | 'conversa' | 'mensagem' | 'tempo' | 'presenca' | 'ja_respondida' | 'janela_24h' | 'humano_recente'
+  | 'envelheceu'
+
+/**
+ * Regra única do M11 e do envio automático (etapa 10): null = a IA poderia enviar esta sugestão agora.
+ * Lê a conversa e as mensagens de novo; dentro da trava da conversa, vale como a rechecagem completa (T-R2.4).
+ * O assunto (bloqueado, liberado) fica com quem chama.
+ */
+export async function motivoParaNaoEnviar(
+  db: PrismaClient | Prisma.TransactionClient,
+  s: { conversation_id: string; mensagem_id: string; acao: string; created_at: Date; cotacao_centavos: number | null },
+  agora: Date,
+  envelheceu: DepsM11['envelheceu'],
+): Promise<MotivoNaoEnviar | null> {
+  const conversa = await db.waConversation.findUnique({
+    where: { id: s.conversation_id },
+    select: { status: true, ia_pausada_em: true, analisar_em: true, nao_precisa_em: true, finalizada_em: true },
+  })
+  if (!conversa) return 'sem_conversa'
+  if (conversa.status !== 'open' || conversa.ia_pausada_em || conversa.analisar_em) return 'conversa'
+
+  const linhas = await db.waMessage.findMany({
+    where: { conversation_id: s.conversation_id },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    take: MENSAGENS_LIDAS,
+    select: {
+      id: true, direction: true, type: true, content: true, status: true, sent_by: true,
+      forwarded: true, wa_message_id: true, created_at: true, timestamp: true, automatica: true,
+    },
+  })
+  const doCliente = linhas.find((m) => m.id === s.mensagem_id && m.direction === 'inbound')
+  if (!doCliente) return 'mensagem'
+  const idade = agora.getTime() - doCliente.created_at.getTime()
+  if (idade < MIN_ESPERA_ENVIO_MS || idade > MAX_IDADE_ENVIO_MS) return 'tempo'
+
+  if (await equipeOlhouHaPouco(db, s.conversation_id, agora)) return 'presenca'
+
+  // Qualquer envio nosso depois da mensagem (pessoa, menu, IA; a caminho, enviado ou falho) já tratou dela (M22a).
+  if (linhas.some((m) => m.direction === 'outbound' && m.created_at.getTime() > doCliente.created_at.getTime())) {
+    return 'ja_respondida'
+  }
+
+  const corte = Math.max(conversa.nao_precisa_em?.getTime() ?? 0, conversa.finalizada_em?.getTime() ?? 0)
+  const mensagens = linhas.slice().reverse()
+    .filter((m) => m.direction === 'inbound' || ehEnvioAceito(m))
+    .map((m) => ({
+      id: m.id,
+      em: m.created_at,
+      direction: m.direction,
+      type: m.type,
+      content: m.content,
+      sent_by: m.forwarded ? null : m.sent_by,
+      automatica: m.automatica,
+      resolvida: m.direction === 'inbound' && m.created_at.getTime() <= corte,
+    }))
+  if (mensagensNovas(mensagens).at(-1)?.id !== s.mensagem_id) return 'ja_respondida'
+
+  const ultimaDoCliente = Math.max(0, ...linhas.filter((m) => m.direction === 'inbound').map((m) => m.timestamp.getTime()))
+  if (agora.getTime() - ultimaDoCliente >= JANELA_24H_MS) return 'janela_24h'
+
+  const limiteHumano = agora.getTime() - JANELA_HUMANO_RECENTE_MS
+  const humanoRecente = mensagens.some(
+    (m) => m.direction === 'outbound' && Boolean(m.sent_by) && m.sent_by !== 'ai' && m.em.getTime() >= limiteHumano,
+  )
+  if (humanoRecente) return 'humano_recente'
+
+  // Só leitura: dentro da transação também serve.
+  if (await envelheceu(db as PrismaClient, s, agora)) return 'envelheceu'
+  return null
+}
+
 /**
  * Passagem só de banco (sem OpenAI): grava `enviaria_em` quando a sugestão ainda é válida e a IA enviaria
  * sozinha pela regra M11 (2 a 10 min após a mensagem do cliente, sem pausa, sem presença, sem humano há 30 min,
@@ -377,43 +449,7 @@ export async function processarEnviosSimulados(
 
     r.avaliadas++
 
-    if (await equipeOlhouHaPouco(db, s.conversation_id, agora)) continue
-
-    const linhas = await db.waMessage.findMany({
-      where: { conversation_id: s.conversation_id },
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      take: MENSAGENS_LIDAS,
-      select: {
-        id: true, direction: true, type: true, content: true, status: true, sent_by: true,
-        forwarded: true, wa_message_id: true, created_at: true, timestamp: true, automatica: true,
-      },
-    })
-    const corte = Math.max(s.conversation.nao_precisa_em?.getTime() ?? 0, s.conversation.finalizada_em?.getTime() ?? 0)
-    const mensagens = linhas.reverse()
-      .filter((m) => m.direction === 'inbound' || ehEnvioAceito(m))
-      .map((m) => ({
-        id: m.id,
-        em: m.created_at,
-        direction: m.direction,
-        type: m.type,
-        content: m.content,
-        sent_by: m.forwarded ? null : m.sent_by,
-        automatica: m.automatica,
-        resolvida: m.direction === 'inbound' && m.created_at.getTime() <= corte,
-      }))
-    const novas = mensagensNovas(mensagens)
-    if (novas.at(-1)?.id !== s.mensagem_id) continue
-
-    const ultimaDoCliente = Math.max(0, ...linhas.filter((m) => m.direction === 'inbound').map((m) => m.timestamp.getTime()))
-    if (agora.getTime() - ultimaDoCliente >= JANELA_24H_MS) continue
-
-    const limiteHumano = agora.getTime() - JANELA_HUMANO_RECENTE_MS
-    const humanoRecente = mensagens.some(
-      (m) => m.direction === 'outbound' && Boolean(m.sent_by) && m.sent_by !== 'ai' && m.em.getTime() >= limiteHumano,
-    )
-    if (humanoRecente) continue
-
-    if (await deps.envelheceu(db, s, agora)) continue
+    if (await motivoParaNaoEnviar(db, s, agora, deps.envelheceu)) continue
 
     const { count } = await db.waSugestao.updateMany({
       where: { id: s.id, enviaria_em: null, fechada_em: null, usada_em: null },
@@ -425,9 +461,61 @@ export async function processarEnviosSimulados(
   return r
 }
 
+// ── Liberar, bloquear e desbloquear assunto (etapa 10, ADMIN+, com Log) ──────────────────────────────
+
+export type AcaoAssunto = 'liberar' | 'bloquear' | 'desbloquear'
+export type ResultadoAcaoAssunto = 'feito' | 'igual' | 'nao_pronto' | 'invalido'
+
+const LOG_ACAO_ASSUNTO: Record<AcaoAssunto, string> = {
+  liberar: 'WA_ASSUNTO_LIBERADO',
+  bloquear: 'WA_ASSUNTO_BLOQUEADO',
+  desbloquear: 'WA_ASSUNTO_DESBLOQUEADO',
+}
+
+/**
+ * - liberar: só com 5/5 seguidos e sem bloqueio; a IA passa a responder sozinha mensagens que chegarem DEPOIS disso.
+ * - bloquear: para na hora (tira a liberação e zera a sequência), mesmo sem erro.
+ * - desbloquear: volta a contar do zero; nunca volta liberado (precisa de 5 acertos novos e outra revisão).
+ */
+export async function mudarAssunto(
+  db: PrismaClient,
+  { assunto, acao, usuarioId, agora = new Date() }: { assunto: string; acao: AcaoAssunto; usuarioId: string; agora?: Date },
+): Promise<ResultadoAcaoAssunto> {
+  if (!ehAssuntoLiberavel(assunto)) return 'invalido'
+  return db.$transaction(async (tx) => {
+    await travarAssunto(tx, assunto)
+    const p = await lerOuBasePlacar(tx, assunto)
+    let dados: Prisma.WaPlacarAssuntoUncheckedUpdateInput
+    if (acao === 'liberar') {
+      if (p.liberado_em) return 'igual'
+      if (p.bloqueado_em || p.acertos_seguidos < META_ACERTOS_SEGUIDOS) return 'nao_pronto'
+      dados = { liberado_em: agora, liberado_por: usuarioId }
+    } else if (acao === 'bloquear') {
+      if (p.bloqueado_em && !p.liberado_em) return 'igual'
+      dados = { bloqueado_em: p.bloqueado_em ?? agora, liberado_em: null, liberado_por: null, acertos_seguidos: 0 }
+    } else {
+      if (!p.bloqueado_em) return 'igual'
+      dados = { bloqueado_em: null, liberado_em: null, liberado_por: null, acertos_seguidos: 0 }
+    }
+    await tx.waPlacarAssunto.upsert({
+      where: { assunto },
+      create: { ...(dados as Omit<Prisma.WaPlacarAssuntoUncheckedCreateInput, 'assunto'>), assunto },
+      update: dados,
+    })
+    await tx.log.create({
+      data: {
+        acao: LOG_ACAO_ASSUNTO[acao],
+        detalhe: JSON.stringify({ assunto, antes: { seguidos: p.acertos_seguidos, bloqueado: Boolean(p.bloqueado_em), liberado: Boolean(p.liberado_em) } }),
+        usuario_id: usuarioId,
+      },
+    })
+    return 'feito'
+  })
+}
+
 // ── Leitura ADMIN+ (Painel IA) ──────────────────────────────────────────────────────────────────────
 
-export type StatusPlacarAssunto = 'bloqueado' | 'pronto_revisao' | 'em_teste'
+export type StatusPlacarAssunto = 'bloqueado' | 'liberado' | 'pronto_revisao' | 'em_teste'
 
 export type ResumoPlacarAssunto = {
   assunto: AssuntoLiberavel
@@ -465,7 +553,9 @@ export async function carregarResumoPlacar(db: PrismaClient): Promise<ResumoPlac
     const bloqueadoEm = p?.bloqueado_em ?? null
     const status: StatusPlacarAssunto = bloqueadoEm
       ? 'bloqueado'
-      : acertosSeguidos >= META_ACERTOS_SEGUIDOS
+      : p?.liberado_em
+        ? 'liberado'
+        : acertosSeguidos >= META_ACERTOS_SEGUIDOS
         ? 'pronto_revisao'
         : 'em_teste'
     return {
@@ -494,6 +584,10 @@ export type ExemploPlacar = {
   enviariaEm: string | null
   avaliadaPorNome: string | null
   usadaPorNome: string | null
+  /** Etapa 10: enviada sozinha pela IA (usada sem pessoa). */
+  enviadaPelaIa: boolean
+  /** Etapa 10: o que a equipe mandou no lugar (erro), mascarado. */
+  textoEnviado: string | null
 }
 
 /** Exemplos marcados para revisão ADMIN+: nunca expõe conversa, telefone nem link que marca como lida. */
@@ -504,7 +598,7 @@ export async function carregarExemplosDoAssunto(db: PrismaClient, assunto: strin
       tipo: 'resposta',
       acao: 'responder',
       assunto,
-      OR: [{ avaliacao: { not: null } }, { resultado: { not: null } }, { enviaria_em: { not: null } }],
+      OR: [{ avaliacao: { not: null } }, { resultado: { not: null } }, { enviaria_em: { not: null } }, { usada_em: { not: null }, usada_por: null }],
     },
     orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
     take: MAX_EXEMPLOS,
@@ -517,6 +611,9 @@ export async function carregarExemplosDoAssunto(db: PrismaClient, assunto: strin
       avaliacao: true,
       resultado: true,
       enviaria_em: true,
+      usada_em: true,
+      usada_por: true,
+      texto_enviado: true,
       quem_avaliou: { select: { nome: true } },
       quem_usou: { select: { nome: true } },
     },
@@ -532,5 +629,7 @@ export async function carregarExemplosDoAssunto(db: PrismaClient, assunto: strin
     enviariaEm: l.enviaria_em ? l.enviaria_em.toISOString() : null,
     avaliadaPorNome: l.quem_avaliou?.nome ?? null,
     usadaPorNome: l.quem_usou?.nome ?? null,
+    enviadaPelaIa: l.usada_em !== null && l.usada_por === null,
+    textoEnviado: l.texto_enviado,
   }))
 }

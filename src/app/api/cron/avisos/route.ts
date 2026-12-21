@@ -6,6 +6,8 @@ import { processarRetomar } from '@/lib/whatsapp/retomar'
 import { chaveLigada, conversasLiberadas, envelheceu, processarSugestoes } from '@/lib/whatsapp/sugestoes'
 import { processarSugestoesFinalizar } from '@/lib/whatsapp/sugestao-finalizar'
 import { processarEnviosSimulados } from '@/lib/whatsapp/placar'
+import { conversasComEnvioAuto, processarEnviosAutomaticos } from '@/lib/whatsapp/envio-automatico'
+import { sendTextMessage } from '@/lib/whatsapp/meta-client'
 import { processarAvisosDeConsumo } from '@/lib/whatsapp/consumo-avisos'
 import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
 import { sendPush } from '@/lib/whatsapp/push-client'
@@ -60,6 +62,14 @@ export async function POST(req: NextRequest) {
     const m11 = await executar('envios simulados M11', () =>
       processarEnviosSimulados(prisma, new Date(), { chaveLigada, conversasLiberadas, envelheceu }))
     if ('marcadas' in m11 && m11.marcadas > 0) console.log('[cron/avisos] m11', m11)
+    // Etapa 10: envio automático (só com a chave ligada, as listas de teste e um assunto liberado).
+    const auto = await executar('envio automático', () => processarEnviosAutomaticos(prisma, new Date(), {
+      chaveLigada, conversasLiberadas, envelheceu,
+      conversasEnvio: () => conversasComEnvioAuto(),
+      enviarTexto: (destino, texto) => sendTextMessage(destino, texto),
+      enviarPush: (a, payload) => sendPush(a.endpoint, a.p256dh, a.auth, payload),
+    }))
+    if ('avaliadas' in auto && auto.avaliadas > 0) console.log('[cron/avisos] envio automático', auto)
   })
 
   return NextResponse.json({ success: true, lembretes, janela, promessas, abertura, retomar, consumo, resumo, diasLoja, timestamp: agora.toISOString() })
