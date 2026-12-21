@@ -15,6 +15,8 @@ import { dispatchLembreteDiasLoja } from '@/lib/loja/lembrete'
 
 /** A rota responde depois dos avisos; a IA segue no `after`: até 5 conversas juntas, 40 s cada no pior caso. */
 export const maxDuration = 300
+/** Folga antes do corte da função (partida a frio e o próprio `after`). */
+const PRAZO_FOLGA_MS = 30_000
 
 /**
  * Cron de 1 min (pg_cron no Supabase; entrega B, R4). Idempotente: tudo passa pela reserva atômica de
@@ -66,10 +68,12 @@ export async function POST(req: NextRequest) {
     const auto = await executar('envio automático', () => processarEnviosAutomaticos(prisma, new Date(), {
       chaveLigada, conversasLiberadas, envelheceu,
       conversasEnvio: () => conversasComEnvioAuto(),
-      enviarTexto: (destino, texto) => sendTextMessage(destino, texto),
+      enviarTexto: (destino, texto, rastreio) => sendTextMessage(destino, texto, undefined, rastreio),
       enviarPush: (a, payload) => sendPush(a.endpoint, a.p256dh, a.auth, payload),
+      // Conta desde o início do POST: sugestões, finalizar e M11 já gastaram parte do tempo da função.
+      prazo: new Date(agora.getTime() + maxDuration * 1000 - PRAZO_FOLGA_MS),
     }))
-    if ('avaliadas' in auto && auto.avaliadas > 0) console.log('[cron/avisos] envio automático', auto)
+    if ('avaliadas' in auto && (auto.avaliadas > 0 || auto.presas > 0 || auto.semTempo)) console.log('[cron/avisos] envio automático', auto)
   })
 
   return NextResponse.json({ success: true, lembretes, janela, promessas, abertura, retomar, consumo, resumo, diasLoja, timestamp: agora.toISOString() })

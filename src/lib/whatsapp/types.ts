@@ -79,6 +79,8 @@ export interface WebhookPayload {
           timestamp: string
           recipient_id?: string
           recipient_user_id?: string
+          /** Eco do que mandamos no envio; só em sent/delivered/read. */
+          biz_opaque_callback_data?: string
           errors?: Array<{
             code: number
             title: string

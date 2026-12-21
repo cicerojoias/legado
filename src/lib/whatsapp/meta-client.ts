@@ -30,7 +30,9 @@ function getWabaId(): string {
 export async function sendTextMessage(
   destino: Destinatario,
   text: string,
-  contextWaMessageId?: string
+  contextWaMessageId?: string,
+  /** Volta da Meta nos status sent/delivered/read (`biz_opaque_callback_data`, até 512 caracteres). */
+  rastreio?: string,
 ): Promise<string> {
   const phoneId = getPhoneId()
   const token = getToken()
@@ -45,6 +47,7 @@ export async function sendTextMessage(
   if (contextWaMessageId) {
     payload.context = { message_id: contextWaMessageId }
   }
+  if (rastreio) payload.biz_opaque_callback_data = rastreio.slice(0, 512)
 
   const res = await fetch(`${BASE_URL}/${phoneId}/messages`, {
     method: 'POST',

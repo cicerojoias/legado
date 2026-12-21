@@ -8,6 +8,7 @@ import { travarConversa } from './conversa-lock'
 import { META_TEMPO_LIMITE_MS } from './meta-client'
 import { MAX_IDADE_ENVIO_MS, motivoParaNaoEnviar, type DepsM11 } from './placar'
 import { conversasLiberadas } from './sugestoes'
+import { concluirEnvioIa, rastreioDoEnvio } from './envio-ia-status'
 
 /**
  * Entrega C, etapa 10 (C2, T-R2.4): a IA responde o cliente sozinha, um assunto liberado por vez.
@@ -44,16 +45,27 @@ async function envioLigado(db: Db): Promise<boolean> {
 
 export type DepsEnvio = DepsM11 & {
   conversasEnvio: () => 'todas' | string[]
-  enviarTexto: (destino: Destinatario, texto: string) => Promise<string>
+  /** `rastreio` volta nos status da Meta: se a função cair depois do "ok", o webhook completa a gravação. */
+  enviarTexto: (destino: Destinatario, texto: string, rastreio: string) => Promise<string>
   enviarPush: EnviarPush
+  /** Hora em que a função pode ser cortada. Sem folga para um envio inteiro, a rodada não começa outro. */
+  prazo?: Date
 }
+
+/** Folga antes do prazo da função, além dos 15 s da Meta: as duas transações e o push de falha. */
+export const MARGEM_PRAZO_MS = 20_000
 
 export type ResultadoEnvio = {
   parado: 'chave' | 'lista' | 'sem_assunto' | 'limite_meta' | null
   avaliadas: number
   enviadas: number
   falharam: number
+  /** Reservas presas (função caiu antes da Meta responder) marcadas como falhou nesta rodada. */
+  presas: number
+  /** A rodada parou antes do fim porque não havia tempo para mais um envio. */
+  semTempo: boolean
 }
+
 
 type Candidata = {
   id: string
@@ -68,7 +80,13 @@ type Candidata = {
 }
 
 export async function processarEnviosAutomaticos(db: PrismaClient, agora: Date, deps: DepsEnvio): Promise<ResultadoEnvio> {
-  const r: ResultadoEnvio = { parado: null, avaliadas: 0, enviadas: 0, falharam: 0 }
+  const r: ResultadoEnvio = { parado: null, avaliadas: 0, enviadas: 0, falharam: 0, presas: 0, semTempo: false }
+  // Antes dos portões: uma reserva presa precisa virar "falhou" e avisar a equipe mesmo com a chave já desligada.
+  try {
+    r.presas = await marcarEnviosPresos(db, agora, deps.enviarPush)
+  } catch (err) {
+    console.error('[envio-automatico] varredura de reservas presas falhou:', err instanceof Error ? err.message : 'desconhecido')
+  }
   if (!(await envioLigado(db)) || !(await deps.chaveLigada(db))) return { ...r, parado: 'chave' }
   const sugestoes = deps.conversasLiberadas()
   const envio = deps.conversasEnvio()
@@ -112,6 +130,10 @@ export async function processarEnviosAutomaticos(db: PrismaClient, agora: Date, 
     r.avaliadas++
     // Conferência sem trava, para não travar a conversa à toa; a decisiva vem dentro da reserva.
     if (await motivoParaNaoEnviar(db, s, agora, deps.envelheceu)) continue
+    if (deps.prazo && Date.now() + META_TEMPO_LIMITE_MS + MARGEM_PRAZO_MS > deps.prazo.getTime()) {
+      r.semTempo = true // a próxima rodada (1 min) pega esta sugestão, se ainda valer
+      break
+    }
     const resultado = await enviarUma(db, s, agora, deps)
     if (resultado === 'enviada') r.enviadas++
     else if (resultado === 'falhou') r.falharam++
@@ -162,37 +184,64 @@ async function enviarUma(db: PrismaClient, s: Candidata, agora: Date, deps: Deps
   // 2) Uma tentativa só, sem trava aberta. Erro, prazo estourado ou resposta estranha = falhou, sem reenvio.
   let waMessageId: string | null = null
   try {
-    waMessageId = await deps.enviarTexto(reserva.contato, texto)
+    waMessageId = await deps.enviarTexto(reserva.contato, texto, rastreioDoEnvio(reserva.mensagem.id, s.id))
   } catch (err) {
     console.error('[envio-automatico] Meta não confirmou:', err instanceof Error ? err.message.slice(0, 200) : 'desconhecido')
   }
 
   // 3) Grava o resultado com a trava; o selo "Aguardando" volta a ser calculado (R5).
-  await db.$transaction(async (tx) => {
+  // O status da Meta pode ter chegado antes (webhook pelo rastreio): aí a mensagem já não está "enviando" e vale o dele.
+  const final = await db.$transaction(async (tx) => {
     await travarConversa(tx, s.conversation_id)
-    await tx.waMessage.update({
-      where: { id: reserva.mensagem.id },
-      data: waMessageId !== null ? { status: 'sent', wa_message_id: waMessageId || undefined } : { status: 'failed' },
-    })
+    const alvo = { conversaId: s.conversation_id, mensagemId: reserva.mensagem.id, sugestaoId: s.id }
     if (waMessageId !== null) {
-      // Cartão fechado: usada pela IA (`usada_por` nulo). Respondida, a IA não precisa mais analisar.
-      await tx.waSugestao.updateMany({ where: { id: s.id, usada_em: null }, data: { usada_em: new Date() } })
-      await tx.waConversation.updateMany({
-        where: {
-          id: s.conversation_id, analisar_em: { not: null },
-          messages: { none: { direction: 'inbound', created_at: { gt: reserva.mensagem.created_at } } },
-        },
-        data: { analisar_em: null },
-      })
+      await concluirEnvioIa(tx, { ...alvo, waMessageId: waMessageId || null, status: 'sent', de: ['pending'] })
+      return 'enviada' as const
     }
+    const { count } = await tx.waMessage.updateMany({ where: { id: reserva.mensagem.id, status: 'pending' }, data: { status: 'failed' } })
+    if (count === 0) return 'enviada' as const // a Meta confirmou pelo webhook durante a espera
     await recalcularAguardando(tx, s.conversation_id)
+    return 'falhou' as const
   })
 
-  if (waMessageId !== null) return 'enviada'
+  if (final === 'enviada') return 'enviada'
   await avisarFalha(db, agora, deps.enviarPush, {
     id: s.conversation_id, mensagemId: reserva.mensagem.id, nome: reserva.contato.name?.trim() || 'Cliente',
   }).catch((err) => console.error('[envio-automatico] aviso de falha não saiu:', err instanceof Error ? err.message : 'desconhecido'))
   return 'falhou'
+}
+
+/**
+ * Reserva da IA "enviando" há mais de RESERVA_VELHA_MS sem nenhum status da Meta: a função caiu antes de a Meta aceitar
+ * (se tivesse aceitado, o status com o rastreio já teria chegado). Vira "falhou", o selo volta e a equipe recebe 1 push.
+ * Não reenvia: a mensagem falha continua contando como "já respondida" para a IA.
+ */
+export async function marcarEnviosPresos(db: PrismaClient, agora: Date, enviarPush: EnviarPush): Promise<number> {
+  const presas = await db.waMessage.findMany({
+    where: {
+      direction: 'outbound', automatica: 'resposta_ia', status: 'pending',
+      created_at: { lt: new Date(agora.getTime() - RESERVA_VELHA_MS) },
+    },
+    orderBy: { created_at: 'asc' },
+    take: 10,
+    select: { id: true, conversation_id: true, conversation: { select: { contact: { select: { name: true } } } } },
+  })
+  let marcadas = 0
+  for (const m of presas) {
+    const mudou = await db.$transaction(async (tx) => {
+      if (!(await travarConversa(tx, m.conversation_id))) return false
+      const { count } = await tx.waMessage.updateMany({ where: { id: m.id, status: 'pending' }, data: { status: 'failed' } })
+      if (count > 0) await recalcularAguardando(tx, m.conversation_id)
+      return count > 0
+    })
+    if (!mudou) continue
+    marcadas++
+    console.warn('[envio-automatico] reserva presa marcada como falhou', { mensagemId: m.id })
+    await avisarFalha(db, agora, enviarPush, {
+      id: m.conversation_id, mensagemId: m.id, nome: m.conversation.contact.name?.trim() || 'Cliente',
+    }).catch((err) => console.error('[envio-automatico] aviso de falha não saiu:', err instanceof Error ? err.message : 'desconhecido'))
+  }
+  return marcadas
 }
 
 /** Push único à equipe (GERENTE+), mesmo para quem silenciou: o cliente ficou sem a resposta. */
