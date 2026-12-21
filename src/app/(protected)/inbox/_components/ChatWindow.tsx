@@ -15,6 +15,7 @@ import { clearPendingChatPreview } from './chat-preview'
 import { OLDER_PAGE_SIZE } from './chat-constants'
 import { usePresencaChat } from './usePresencaChat'
 import { PromessasCard } from './PromessasCard'
+import { FinalizarSugestaoCard } from './FinalizarSugestaoCard'
 import { SugestaoCard } from './SugestaoCard'
 import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 
@@ -703,6 +704,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
       </div>
 
       <PromessasCard key={conversationId} conversationId={conversationId} />
+      <FinalizarSugestaoCard key={`fin-${conversationId}`} conversationId={conversationId} />
 
       {windowExpired ? (
         <TemplateSelector conversationId={conversationId} onMessageSent={handleMessageSent} />

@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
@@ -7,6 +8,11 @@ import { getWhatsAppMediaType } from '@/lib/whatsapp/mime-utils'
 import { WhatsAppError } from '@/lib/whatsapp/errors'
 import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
 import { registrarUsoDaSugestao } from '@/lib/whatsapp/sugestoes'
+import { transcreverAudioEnviado } from '@/lib/whatsapp/audio-transcriber'
+import { detectarPromessaEnviada } from '@/lib/whatsapp/promessas-ia'
+
+/** Dá folga para o `after()` transcrever áudio enviado e detectar promessa sem cortar o processo. */
+export const maxDuration = 300
 
 // â”€â”€ Constantes de seguranÃ§a â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -174,6 +180,17 @@ export async function POST(req: Request) {
       // A Meta não entrega legenda em áudio: o cliente não recebeu o texto.
       sugestaoId: waType === 'audio' ? undefined : sugestaoId, conversationId, usuarioId: user.id, textoEnviado: caption ?? '',
     })
+
+    // Etapa 8 (decisão 8 + M9): transcreve áudio enviado e busca promessa fora da resposta do envio.
+    if (waType === 'audio') {
+      after(async () => {
+        const texto = await transcreverAudioEnviado({ messageId: draft.id, conversationId, buffer, mimeType })
+        if (texto) {
+          await detectarPromessaEnviada(prisma, { conversationId, texto, autorId: user.id, origemAudio: true })
+        }
+      })
+    }
+
     return Response.json({ message, lembrete })
   } catch (error: unknown) {
     if (draftId) {

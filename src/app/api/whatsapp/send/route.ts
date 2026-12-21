@@ -1,8 +1,11 @@
+import { after } from 'next/server'
 import { mensagemErroWhatsApp } from '@/lib/whatsapp/errors'
 import { prisma } from '@/lib/prisma'
 import { sendTextMessage } from '@/lib/whatsapp/meta-client'
 import { registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
 import { registrarUsoDaSugestao } from '@/lib/whatsapp/sugestoes'
+import { parecePromessa } from '@/lib/whatsapp/promessa-texto'
+import { detectarPromessaEnviada } from '@/lib/whatsapp/promessas-ia'
 import { createClient } from '@/lib/supabase/server'
 import { createServerTiming } from '@/lib/server-timing'
 
@@ -94,6 +97,14 @@ export async function POST(req: Request) {
       const { lembrete } = await registrarUsoDaSugestao(prisma, {
         sugestaoId, conversationId, usuarioId: user.id, textoEnviado: text.trim(),
       })
+
+      // Etapa 8 (M9): frases variadas de promessa fora da regex grátis e fora da R6.
+      const textoEnviado = text.trim()
+      if (!lembrete && !parecePromessa(textoEnviado)) {
+        after(async () => {
+          await detectarPromessaEnviada(prisma, { conversationId, texto: textoEnviado, autorId: user.id, origemAudio: false })
+        })
+      }
 
       timing.log()
       return Response.json({ message, lembrete }, { headers: { 'Server-Timing': timing.header() } })

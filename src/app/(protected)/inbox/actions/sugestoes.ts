@@ -9,6 +9,7 @@ import {
   abrirSugestao, avaliarSugestao, fecharSugestao, gerarSugestao, pedirSugestao,
   type ErroPedido, type EstadoSugestao, type Tomada,
 } from '@/lib/whatsapp/sugestoes'
+import { abrirSugestaoFinalizar, type CartaoFinalizar } from '@/lib/whatsapp/sugestao-finalizar'
 
 /**
  * Sugestões da IA (M14). GERENTE+ com papel e `ativo` lidos do banco. A geração roda em `after`: o navegador
@@ -64,6 +65,16 @@ export async function conferirCotacaoAction(vista: number | null): Promise<{ mud
   try {
     const atual = (await cotacaoAtual(prisma))?.valorCentavos ?? null
     return { mudou: atual !== vista, atual }
+  } catch {
+    return null
+  }
+}
+
+/** Decisão 9 (etapa 8): sugestão de finalizar com 1 toque, se a conversa seguir elegível. */
+export async function abrirFinalizarAction(conversationId: string): Promise<CartaoFinalizar | null> {
+  if (!(await exigirGerente()) || !uuid.safeParse(conversationId).success) return null
+  try {
+    return await abrirSugestaoFinalizar(prisma, { conversationId })
   } catch {
     return null
   }

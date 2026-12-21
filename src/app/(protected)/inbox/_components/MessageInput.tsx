@@ -570,7 +570,12 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
             ) : mediaPreview.mimeType.startsWith('audio/') ? (
               <>
                 <Mic className="w-4 h-4 text-emerald-500 shrink-0" />
-                <span className="text-xs text-muted-foreground">Áudio gravado — pronto para enviar</span>
+                <div className="min-w-0">
+                  <span className="text-xs text-muted-foreground block">Áudio gravado — pronto para enviar</span>
+                  <span className="text-[11px] text-muted-foreground/80 block leading-snug">
+                    Vai inteiro para a OpenAI virar texto. Evite CPF, telefone ou dados sensíveis.
+                  </span>
+                </div>
               </>
             ) : mediaPreview.mimeType === 'video/quicktime' ? (
               <>
@@ -596,13 +601,16 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
 
       {/* Barra de gravação de áudio */}
       {recording && (
-        <div className="flex items-center gap-3 px-4 pt-2 pb-1">
-          <div className="flex items-center gap-2 min-w-0 flex-1 rounded-xl bg-red-500/10 border border-red-500/30 px-3 py-2">
+        <div className="px-4 pt-2 pb-1 space-y-1">
+          <div className="flex items-center gap-2 min-w-0 rounded-xl bg-red-500/10 border border-red-500/30 px-3 py-2">
             <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <span className="text-sm text-red-600 font-medium">
               Gravando... {String(Math.floor(recordSeconds / 60)).padStart(2, '0')}:{String(recordSeconds % 60).padStart(2, '0')}
             </span>
           </div>
+          <p className="text-[11px] text-muted-foreground px-1 leading-snug">
+            Áudios enviados vão inteiros para a OpenAI virar texto. Evite falar CPF, telefone ou dados sensíveis.
+          </p>
         </div>
       )}
 

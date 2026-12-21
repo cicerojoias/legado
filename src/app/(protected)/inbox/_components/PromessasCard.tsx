@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BellRing, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
 import type { Prazo } from '@/lib/whatsapp/promessas'
 import {
   ajustarPromessaAction, criarPromessaAction, fecharPromessaAction, listarPromessasAction,
@@ -60,7 +61,20 @@ export function PromessasCard({ conversationId }: { conversationId: string }) {
 
   useEffect(() => {
     let vivo = true
-    listarPromessasAction(conversationId).then((r) => { if (vivo && r.success) { setPromessas(r.promessas); setVistoEm(Date.now()) } }).catch(() => {})
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const carregar = () => {
+      listarPromessasAction(conversationId).then((r) => {
+        if (vivo && r.success) { setPromessas(r.promessas); setVistoEm(Date.now()) }
+      }).catch(() => {})
+    }
+    const agendar = () => {
+      clearTimeout(timer)
+      timer = setTimeout(carregar, 500)
+    }
+    const aoMudarConversa = (e: Event) => {
+      if ((e as CustomEvent<{ id?: string }>).detail?.id === conversationId) agendar()
+    }
+    carregar()
     const abrir = () => setSeletor('nova')
     const atualizar = (e: Event) => {
       const d = (e as CustomEvent<{ conversationId: string; promessas: PromessaTela[] }>).detail
@@ -68,10 +82,15 @@ export function PromessasCard({ conversationId }: { conversationId: string }) {
     }
     window.addEventListener(EVENTO_ME_LEMBRAR, abrir)
     window.addEventListener(EVENTO_PROMESSAS, atualizar)
+    window.addEventListener('wab-conversation-update', aoMudarConversa)
+    window.addEventListener(WAB_RETOMADA, carregar)
     return () => {
       vivo = false
+      clearTimeout(timer)
       window.removeEventListener(EVENTO_ME_LEMBRAR, abrir)
       window.removeEventListener(EVENTO_PROMESSAS, atualizar)
+      window.removeEventListener('wab-conversation-update', aoMudarConversa)
+      window.removeEventListener(WAB_RETOMADA, carregar)
     }
   }, [conversationId])
 

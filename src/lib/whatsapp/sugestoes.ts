@@ -42,12 +42,12 @@ export function conversasLiberadas(valor = process.env.IA_SUGESTOES_CONVERSAS): 
 
 const naLista = (lista: 'todas' | string[], id: string) => lista === 'todas' || lista.includes(id)
 
-async function chaveLigada(db: PrismaClient): Promise<boolean> {
+export async function chaveLigada(db: PrismaClient): Promise<boolean> {
   const ajustes = await db.waSettings.findUnique({ where: { id: 'singleton' }, select: { chave_sugestoes: true } })
   return ajustes?.chave_sugestoes === true && clienteOpenAI() !== null
 }
 
-const ligadaPara = async (db: PrismaClient, conversationId: string) =>
+export const ligadaPara = async (db: PrismaClient, conversationId: string) =>
   (await chaveLigada(db)) && naLista(conversasLiberadas(), conversationId)
 
 const noTeto = async (db: PrismaClient, agora: Date) => (await situacaoDoGasto(db, agora)).nivel === 'teto'

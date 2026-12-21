@@ -4,6 +4,7 @@ import { processarAbertura, processarJanela24h, processarLembretes } from '@/lib
 import { processarPromessas } from '@/lib/whatsapp/promessas'
 import { processarRetomar } from '@/lib/whatsapp/retomar'
 import { processarSugestoes } from '@/lib/whatsapp/sugestoes'
+import { processarSugestoesFinalizar } from '@/lib/whatsapp/sugestao-finalizar'
 import { processarAvisosDeConsumo } from '@/lib/whatsapp/consumo-avisos'
 import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
 import { sendPush } from '@/lib/whatsapp/push-client'
@@ -49,10 +50,12 @@ export async function POST(req: NextRequest) {
   const resumo = await executar('resumo', () => dispatchPushResumoDiario())
   const diasLoja = await executar('dias da loja', () => dispatchLembreteDiasLoja(prisma, agora))
 
-  // M14: só depois de todos os avisos, para a OpenAI lenta nunca atrasar um lembrete.
+  // M14 e decisão 9: só depois de todos os avisos, para a OpenAI lenta nunca atrasar um lembrete.
   after(async () => {
     const r = await executar('sugestões da IA', () => processarSugestoes(prisma, new Date()))
     if ('vencidas' in r && r.vencidas > 0) console.log('[cron/avisos] sugestões', r)
+    const fin = await executar('sugestões de finalizar', () => processarSugestoesFinalizar(prisma, new Date()))
+    if ('avaliadas' in fin && fin.avaliadas > 0) console.log('[cron/avisos] finalizar', fin)
   })
 
   return NextResponse.json({ success: true, lembretes, janela, promessas, abertura, retomar, consumo, resumo, diasLoja, timestamp: agora.toISOString() })
