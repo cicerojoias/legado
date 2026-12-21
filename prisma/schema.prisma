@@ -405,6 +405,7 @@ model WaPresenca {
   user_id         String
   conversation_id String
   visto_em        DateTime       @default(now())
+  saiu_em         DateTime? // saída explícita: segura o envio automático por mais 2 min (etapa 10, M11)
   user            User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
   conversation    WaConversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
 
@@ -532,21 +533,22 @@ model WaSugestao {
   enviaria_em       DateTime? // M11: quando a IA teria enviado sozinha (só registro)
 
   // O que a equipe fez com o cartão
-  vista_em     DateTime?
-  vista_por    String?
-  quem_viu     User?     @relation("sugestao_vista_por", fields: [vista_por], references: [id], onDelete: SetNull)
-  usada_em     DateTime?
-  usada_por    String?
-  quem_usou    User?     @relation("sugestao_usada_por", fields: [usada_por], references: [id], onDelete: SetNull)
-  avaliacao    String? // boa (👍) | ruim (👎)
-  avaliada_em  DateTime?
-  avaliada_por String?
-  quem_avaliou User?     @relation("sugestao_avaliada_por", fields: [avaliada_por], references: [id], onDelete: SetNull)
-  fechada_em   DateTime? // ×
-  fechada_por  String?
-  quem_fechou  User?     @relation("sugestao_fechada_por", fields: [fechada_por], references: [id], onDelete: SetNull)
-  resultado    String? // R8: acerto | erro
-  contada_em   DateTime? // já somada no placar (um acerto por conversa)
+  vista_em      DateTime?
+  vista_por     String?
+  quem_viu      User?     @relation("sugestao_vista_por", fields: [vista_por], references: [id], onDelete: SetNull)
+  usada_em      DateTime?
+  usada_por     String?
+  quem_usou     User?     @relation("sugestao_usada_por", fields: [usada_por], references: [id], onDelete: SetNull)
+  avaliacao     String? // boa (👍) | ruim (👎)
+  avaliada_em   DateTime?
+  avaliada_por  String?
+  quem_avaliou  User?     @relation("sugestao_avaliada_por", fields: [avaliada_por], references: [id], onDelete: SetNull)
+  fechada_em    DateTime? // ×
+  fechada_por   String?
+  quem_fechou   User?     @relation("sugestao_fechada_por", fields: [fechada_por], references: [id], onDelete: SetNull)
+  resultado     String? // R8: acerto | erro
+  contada_em    DateTime? // já somada no placar (um acerto por conversa)
+  texto_enviado String?   @db.Text // etapa 10: o que a equipe mandou no lugar (erro), mascarado, para revisão ADMIN+
 
   created_at DateTime @default(now())
 
