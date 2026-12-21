@@ -8,6 +8,7 @@ import { prometeVerificar } from './ia-conferencia'
 import { chamarComTeto, custoDeTexto, custoMaximoDeTexto, situacaoDoGasto } from './ia-gasto'
 import { registrarUsoDaIA } from './limite-por-pessoa'
 import { analisarDepoisDe, analiseEmAndamento, tomadaEm } from './marca-analise'
+import { criarMascara } from './mascara'
 import { clienteOpenAI } from './openai-cliente'
 import { criarPromessa } from './promessas'
 import { aplicarAvaliacaoComPlacar, aplicarResultadoUsoNoPlacar, type ResultadoAvaliacao } from './placar'
@@ -32,6 +33,7 @@ const MENSAGENS_LIDAS = 60
 /** Envio da equipe ainda a caminho da Meta: o cartão não deve voltar a aparecer nesse meio-tempo. */
 const ENVIO_EM_CURSO = MINUTO
 export const PEDIDOS_POR_HORA = 20
+const MAX_TEXTO_ENVIADO = 2000
 
 // ── Portões ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -369,7 +371,11 @@ export async function registrarUsoDaSugestao(
     const atualizou = await db.$transaction(async (tx) => {
       const { count } = await tx.waSugestao.updateMany({
         where: { id: sugestaoId, usada_em: null },
-        data: { usada_em: agora, usada_por: usuarioId, resultado },
+        data: {
+          usada_em: agora, usada_por: usuarioId, resultado,
+          // Etapa 10 (decisão 1): no erro, guarda o que a equipe mandou, mascarado, para a revisão ADMIN+.
+          ...(resultado === 'erro' ? { texto_enviado: criarMascara().mascarar(textoEnviado).slice(0, MAX_TEXTO_ENVIADO) } : {}),
+        },
       })
       if (count === 0) return false
       await aplicarResultadoUsoNoPlacar(tx, { sugestaoId, resultado, agora })

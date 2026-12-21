@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import type { ExemploPlacar, ResumoPlacarAssunto } from '@/lib/whatsapp/placar'
-import { carregarExemplosPlacar, carregarPainelIA, mudarChaveIA, type PainelIA as Dados } from '../actions/ia'
+import { carregarExemplosPlacar, carregarPainelIA, mudarAssuntoIA, mudarChaveIA, type PainelIA as Dados } from '../actions/ia'
 
 type Chave = Dados['chaves'][number]['chave']
 
@@ -31,6 +31,9 @@ function SeloStatus({ status, seguidos, meta }: { status: ResumoPlacarAssunto['s
   if (status === 'bloqueado') {
     return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Bloqueado</span>
   }
+  if (status === 'liberado') {
+    return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-600 text-white">Liberado</span>
+  }
   if (status === 'pronto_revisao') {
     return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Pronto p/ revisão</span>
   }
@@ -43,6 +46,8 @@ export function PainelIA() {
   const [salvando, startTransition] = useTransition()
   const [aberto, setAberto] = useState<string | null>(null)
   const [exemplos, setExemplos] = useState<Record<string, ExemploPlacar[] | 'carregando' | 'erro'>>({})
+  // Liberar e desbloquear pedem um segundo toque (confirmação sem janela do navegador).
+  const [confirmando, setConfirmando] = useState<string | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -60,6 +65,19 @@ export function PainelIA() {
     })
   }
 
+  function acaoAssunto(assunto: string, acao: 'liberar' | 'bloquear' | 'desbloquear') {
+    const chave = `${assunto}:${acao}`
+    if (acao !== 'bloquear' && confirmando !== chave) { setConfirmando(chave); return }
+    setConfirmando(null)
+    startTransition(async () => {
+      const r = await mudarAssuntoIA(assunto, acao).catch(() => ({ success: false, message: 'Sem conexão. Tente novamente.', placar: undefined }))
+      if (!r.success || !r.placar) { toast.error(r.message ?? 'Erro ao salvar.'); return }
+      const placar = r.placar
+      setDados((d) => d && { ...d, placar })
+      toast.success(acao === 'liberar' ? 'Assunto liberado.' : acao === 'bloquear' ? 'Assunto bloqueado.' : 'Assunto desbloqueado: volta a contar do zero.')
+    })
+  }
+
   function alternarAssunto(assunto: string) {
     if (aberto === assunto) { setAberto(null); return }
     setAberto(assunto)
@@ -73,7 +91,7 @@ export function PainelIA() {
   if (erro) return <p className="px-4 py-8 text-sm text-center text-muted-foreground">Não foi possível carregar. Feche e abra de novo.</p>
   if (!dados) return <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
 
-  const { gasto, chaves, placar } = dados
+  const { gasto, chaves, placar, meta } = dados
   const parte = gasto.tetoCentavos > 0 ? Math.min(100, (gasto.usadoCentavos / gasto.tetoCentavos) * 100) : 100
 
   return (
@@ -94,6 +112,12 @@ export function PainelIA() {
             ? 'Limite atingido: o Assistente, as sugestões e o texto dos áudios voltam no dia 1º. Mensagens e avisos seguem normais.'
             : 'Valor estimado do Assistente, das sugestões e do texto dos áudios. No limite, a IA para até o dia 1º; mensagens e avisos continuam.'}
         </p>
+        {meta && (
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Mensagens enviadas na Meta no mês: <span className="tabular-nums font-medium text-foreground">{meta.enviadas} / {meta.limite}</span>.
+            {meta.enviadas >= meta.limite ? ' Limite atingido: a IA não responde sozinha até o dia 1º.' : ' No limite, a IA para de responder sozinha até o dia 1º.'}
+          </p>
+        )}
       </section>
 
       <section className="space-y-4 pb-2">
@@ -120,7 +144,7 @@ export function PainelIA() {
         <div>
           <p className="text-sm font-medium">Placar por assunto</p>
           <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-            Meta: 5 acertos seguidos para sua revisão. Nada é enviado sozinho aqui. Toque num assunto para ver exemplos marcados e quem marcou.
+            Meta: 5 acertos seguidos para sua revisão. A IA só responde sozinha nos assuntos liberados e com a Resposta automática ligada. Toque num assunto para ver exemplos, quem marcou e liberar ou bloquear.
           </p>
         </div>
 
@@ -156,6 +180,32 @@ export function PainelIA() {
                       </p>
                     )}
 
+                    {item.status === 'pronto_revisao' && (
+                      <BotaoAssunto
+                        texto={confirmando === `${item.assunto}:liberar` ? 'Toque de novo para liberar' : 'Liberar resposta automática'}
+                        explica="A IA passa a responder sozinha só as mensagens que chegarem depois. Revise os exemplos abaixo antes."
+                        onClick={() => acaoAssunto(item.assunto, 'liberar')}
+                        disabled={salvando}
+                      />
+                    )}
+                    {item.status === 'liberado' && (
+                      <BotaoAssunto
+                        texto="Bloquear agora"
+                        explica="A IA para de responder sozinha neste assunto na hora; as sugestões continuam."
+                        onClick={() => acaoAssunto(item.assunto, 'bloquear')}
+                        disabled={salvando}
+                        perigo
+                      />
+                    )}
+                    {item.status === 'bloqueado' && (
+                      <BotaoAssunto
+                        texto={confirmando === `${item.assunto}:desbloquear` ? 'Toque de novo para desbloquear' : 'Desbloquear'}
+                        explica="Volta a contar do zero: precisa de 5 acertos seguidos e da sua revisão para liberar."
+                        onClick={() => acaoAssunto(item.assunto, 'desbloquear')}
+                        disabled={salvando}
+                      />
+                    )}
+
                     {lista === 'carregando' && (
                       <div className="flex justify-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>
                     )}
@@ -176,7 +226,8 @@ export function PainelIA() {
                             {ex.avaliacao === 'ruim' && <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">👎</span>}
                             {ex.resultado === 'acerto' && <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Acerto</span>}
                             {ex.resultado === 'erro' && <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">Erro</span>}
-                            {ex.enviariaEm && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">Teria enviado</span>}
+                            {ex.enviariaEm && !ex.enviadaPelaIa && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">Teria enviado</span>}
+                            {ex.enviadaPelaIa && <span className="px-1.5 py-0.5 rounded bg-emerald-600 text-white">Enviada pela IA</span>}
                           </div>
                         </div>
                         {ex.item && ex.item !== 'nenhum' && (
@@ -184,6 +235,11 @@ export function PainelIA() {
                         )}
                         {ex.texto && (
                           <p className="whitespace-pre-wrap break-words leading-relaxed">{ex.texto}</p>
+                        )}
+                        {ex.textoEnviado && (
+                          <p className="whitespace-pre-wrap break-words leading-relaxed border-l-2 border-rose-300 pl-2 text-muted-foreground">
+                            <span className="font-medium text-foreground">Equipe mandou: </span>{ex.textoEnviado}
+                          </p>
                         )}
                         {(ex.avaliadaPorNome || ex.usadaPorNome) && (
                           <p className="text-[11px] text-muted-foreground">
@@ -201,6 +257,31 @@ export function PainelIA() {
           })}
         </div>
       </section>
+    </div>
+  )
+}
+
+function BotaoAssunto({ texto, explica, onClick, disabled, perigo }: {
+  texto: string
+  explica: string
+  onClick: () => void
+  disabled: boolean
+  perigo?: boolean
+}) {
+  return (
+    <div className="space-y-1 pb-1">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className={cn(
+          'w-full rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-60',
+          perigo ? 'bg-rose-600 text-white hover:bg-rose-700' : 'bg-primary text-primary-foreground hover:bg-primary/90',
+        )}
+      >
+        {texto}
+      </button>
+      <p className="text-[11px] text-muted-foreground leading-relaxed">{explica}</p>
     </div>
   )
 }
