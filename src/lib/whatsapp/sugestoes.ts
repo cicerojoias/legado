@@ -230,6 +230,7 @@ export async function processarSugestoes(db: PrismaClient, agora: Date): Promise
 export type CartaoSugestao = {
   id: string
   acao: 'responder' | 'acionar'
+  assunto: string
   texto: string
   motivo: string
   avaliacao: 'boa' | 'ruim' | null
@@ -299,7 +300,7 @@ export async function abrirSugestao(
     await db.waSugestao.updateMany({ where: { id: s.id, vista_em: null }, data: { vista_em: agora, vista_por: usuarioId } })
   }
   const cartao: CartaoSugestao = {
-    id: s.id, acao: s.acao as CartaoSugestao['acao'], texto: s.texto ?? '', motivo: s.motivo ?? '',
+    id: s.id, acao: s.acao as CartaoSugestao['acao'], assunto: s.assunto, texto: s.texto ?? '', motivo: s.motivo ?? '',
     avaliacao: s.avaliacao as CartaoSugestao['avaliacao'], cotacaoCentavos: s.cotacao_centavos,
   }
   return { estado: { ...vazio, cartao, podeSugerir: s.origem === 'trava' }, tomada: null }

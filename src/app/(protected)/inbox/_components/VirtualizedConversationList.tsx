@@ -40,8 +40,35 @@ export function VirtualizedConversationList({
   // Ouvir eventos realtime client-side e atualizar estado interno localmente
   useEffect(() => {
     const consultas = new Set<string>()
+    const timersAtencao = new Map<string, ReturnType<typeof setTimeout>>()
     const aguardandoAtual = new Map<string, boolean>()
     let ativo = true
+
+    const atualizarAtencao = (id: string) => {
+      const anterior = timersAtencao.get(id)
+      if (anterior) clearTimeout(anterior)
+      timersAtencao.set(id, setTimeout(() => {
+        timersAtencao.delete(id)
+        if (!ativo) return
+        void fetch(`/api/whatsapp/conversations?conversationId=${id}`, { cache: 'no-store' })
+          .then(async (res) => res.ok ? await res.json() as { conversations: ConversationWithPreview[] } : null)
+          .then((data) => {
+            const fetched = data?.conversations[0]
+            if (!ativo || !fetched) return
+            setLoadedConversations((prev) => {
+              const index = prev.findIndex((c) => c.id === id)
+              if (index < 0) return prev
+              const atual = prev[index].atencaoIa ?? null
+              const nova = fetched.atencaoIa ?? null
+              if (atual?.tipo === nova?.tipo && atual?.motivo === nova?.motivo) return prev
+              const updatedList = [...prev]
+              updatedList[index] = { ...updatedList[index], atencaoIa: nova }
+              return updatedList
+            })
+          })
+          .catch(() => {})
+      }, 400))
+    }
 
     const buscarAguardando = (id: string) => {
       if (consultas.has(id)) return
@@ -81,6 +108,10 @@ export function VirtualizedConversationList({
           const conv = { ...updated[index] }
           conv.last_message_at = newMsg.timestamp
           conv.messages = [newMsg]
+          // Mensagem nova do cliente ou resposta humana invalida o destaque anterior até nova análise
+          if (newMsg.direction === 'inbound' || (!newMsg.forwarded && newMsg.sent_by && newMsg.sent_by !== 'ai')) {
+            conv.atencaoIa = null
+          }
           updated[index] = conv
           return updated.sort((a, b) => {
             const dateA = a.last_message_at ? new Date(a.last_message_at).getTime() : 0
@@ -135,6 +166,7 @@ export function VirtualizedConversationList({
               mediaUrl: updated.mediaUrl
             }]
             updatedList[index] = conv
+            if (updated.status === 'failed') atualizarAtencao(updated.conversation_id)
             return updatedList
           }
         }
@@ -158,10 +190,22 @@ export function VirtualizedConversationList({
           return index < 0 ? prev : prev.filter((c) => c.id !== updatedConv.id)
         }
         if (index >= 0) {
+          const atual = prev[index]
           const updatedList = [...prev]
-          updatedList[index] = {
-            ...updatedList[index],
-            ...updatedConv,
+          const resolveu =
+            updatedConv.status === 'resolved'
+            || (updatedConv.nao_precisa_em !== undefined && String(updatedConv.nao_precisa_em ?? '') !== String(atual.nao_precisa_em ?? ''))
+            || (updatedConv.finalizada_em !== undefined && String(updatedConv.finalizada_em ?? '') !== String(atual.finalizada_em ?? ''))
+          const analiseTerminou = Boolean(atual.analisar_em) && updatedConv.analisar_em === null
+          const updatedMudou = updatedConv.updated_at !== undefined && atual.updated_at !== undefined
+            && new Date(updatedConv.updated_at).getTime() !== new Date(atual.updated_at).getTime()
+          if (resolveu) {
+            updatedList[index] = { ...atual, ...updatedConv, atencaoIa: null }
+          } else {
+            updatedList[index] = { ...atual, ...updatedConv }
+            if (analiseTerminou || (atual.atencaoIa && updatedMudou)) {
+              atualizarAtencao(updatedConv.id)
+            }
           }
           return updatedList
         }
@@ -198,6 +242,8 @@ export function VirtualizedConversationList({
 
     return () => {
       ativo = false
+      for (const timer of timersAtencao.values()) clearTimeout(timer)
+      timersAtencao.clear()
       window.removeEventListener('wab-new-message', handleNewMessage)
       window.removeEventListener('wab-message-update', handleMessageUpdate)
       window.removeEventListener('wab-conversation-update', handleConversationUpdate)

@@ -9,6 +9,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.44', data: '20/12/2026', resumo: 'Inbox: a lista de conversas e o cartão do chat agora destacam "Orçamento pendente" (foto pedindo valor) e "Precisa de você" com o motivo curto, sem aba nova e sem notificação extra. Some ao responder, fechar ou finalizar.' },
     { versao: '0.21.43', data: '20/12/2026', resumo: 'Inbox no celular: "Usar" e enviar não abrem mais o teclado sozinhos (ele só fica aberto ao enviar se já estava aberto), e a tela encolhe com o teclado para a caixa de mensagem não ficar coberta.' },
     { versao: '0.21.42', data: '20/12/2026', resumo: 'Inbox: a chave "Sugestões para a equipe" já pode ser ligada pelos administradores em Configurações. Começa em teste, só nas conversas escolhidas; nada vai sozinho ao cliente.' },
     { versao: '0.21.41', data: '20/12/2026', resumo: 'Inbox: pronta, mas ainda desligada, a sugestão de resposta da IA para a equipe revisar (nada vai sozinho ao cliente). Já vale: se a cotação do ouro mudou desde que você abriu a conversa, o app avisa antes de enviar um valor em reais. O chat acompanha a última mensagem quando o teclado abre, e o Assistente aprende a explicar a busca e entrega pela Uber.' },

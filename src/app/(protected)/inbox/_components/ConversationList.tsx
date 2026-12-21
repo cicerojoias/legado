@@ -4,6 +4,7 @@ import { createServerTiming } from '@/lib/server-timing'
 import { InboxConversationList } from './InboxConversationList'
 import type { ConversationWithPreview } from './types'
 import { silencioValendo } from '@/lib/whatsapp/silencio'
+import { buscarAtencaoIa } from '@/lib/whatsapp/atencao-ia'
 
 /**
  * Carrega a lista padrão (top 50, sem filtros) no servidor, em streaming dentro do layout.
@@ -34,11 +35,16 @@ export async function ConversationList({ userId }: { userId: string }) {
     },
     take: 50,
   }))
+  const atencaoPorConversa = await timing.measure(
+    'atencao-ia',
+    buscarAtencaoIa(prisma, rawConversations).catch(() => new Map()),
+  )
   timing.log()
 
   const conversations: ConversationWithPreview[] = rawConversations.map((conv) => ({
     ...conv,
     unreadCount: conv.conversation_reads[0]?.unreadCount ?? 0,
+    atencaoIa: atencaoPorConversa.get(conv.id) ?? null,
   }))
 
   return (

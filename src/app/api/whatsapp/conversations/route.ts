@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { createClient } from '@/lib/supabase/server'
 import { silencioValendo } from '@/lib/whatsapp/silencio'
 import { conversasParaRetomar } from '@/lib/whatsapp/retomar'
+import { buscarAtencaoIa } from '@/lib/whatsapp/atencao-ia'
 
 // GET /api/whatsapp/conversations — lista paginada de conversas
 export async function GET(req: Request) {
@@ -61,9 +62,12 @@ export async function GET(req: Request) {
     take: limit,
   })
 
+  const atencaoPorConversa = await buscarAtencaoIa(prisma, rawConversations).catch(() => new Map())
+
   const conversations = rawConversations.map((conv) => ({
     ...conv,
     unreadCount: conv.conversation_reads[0]?.unreadCount ?? 0,
+    atencaoIa: atencaoPorConversa.get(conv.id) ?? null,
   }))
 
   return Response.json({ conversations })

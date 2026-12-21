@@ -1,9 +1,10 @@
 import type { ConversationWithPreview } from './types'
 import Link from 'next/link'
 import { cn, getContactInitials, parseMessageTimestamp } from '@/lib/utils'
-import { BellOff, Check, CheckCheck, Clock } from 'lucide-react'
+import { BellOff, Check, CheckCheck, Clock, Sparkles } from 'lucide-react'
 import { perfStart } from '@/lib/client-perf'
 import { nomeDoContato } from '@/lib/whatsapp/contato'
+import { rotuloAtencaoIa } from '@/lib/whatsapp/atencao-ia-texto'
 import { setPendingChatPreview } from './chat-preview'
 import { AguardandoBadge } from './AguardandoBadge'
 import { useWabUnread } from '@/components/navigation/wab-unread-provider'
@@ -98,6 +99,7 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
 
   const visibleTags = conversation_tags.slice(0, 2)
   const extraTags = conversation_tags.length - 2
+  const atencao = conversation.atencaoIa ?? null
 
   return (
     <Link
@@ -107,7 +109,8 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
         setPendingChatPreview({ id: conversation.id, name: nomeDoContato(contact), initials })
       }}
       className={cn(
-        'flex h-19 items-center gap-3 px-3 transition-colors active:bg-muted/80',
+        'flex items-center gap-3 px-3 transition-colors active:bg-muted/80',
+        atencao ? 'min-h-19 py-2' : 'h-19',
         isActive ? 'bg-primary/10' : 'hover:bg-muted/50'
       )}
     >
@@ -119,7 +122,7 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
       </div>
 
       {/* Info */}
-      <div className="h-[62px] flex-1 min-w-0">
+      <div className={cn('flex-1 min-w-0', atencao ? 'min-h-[62px]' : 'h-[62px]')}>
         <div className="flex items-center justify-between gap-2">
           <p className={cn('text-sm truncate', hasUnread ? 'font-bold' : 'font-semibold')}>
             {nomeDoContato(contact)}
@@ -156,6 +159,29 @@ export function ConversationItem({ conversation, isActive, query }: Conversation
             </span>
           )}
         </div>
+
+        {/* Destaque da IA (etapa 7): linha própria para o motivo não ser cortado no celular */}
+        {atencao && (
+          <div
+            title={atencao.motivo ? `${rotuloAtencaoIa(atencao.tipo)}: ${atencao.motivo}` : rotuloAtencaoIa(atencao.tipo)}
+            className="mt-1 flex items-center gap-1 min-w-0 text-[11px] leading-4"
+          >
+            <span
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 font-medium text-[10px] leading-4',
+                atencao.tipo === 'orcamento'
+                  ? 'bg-[#C79A34]/20 text-[#7A5C12]'
+                  : 'bg-amber-100/90 text-amber-900',
+              )}
+            >
+              <Sparkles className="size-2.5 shrink-0" />
+              {rotuloAtencaoIa(atencao.tipo)}
+            </span>
+            {atencao.motivo && (
+              <span className="min-w-0 truncate text-muted-foreground">{atencao.motivo}</span>
+            )}
+          </div>
+        )}
 
         {/* Tags — máx 2 visíveis + chip +N */}
         {(conversation.aguardando_desde || visibleTags.length > 0) && (

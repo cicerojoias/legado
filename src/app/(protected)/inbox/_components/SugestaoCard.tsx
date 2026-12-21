@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { WaMessage } from '@prisma/client'
 import { cn } from '@/lib/utils'
 import { WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
+import { rotuloAtencaoIa, tipoAtencaoPorAssunto } from '@/lib/whatsapp/atencao-ia-texto'
 import type { EstadoSugestao } from '@/lib/whatsapp/sugestoes'
 import { abrirSugestaoAction, avaliarSugestaoAction, fecharSugestaoAction, pedirSugestaoAction } from '../actions/sugestoes'
 import { useInsertText } from './InsertTextContext'
@@ -184,11 +185,13 @@ export function SugestaoCard({ conversationId }: { conversationId: string }) {
   )
 
   if (cartao.acao === 'acionar') {
+    const tipo = tipoAtencaoPorAssunto(cartao.assunto)
+    const orcamento = tipo === 'orcamento'
     return (
-      <div className="flex items-center gap-2 border-t bg-amber-50/70 py-1 pl-3 pr-1 text-sm">
-        <Sparkles className="size-4 shrink-0 text-amber-600" />
+      <div className={cn('flex items-center gap-2 border-t py-1 pl-3 pr-1 text-sm', orcamento ? 'bg-[#C79A34]/12' : 'bg-amber-50/70')}>
+        <Sparkles className={cn('size-4 shrink-0', orcamento ? 'text-[#9A741B]' : 'text-amber-600')} />
         <p className="min-w-0 flex-1 break-words py-1.5">
-          <span className="font-medium">Precisa de você{cartao.motivo ? ':' : ''}</span> {cartao.motivo}
+          <span className="font-medium">{rotuloAtencaoIa(tipo)}{cartao.motivo ? ':' : ''}</span> {cartao.motivo}
         </p>
         {estado.podeSugerir && (
           <button onClick={sugerir} disabled={ocupado} className="min-h-10 shrink-0 px-2 text-xs font-medium text-primary disabled:opacity-50">
