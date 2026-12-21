@@ -326,11 +326,17 @@ export async function abrirSugestaoFinalizar(
   if (!conversa || conversa.status !== 'open' || conversa.aguardando_desde || promessasAbertas > 0 || !ultima) {
     return null
   }
-  const s = await db.waSugestao.findFirst({
-    where: { conversation_id: conversationId, mensagem_id: ultima.id, tipo: 'finalizar' },
-    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-    select: { id: true, acao: true, motivo: true, fechada_em: true },
-  })
-  if (!s || s.acao !== 'responder' || s.fechada_em) return null
+  const [s, fechada] = await Promise.all([
+    db.waSugestao.findFirst({
+      where: { conversation_id: conversationId, mensagem_id: ultima.id, tipo: 'finalizar' },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      select: { id: true, acao: true, motivo: true, fechada_em: true },
+    }),
+    db.waSugestao.findFirst({
+      where: { conversation_id: conversationId, mensagem_id: ultima.id, tipo: 'finalizar', fechada_em: { not: null } },
+      select: { id: true },
+    }),
+  ])
+  if (!s || s.acao !== 'responder' || s.fechada_em || fechada) return null
   return { id: s.id, motivo: s.motivo?.trim() || 'Sem pendência há mais de 24 h' }
 }

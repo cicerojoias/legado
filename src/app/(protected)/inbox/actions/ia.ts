@@ -5,22 +5,41 @@ import { prisma } from '@/lib/prisma'
 import { CHAVES_IA, CHAVES_LIBERADAS, mudarChave, type ChaveIA } from '@/lib/whatsapp/chaves-ia'
 import { situacaoDoGasto, type SituacaoDoGasto } from '@/lib/whatsapp/ia-gasto'
 import { exigirAdmin } from '@/lib/whatsapp/inbox-auth'
+import {
+  carregarExemplosDoAssunto,
+  carregarResumoPlacar,
+  type ExemploPlacar,
+  type ResumoPlacarAssunto,
+} from '@/lib/whatsapp/placar'
 
 export type PainelIA = {
   gasto: SituacaoDoGasto
   chaves: { chave: ChaveIA; ligada: boolean; liberada: boolean }[]
+  placar: ResumoPlacarAssunto[]
 }
 
 /** Tela "IA" das configurações do Inbox (ADMIN+). Buscada ao abrir: o layout não recarrega entre conversas. */
 export async function carregarPainelIA(): Promise<PainelIA | null> {
   if (!(await exigirAdmin())) return null
-  const [gasto, ajustes] = await Promise.all([
+  const [gasto, ajustes, placar] = await Promise.all([
     situacaoDoGasto(prisma, new Date()),
     prisma.waSettings.findUnique({ where: { id: 'singleton' } }),
+    carregarResumoPlacar(prisma),
   ])
   return {
     gasto,
     chaves: CHAVES_IA.map((chave) => ({ chave, ligada: ajustes?.[chave] ?? false, liberada: CHAVES_LIBERADAS.includes(chave) })),
+    placar,
+  }
+}
+
+/** Exemplos marcados de um assunto para revisão ADMIN+ (sem abrir conversa nem expor cliente). */
+export async function carregarExemplosPlacar(assunto: string): Promise<ExemploPlacar[] | null> {
+  if (!(await exigirAdmin())) return null
+  try {
+    return await carregarExemplosDoAssunto(prisma, assunto)
+  } catch {
+    return null
   }
 }
 

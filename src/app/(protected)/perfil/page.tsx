@@ -9,6 +9,7 @@ import { PerfilContent, type ChangelogEntry } from './perfil-content';
 // para evitar peso no bundle JS do cliente.
 
 const CHANGELOG_RESUMIDO: ChangelogEntry[] = [
+    { versao: '0.21.46', data: '21/12/2026', resumo: 'Inbox: placar por assunto no painel IA (só para administradores), com contagem até 5 acertos seguidos para revisão, total que a IA teria enviado (nada sai ao cliente) e exemplos marcados com quem avaliou ou usou. Desfazer 👎 em até 15 s destrava o assunto se não houve outro erro. Também mascara CPF/telefone em lembretes de promessa e impede que um cartão de "Finalizar?" fechado volte a aparecer.' },
     { versao: '0.21.45', data: '20/12/2026', resumo: 'Inbox: áudios enviados pela equipe passam a virar texto abaixo do player (com aviso na gravação de que vão inteiros para a OpenAI). A IA também cria lembretes quando detecta promessas em frases variadas ou áudios enviados e sugere "Finalizar?" em conversas paradas há mais de 24 h e 1 expediente completo, com confirmação em 1 toque e Desfazer.' },
     { versao: '0.21.44', data: '20/12/2026', resumo: 'Inbox: a lista de conversas e o cartão do chat agora destacam "Orçamento pendente" (foto pedindo valor) e "Precisa de você" com o motivo curto, sem aba nova e sem notificação extra. Some ao responder, fechar ou finalizar.' },
     { versao: '0.21.43', data: '20/12/2026', resumo: 'Inbox no celular: "Usar" e enviar não abrem mais o teclado sozinhos (ele só fica aberto ao enviar se já estava aberto), e a tela encolhe com o teclado para a caixa de mensagem não ficar coberta.' },

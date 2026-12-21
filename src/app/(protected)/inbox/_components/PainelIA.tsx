@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { carregarPainelIA, mudarChaveIA, type PainelIA as Dados } from '../actions/ia'
+import type { ExemploPlacar, ResumoPlacarAssunto } from '@/lib/whatsapp/placar'
+import { carregarExemplosPlacar, carregarPainelIA, mudarChaveIA, type PainelIA as Dados } from '../actions/ia'
 
 type Chave = Dados['chaves'][number]['chave']
 
@@ -17,10 +18,31 @@ const TEXTOS: Record<Chave, { nome: string; explica: string }> = {
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
+const fmtData = (iso: string) =>
+  new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Recife',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso))
+
+function SeloStatus({ status, seguidos, meta }: { status: ResumoPlacarAssunto['status']; seguidos: number; meta: number }) {
+  if (status === 'bloqueado') {
+    return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Bloqueado</span>
+  }
+  if (status === 'pronto_revisao') {
+    return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Pronto p/ revisão</span>
+  }
+  return <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground tabular-nums">{seguidos}/{meta}</span>
+}
+
 export function PainelIA() {
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState(false)
   const [salvando, startTransition] = useTransition()
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [exemplos, setExemplos] = useState<Record<string, ExemploPlacar[] | 'carregando' | 'erro'>>({})
 
   useEffect(() => {
     let ativo = true
@@ -38,10 +60,20 @@ export function PainelIA() {
     })
   }
 
+  function alternarAssunto(assunto: string) {
+    if (aberto === assunto) { setAberto(null); return }
+    setAberto(assunto)
+    if (exemplos[assunto] && exemplos[assunto] !== 'erro') return
+    setExemplos((prev) => ({ ...prev, [assunto]: 'carregando' }))
+    carregarExemplosPlacar(assunto)
+      .then((lista) => setExemplos((prev) => ({ ...prev, [assunto]: lista ?? 'erro' })))
+      .catch(() => setExemplos((prev) => ({ ...prev, [assunto]: 'erro' })))
+  }
+
   if (erro) return <p className="px-4 py-8 text-sm text-center text-muted-foreground">Não foi possível carregar. Feche e abra de novo.</p>
   if (!dados) return <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
 
-  const { gasto, chaves } = dados
+  const { gasto, chaves, placar } = dados
   const parte = gasto.tetoCentavos > 0 ? Math.min(100, (gasto.usadoCentavos / gasto.tetoCentavos) * 100) : 100
 
   return (
@@ -82,6 +114,92 @@ export function PainelIA() {
             />
           </div>
         ))}
+      </section>
+
+      <section className="space-y-3 border-t pt-4 pb-2">
+        <div>
+          <p className="text-sm font-medium">Placar por assunto</p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+            Meta: 5 acertos seguidos para sua revisão. Nada é enviado sozinho aqui. Toque num assunto para ver exemplos marcados e quem marcou.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          {placar.map((item) => {
+            const expandido = aberto === item.assunto
+            const lista = exemplos[item.assunto]
+            return (
+              <div key={item.assunto} className="rounded-xl border bg-background overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => alternarAssunto(item.assunto)}
+                  className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-muted/40"
+                  aria-expanded={expandido}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium">{item.rotulo}</span>
+                      <SeloStatus status={item.status} seguidos={item.acertosSeguidos} meta={item.meta} />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">
+                      {item.acertos} acerto{item.acertos === 1 ? '' : 's'} · {item.erros} erro{item.erros === 1 ? '' : 's'} · {item.enviariaTotal} teria enviado
+                    </p>
+                  </div>
+                  {expandido ? <ChevronUp className="size-4 shrink-0 text-muted-foreground" /> : <ChevronDown className="size-4 shrink-0 text-muted-foreground" />}
+                </button>
+
+                {expandido && (
+                  <div className="border-t bg-muted/20 px-3 py-2.5 space-y-2">
+                    {item.status === 'bloqueado' && (
+                      <p className="text-[11px] text-rose-700 leading-relaxed">
+                        Bloqueado após erro ou 👎. Se nenhum exemplo abaixo mostrar erro, o 👎 pode ter sido desfeito depois de 15 s ou veio de conversa limpa.
+                      </p>
+                    )}
+
+                    {lista === 'carregando' && (
+                      <div className="flex justify-center py-4"><Loader2 className="size-4 animate-spin text-muted-foreground" /></div>
+                    )}
+                    {lista === 'erro' && (
+                      <p className="text-xs text-muted-foreground py-2">Não foi possível carregar os exemplos.</p>
+                    )}
+                    {Array.isArray(lista) && lista.length === 0 && (
+                      <p className="text-xs text-muted-foreground py-2">Nenhuma marcação ainda neste assunto.</p>
+                    )}
+                    {Array.isArray(lista) && lista.map((ex) => (
+                      <div key={ex.id} className="rounded-lg border bg-background p-2.5 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-muted-foreground tabular-nums" suppressHydrationWarning>
+                            {fmtData(ex.criadoEm)} · {ex.origem === 'regra' ? 'Regra' : 'IA'}
+                          </span>
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {ex.avaliacao === 'boa' && <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">👍</span>}
+                            {ex.avaliacao === 'ruim' && <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">👎</span>}
+                            {ex.resultado === 'acerto' && <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Acerto</span>}
+                            {ex.resultado === 'erro' && <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">Erro</span>}
+                            {ex.enviariaEm && <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">Teria enviado</span>}
+                          </div>
+                        </div>
+                        {ex.item && ex.item !== 'nenhum' && (
+                          <p className="text-[11px] text-muted-foreground">Base: {ex.item}</p>
+                        )}
+                        {ex.texto && (
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">{ex.texto}</p>
+                        )}
+                        {(ex.avaliadaPorNome || ex.usadaPorNome) && (
+                          <p className="text-[11px] text-muted-foreground">
+                            {ex.avaliadaPorNome ? `Avaliou: ${ex.avaliadaPorNome}` : ''}
+                            {ex.avaliadaPorNome && ex.usadaPorNome ? ' · ' : ''}
+                            {ex.usadaPorNome ? `Usou: ${ex.usadaPorNome}` : ''}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
       </section>
     </div>
   )

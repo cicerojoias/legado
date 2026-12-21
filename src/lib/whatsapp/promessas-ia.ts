@@ -209,8 +209,9 @@ async function salvarPromessaIa(
   trechoBruto: string,
   agora: Date,
 ): Promise<{ criada: true; promessaId: string } | { criada: false; motivo: 'duplicada' | 'erro' }> {
-  const trecho = trechoBruto.trim().slice(0, 200)
-  // Evita duplicar lembrete idêntico em eventual reexecução.
+  const trechoLimpo = trechoBruto.trim()
+  const trecho = trechoLimpo ? criarMascara().mascarar(trechoLimpo).slice(0, 200) : ''
+  // Evita duplicar lembrete idêntico em eventual reexecução (mesmo formato mascarado salvo por `criarPromessa`).
   const existente = await db.waPromessa.findFirst({
     where: { conversation_id: conversationId, cumprida_em: null, cancelada_em: null, trecho },
     select: { id: true },

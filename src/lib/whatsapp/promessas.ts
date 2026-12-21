@@ -6,6 +6,7 @@ import {
 } from './agenda-loja'
 import { concluirAviso, liberarAviso, reservarAviso, type Aparelho, type EnviarPush } from './avisos'
 import { responsaveisEfetivos } from './responsavel'
+import { criarMascara } from './mascara'
 
 /**
  * Promessas e "Me lembrar" (M9, entrega B etapa 7). Sem IA: o prazo vem do botão (ou da sugestão por
@@ -225,10 +226,12 @@ export async function criarPromessa(
   if (!conversa) return { ok: false, erro: 'NAO_ENCONTRADA' }
   const vence = calcularVencimento(d.prazo, agora, await marcacoesDaBusca(db, agora))
   if (!vence) return { ok: false, erro: 'PRAZO_INVALIDO' }
+  const trechoLimpo = d.trecho?.trim()
+  const trecho = trechoLimpo ? criarMascara().mascarar(trechoLimpo).slice(0, 200) : null
   const promessa = await db.waPromessa.create({
     data: {
       conversation_id: d.conversationId, criada_por: d.autorId, origem: d.origem,
-      trecho: d.trecho?.trim().slice(0, 200) || null, vence_em: vence,
+      trecho, vence_em: vence,
     },
     select: SELECT_ABERTA,
   })

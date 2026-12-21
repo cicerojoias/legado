@@ -10,6 +10,7 @@ import { registrarUsoDaIA } from './limite-por-pessoa'
 import { analisarDepoisDe, analiseEmAndamento, tomadaEm } from './marca-analise'
 import { clienteOpenAI } from './openai-cliente'
 import { criarPromessa } from './promessas'
+import { aplicarAvaliacaoComPlacar, aplicarResultadoUsoNoPlacar } from './placar'
 import { compararInformacao } from './sugestao-texto'
 import { transcricaoDoAudio } from './transcricao'
 
@@ -257,7 +258,7 @@ function momento(em: Date, marcacoes: MarcacaoDia[]): string {
   return `${iso}|${saudacao}|${loja}`
 }
 
-async function envelheceu(db: PrismaClient, s: WaSugestao, agora: Date): Promise<boolean> {
+export async function envelheceu(db: PrismaClient, s: Pick<WaSugestao, 'acao' | 'created_at' | 'cotacao_centavos'>, agora: Date): Promise<boolean> {
   // "Precisa de você" não cita hora nem valor: continua valendo.
   if (s.acao !== 'responder') return false
   const [marcacoes, cotacao, mexidas] = await Promise.all([
@@ -327,18 +328,12 @@ export async function pedirSugestao(
   return { ok: true, tomada: await tomar(db, conversationId, ctx.analisarEm, agora) }
 }
 
-/** 👍, 👎 ou nada (tocar de novo desfaz). Só fica registrado: bloquear assunto é da etapa 9. */
+/** 👍, 👎 ou nada (tocar de novo desfaz). Atualiza o placar M15k/R8 na mesma transação. */
 export async function avaliarSugestao(
   db: PrismaClient,
   { id, conversationId, usuarioId, avaliacao }: { id: string; conversationId: string; usuarioId: string; avaliacao: 'boa' | 'ruim' | null },
 ): Promise<boolean> {
-  const { count } = await db.waSugestao.updateMany({
-    where: { id, conversation_id: conversationId },
-    data: avaliacao
-      ? { avaliacao, avaliada_em: new Date(), avaliada_por: usuarioId }
-      : { avaliacao: null, avaliada_em: null, avaliada_por: null },
-  })
-  return count === 1
+  return aplicarAvaliacaoComPlacar(db, { id, conversationId, usuarioId, avaliacao })
 }
 
 /** O × fecha para todos: o toque na conversa avisa as outras telas abertas. */
@@ -368,11 +363,18 @@ export async function registrarUsoDaSugestao(
     })
     const comparacao = s?.texto ? compararInformacao(s.texto, textoEnviado) : 'outro_texto'
     if (comparacao === 'outro_texto') return { lembrete: false }
-    const { count } = await db.waSugestao.updateMany({
-      where: { id: sugestaoId, usada_em: null },
-      data: { usada_em: new Date(), usada_por: usuarioId, resultado: comparacao === 'incerto' ? null : comparacao },
+    const resultado = comparacao === 'incerto' ? null : comparacao
+    const agora = new Date()
+    const atualizou = await db.$transaction(async (tx) => {
+      const { count } = await tx.waSugestao.updateMany({
+        where: { id: sugestaoId, usada_em: null },
+        data: { usada_em: agora, usada_por: usuarioId, resultado },
+      })
+      if (count === 0) return false
+      await aplicarResultadoUsoNoPlacar(tx, { sugestaoId, resultado, agora })
+      return true
     })
-    if (count === 0 || !prometeVerificar(textoEnviado)) return { lembrete: false }
+    if (!atualizou || !prometeVerificar(textoEnviado)) return { lembrete: false }
     const r = await criarPromessa(db, {
       conversationId, autorId: usuarioId, prazo: { tipo: 'aviso2h' }, origem: 'ia', trecho: textoEnviado.slice(0, 200),
     })

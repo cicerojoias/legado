@@ -3,8 +3,9 @@ import { prisma } from '@/lib/prisma'
 import { processarAbertura, processarJanela24h, processarLembretes } from '@/lib/whatsapp/avisos'
 import { processarPromessas } from '@/lib/whatsapp/promessas'
 import { processarRetomar } from '@/lib/whatsapp/retomar'
-import { processarSugestoes } from '@/lib/whatsapp/sugestoes'
+import { chaveLigada, conversasLiberadas, envelheceu, processarSugestoes } from '@/lib/whatsapp/sugestoes'
 import { processarSugestoesFinalizar } from '@/lib/whatsapp/sugestao-finalizar'
+import { processarEnviosSimulados } from '@/lib/whatsapp/placar'
 import { processarAvisosDeConsumo } from '@/lib/whatsapp/consumo-avisos'
 import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
 import { sendPush } from '@/lib/whatsapp/push-client'
@@ -56,6 +57,9 @@ export async function POST(req: NextRequest) {
     if ('vencidas' in r && r.vencidas > 0) console.log('[cron/avisos] sugestões', r)
     const fin = await executar('sugestões de finalizar', () => processarSugestoesFinalizar(prisma, new Date()))
     if ('avaliadas' in fin && fin.avaliadas > 0) console.log('[cron/avisos] finalizar', fin)
+    const m11 = await executar('envios simulados M11', () =>
+      processarEnviosSimulados(prisma, new Date(), { chaveLigada, conversasLiberadas, envelheceu }))
+    if ('marcadas' in m11 && m11.marcadas > 0) console.log('[cron/avisos] m11', m11)
   })
 
   return NextResponse.json({ success: true, lembretes, janela, promessas, abertura, retomar, consumo, resumo, diasLoja, timestamp: agora.toISOString() })
