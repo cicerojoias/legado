@@ -28,6 +28,7 @@ const CAMPOS = {
   reaction: true,
   reaction_at: true,
   replyToId: true,
+  automatica: true,
 } satisfies Prisma.WaMessageSelect
 
 type Mensagem = Prisma.WaMessageGetPayload<{ select: typeof CAMPOS }>
@@ -75,9 +76,9 @@ function calcularSelo(mensagens: Mensagem[], corte: number): Date | null {
     if (reacao) {
       aguardando ??= em
     } else if (mensagem.direction === 'outbound') {
-      if (envios.has(mensagem.id) && mensagem.sent_by && mensagem.sent_by !== 'ai' && !mensagem.forwarded) {
-        aguardando = null
-      }
+      // R5: só resposta de pessoa ou a resposta final da IA limpa; menu, boas-vindas e avisos automáticos não.
+      const respondeu = (mensagem.sent_by && mensagem.sent_by !== 'ai' && !mensagem.forwarded) || mensagem.automatica === 'resposta_ia'
+      if (envios.has(mensagem.id) && respondeu) aguardando = null
     } else if (mensagem.type !== 'deleted') {
       if (mensagem.type !== 'text' || !ehSoConfirmacao(mensagem.content)) {
         aguardando ??= em

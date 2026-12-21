@@ -91,6 +91,7 @@ export async function buscarAtencaoIa(
       wa_message_id: true,
       created_at: true,
       timestamp: true,
+      automatica: true,
     },
   })
 
@@ -116,6 +117,7 @@ export async function buscarAtencaoIa(
         type: m.type,
         content: m.content,
         sent_by: m.forwarded ? null : m.sent_by,
+        automatica: m.automatica,
         resolvida: m.direction === 'inbound' && m.created_at.getTime() <= corte,
       }))
     const novas = mensagensNovas(validas)

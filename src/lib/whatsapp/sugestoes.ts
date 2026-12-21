@@ -78,7 +78,7 @@ async function carregar(db: PrismaClient, conversationId: string, agora: Date): 
     take: MENSAGENS_LIDAS,
     select: {
       id: true, direction: true, type: true, content: true, status: true, sent_by: true, forwarded: true,
-      wa_message_id: true, created_at: true, timestamp: true,
+      wa_message_id: true, created_at: true, timestamp: true, automatica: true,
     },
   })
   const corte = Math.max(conversa.nao_precisa_em?.getTime() ?? 0, conversa.finalizada_em?.getTime() ?? 0)
@@ -89,6 +89,7 @@ async function carregar(db: PrismaClient, conversationId: string, agora: Date): 
       id: m.id, em: m.created_at, direction: m.direction, type: m.type, content: m.content,
       // Encaminhada também não conta como resposta, igual ao selo.
       sent_by: m.forwarded ? null : m.sent_by,
+      automatica: m.automatica,
       resolvida: m.direction === 'inbound' && m.created_at.getTime() <= corte,
     }))
   const ultimaDoCliente = Math.max(0, ...linhas.filter((m) => m.direction === 'inbound').map((m) => m.timestamp.getTime()))

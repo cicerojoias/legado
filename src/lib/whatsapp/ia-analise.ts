@@ -23,6 +23,8 @@ export type MensagemIA = {
   content: string | null
   /** 'ai' = menu automático; null em envio = boas-vindas automáticas; outro = pessoa da equipe. */
   sent_by: string | null
+  /** R5: menu | boas_vindas | resposta_ia | vou_verificar | loja_fechada. Ausente/nulo = pessoa ou anterior à C. */
+  automatica?: string | null
   /** Anterior ao último "Não precisa" ou Finalizar: já resolvida, vai só como histórico. */
   resolvida?: boolean
 }
@@ -95,9 +97,15 @@ function descrever(m: MensagemIA): string | null {
 
 const ehPessoa = (m: MensagemIA) => m.direction !== 'inbound' && Boolean(m.sent_by) && m.sent_by !== 'ai'
 
-/** Mensagens do cliente depois da última resposta de uma pessoa. */
+/**
+ * Resposta final da IA enviada sozinha (etapa 10): responde o cliente, mas não é pessoa (não conta para "humano
+ * recente", responsável, Revisar nem Retomar). Menu e avisos automáticos seguem sem contar como resposta.
+ */
+const respondeuSozinho = (m: MensagemIA) => m.direction !== 'inbound' && m.automatica === 'resposta_ia'
+
+/** Mensagens do cliente depois da última resposta (de uma pessoa ou da IA). */
 export function mensagensNovas<T extends MensagemIA>(mensagens: T[]): T[] {
-  const ultima = mensagens.findLastIndex(ehPessoa)
+  const ultima = mensagens.findLastIndex((m) => ehPessoa(m) || respondeuSozinho(m))
   return mensagens.slice(ultima + 1).filter((m) => m.direction === 'inbound' && !m.resolvida && m.type !== 'deleted' && m.type !== 'system')
 }
 
