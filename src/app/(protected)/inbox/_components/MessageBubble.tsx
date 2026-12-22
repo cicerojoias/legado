@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { cn, parseMessageTimestamp } from '@/lib/utils'
 import { useSelectionState, useSelectionActions } from './SelectionContext'
 import { AudioPlayer } from './AudioPlayer'
+import { TextoComLinks } from './TextoComLinks'
 import { transcricaoDoAudio } from '@/lib/whatsapp/transcricao'
 
 // Tipo local para evitar erro de exportação do Prisma Client
@@ -232,7 +233,7 @@ function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
   )
 }
 
-function MediaBody({ message, isOutbound }: { message: WaMessage; isOutbound: boolean }) {
+function MediaBody({ message, isOutbound, selecionando }: { message: WaMessage; isOutbound: boolean; selecionando: boolean }) {
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null)
   const { mediaUrl, mimeType, content, type } = message
 
@@ -308,7 +309,7 @@ function MediaBody({ message, isOutbound }: { message: WaMessage; isOutbound: bo
           <span className="italic text-muted-foreground text-xs">[Imagem indisponível]</span>
         )}
         {content && content !== '[Imagem]' && (
-          <p className="mt-1 text-sm whitespace-pre-wrap break-words">{content}</p>
+          <p className="mt-1 text-sm whitespace-pre-wrap break-words"><TextoComLinks texto={content} selecionando={selecionando} /></p>
         )}
       </div>
     )
@@ -902,12 +903,12 @@ export function MessageBubble({ message, onReply, onReact }: MessageBubbleProps)
             )}
 
             {/* Renderiza Mídia se houver */}
-            <MediaBody message={message} isOutbound={isOutbound} />
+            <MediaBody message={message} isOutbound={isOutbound} selecionando={active} />
 
             {/* Texto da Mensagem */}
             {message.content && message.type === 'text' && (
               <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
-                {message.content}
+                <TextoComLinks texto={message.content} selecionando={active} />
               </p>
             )}
 
