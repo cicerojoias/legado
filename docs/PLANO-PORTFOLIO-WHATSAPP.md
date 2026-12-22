@@ -1,6 +1,6 @@
 # Portfólio dentro da conversa do WhatsApp
 
-Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o modelo, escolhe a largura, vê a prévia e envia a foto com legenda. Estado em 18/12/2026: tela aprovada pelo Richard, código pronto e testado no computador (v0.21.34). Site e Legado **publicados**; falta conferir o primeiro envio real. O visual novo do inbox (v0.21.33) está no ar e foi aprovado pelo Richard.
+Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o modelo, escolhe a largura, vê a prévia e envia a foto com legenda. Estado em 18/12/2026: tela aprovada pelo Richard, código pronto e testado no computador (v0.21.34). Site e Legado **publicados**; envio real confirmado pelo Richard em 21/12/2026. O visual novo do inbox (v0.21.33) está no ar e foi aprovado pelo Richard.
 
 ## Decidido pelo Richard
 
@@ -18,7 +18,7 @@ Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o mo
 ## Fotos: conferido em 18/12/2026
 
 - A Meta aceita WEBP estático em foto e converte para JPEG do lado dela: até 5 MB e 4.096 px por lado, legenda de até 1.024 caracteres. WEBP animado é recusado. Fontes: https://developers.facebook.com/docs/whatsapp/cloud-api/reference/media/ e https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/image-messages
-- As 62 fotos (33 capas e 29 de outras larguras) são WEBP estático RGB, no máximo 140 KB e 2048 × 2080 px. Vão na qualidade original, **sem conversão**. Falta confirmar com o envio real do Richard; converter para JPEG só se a Meta recusar.
+- As 62 fotos (33 capas e 29 de outras larguras) são WEBP estático RGB, no máximo 140 KB e 2048 × 2080 px. Vão na qualidade original, **sem conversão**. Confirmado: o Richard enviou para o próprio número e a foto chegou normalmente (relato dele, 21/12/2026).
 - Só 4 das 33 peças têm escolha de largura (8, 8, 11 e 6 larguras). Nas outras 29, o caminho normal é sem essa etapa.
 - O servidor das fotos libera leitura pelo navegador (`Access-Control-Allow-Origin: *`), então a foto passa pelo upload atual para `outbound/`.
 
@@ -43,7 +43,7 @@ Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o mo
 - Site compilado sobre cópia local do banco: as 32 peças da API conferem com as páginas (largura, foto e link).
 - `npx tsx scripts/test-portfolio.ts`: paginação, peça inválida, site fora do ar, busca e legenda.
 - Janela com rede simulada em 320, 360, 390 e 1280 px: lista com erro e nova tentativa, busca, todas as larguras, peça sem largura, falha da foto e da subida, rascunho mantido, foto enviada byte a byte igual e envio único.
-- Não testado: login, Storage e Meta reais. Banco local para o site: `cicero_abauladas_teste` (o `cicero_teste` não tem as larguras).
+- Não testado no computador: login, Storage e Meta reais (o envio real do Richard em 21/12/2026 passou por eles). Banco local para o site: `cicero_abauladas_teste` (o `cicero_teste` não tem as larguras).
 
 ## Andamento
 
@@ -51,9 +51,8 @@ Resumo: botão "Portfólio" no menu do clipe da conversa. O atendente busca o mo
 2. [x] Site publicado em 18/12/2026 (commit 9fccd75): as 33 peças da API conferem com as páginas no ar.
 3. [x] Legado: código pronto.
 4. [x] Testes no computador.
-5. [x] Legado publicado em 18/12/2026 (v0.21.34, commit 9000dbf). [ ] Conferir nos logs o primeiro envio real da equipe.
+5. [x] Legado publicado em 18/12/2026 (v0.21.34, commit 9000dbf). [x] Envio real recebido no celular do Richard (relato dele, 21/12/2026; logs não consultados).
 
-## Pendência
+## Aviso à equipe
 
-- No primeiro envio real pelo Portfólio, conferir nos logs da Vercel `[send-media] ok` e a ausência de `[webhook] Meta entrega falhou`. Até 18/12/2026 não houve envio. Se a Meta recusar o WEBP, converter para JPEG em `usarFotoPortfolio`.
 - A equipe foi avisada pelo Richard no grupo da loja em 18/12/2026, com o print. Prévias e testes de tela foram apagados com ok dele.
