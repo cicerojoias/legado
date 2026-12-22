@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
       // Conta desde o início do POST: sugestões, finalizar e M11 já gastaram parte do tempo da função.
       prazo: new Date(agora.getTime() + maxDuration * 1000 - PRAZO_FOLGA_MS),
     }))
-    if ('avaliadas' in auto && (auto.avaliadas > 0 || auto.presas > 0 || auto.semTempo)) console.log('[cron/avisos] envio automático', auto)
+    if ('avaliadas' in auto && (auto.avaliadas > 0 || auto.presas > 0 || auto.reavisadas > 0 || auto.semTempo)) console.log('[cron/avisos] envio automático', auto)
   })
 
   return NextResponse.json({ success: true, lembretes, janela, promessas, abertura, retomar, consumo, resumo, diasLoja, timestamp: agora.toISOString() })

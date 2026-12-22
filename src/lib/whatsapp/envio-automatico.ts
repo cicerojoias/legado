@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient, WaMessage } from '@prisma/client'
 import { ASSUNTOS_LIBERAVEIS } from './ai-prompt'
 import { recalcularAguardando } from './aguardando'
-import { entregar, reservarAviso, type EnviarPush } from './avisos'
+import { entregar, liberarAviso, reservarAviso, type EnviarPush } from './avisos'
 import { contarEnviadasNoMes } from './consumo-avisos'
 import type { Destinatario } from './contato'
 import { travarConversa } from './conversa-lock'
@@ -26,6 +26,11 @@ export const META_LIMITE_IA = 850
 export const RESERVA_VELHA_MS = META_TEMPO_LIMITE_MS + 45_000
 const POR_RODADA = 5
 const MINUTO = 60_000
+/**
+ * Até quando um push de falha perdido ainda é refeito, contado da criação da mensagem. Precisa passar bem de
+ * RESERVA_VELHA_MS + 5 min (reserva do aviso sem conclusão). Depois disso valem o selo e os lembretes.
+ */
+export const JANELA_REAVISO_MS = 30 * MINUTO
 
 /**
  * Decisão 4: ausente ou vazia = nenhuma; ids de conversa = só essas; `todos` = todas.
@@ -62,6 +67,8 @@ export type ResultadoEnvio = {
   falharam: number
   /** Reservas presas (função caiu antes da Meta responder) marcadas como falhou nesta rodada. */
   presas: number
+  /** Pushes de falha que tinham se perdido em rodada anterior e chegaram agora. */
+  reavisadas: number
   /** A rodada parou antes do fim porque não havia tempo para mais um envio. */
   semTempo: boolean
 }
@@ -80,7 +87,13 @@ type Candidata = {
 }
 
 export async function processarEnviosAutomaticos(db: PrismaClient, agora: Date, deps: DepsEnvio): Promise<ResultadoEnvio> {
-  const r: ResultadoEnvio = { parado: null, avaliadas: 0, enviadas: 0, falharam: 0, presas: 0, semTempo: false }
+  const r: ResultadoEnvio = { parado: null, avaliadas: 0, enviadas: 0, falharam: 0, presas: 0, reavisadas: 0, semTempo: false }
+  // Antes da varredura: a falha marcada nesta rodada já tenta o push na hora e só volta aqui na próxima.
+  try {
+    r.reavisadas = await reavisarFalhas(db, agora, deps.enviarPush)
+  } catch (err) {
+    console.error('[envio-automatico] novo aviso de falha não rodou:', err instanceof Error ? err.message : 'desconhecido')
+  }
   // Antes dos portões: uma reserva presa precisa virar "falhou" e avisar a equipe mesmo com a chave já desligada.
   try {
     r.presas = await marcarEnviosPresos(db, agora, deps.enviarPush)
@@ -244,16 +257,80 @@ export async function marcarEnviosPresos(db: PrismaClient, agora: Date, enviarPu
   return marcadas
 }
 
-/** Push único à equipe (GERENTE+), mesmo para quem silenciou: o cliente ficou sem a resposta. */
+/**
+ * Push de falha que se perdeu: a função caiu entre gravar "falhou" e avisar, ou nenhum aparelho aceitou. Procura as
+ * falhas recentes sem aviso concluído e tenta de novo; `avisarFalha` confere se ainda cabe. Nada vai ao cliente.
+ * Só falha sem ID da Meta: a que a Meta aceitou e depois recusou não é deste caso.
+ */
+export async function reavisarFalhas(db: PrismaClient, agora: Date, enviarPush: EnviarPush): Promise<number> {
+  const falhas = await db.waMessage.findMany({
+    where: {
+      direction: 'outbound', automatica: 'resposta_ia', status: 'failed', wa_message_id: null,
+      created_at: { gte: new Date(agora.getTime() - JANELA_REAVISO_MS) },
+    },
+    orderBy: { created_at: 'asc' },
+    select: { id: true, conversation_id: true, conversation: { select: { contact: { select: { name: true } } } } },
+  })
+  if (falhas.length === 0) return 0
+  const avisadas = new Set((await db.waAviso.findMany({
+    where: { chave: { in: falhas.map((m) => chaveDaFalha(m.id)) }, concluido_em: { not: null } }, select: { chave: true },
+  })).map((a) => a.chave))
+  let chegaram = 0
+  for (const m of falhas) {
+    if (avisadas.has(chaveDaFalha(m.id))) continue
+    try {
+      if (await avisarFalha(db, agora, enviarPush, {
+        id: m.conversation_id, mensagemId: m.id, nome: m.conversation.contact.name?.trim() || 'Cliente',
+      })) chegaram++
+    } catch (err) {
+      console.error('[envio-automatico] aviso de falha não saiu:', err instanceof Error ? err.message : 'desconhecido')
+    }
+  }
+  return chegaram
+}
+
+const chaveDaFalha = (mensagemId: string) => `ia-falhou:${mensagemId}`
+
+/**
+ * O aviso ainda cabe? Não, se a Meta confirmou depois (webhook), se uma pessoa já mandou algo depois da falha (em
+ * qualquer status: ela está na conversa) ou se a espera acabou ("Não precisa", Finalizar, ciclo novo do cliente).
+ */
+async function falhaAindaVale(db: PrismaClient, mensagemId: string): Promise<boolean> {
+  const m = await db.waMessage.findUnique({
+    where: { id: mensagemId },
+    select: { status: true, wa_message_id: true, created_at: true, conversation_id: true, conversation: { select: { aguardando_desde: true } } },
+  })
+  if (!m || m.status !== 'failed' || m.wa_message_id) return false
+  const espera = m.conversation.aguardando_desde
+  if (!espera || espera.getTime() > m.created_at.getTime()) return false
+  const daEquipe = await db.waMessage.findFirst({
+    where: {
+      conversation_id: m.conversation_id, direction: 'outbound', created_at: { gt: m.created_at },
+      AND: [{ sent_by: { not: null } }, { sent_by: { not: 'ai' } }],
+    },
+    select: { id: true },
+  })
+  return !daEquipe
+}
+
+/**
+ * Push à equipe (GERENTE+), um por mensagem, mesmo para quem silenciou: o cliente ficou sem a resposta. Reserva,
+ * confere de novo e envia; se nenhum aparelho aceitar, a reserva é solta e `reavisarFalhas` tenta na próxima rodada.
+ * Devolve se chegou a algum aparelho.
+ */
 async function avisarFalha(
   db: PrismaClient,
   agora: Date,
   enviar: EnviarPush,
   item: { id: string; mensagemId: string; nome: string },
-): Promise<void> {
-  const chave = `ia-falhou:${item.mensagemId}`
-  if (!(await reservarAviso(db, { chave, tipo: 'ia_falhou', conversaId: item.id, agora }))) return
-  await entregar(db, agora, enviar, [item], {
+): Promise<boolean> {
+  const chave = chaveDaFalha(item.mensagemId)
+  if (!(await reservarAviso(db, { chave, tipo: 'ia_falhou', conversaId: item.id, agora }))) return false
+  if (!(await falhaAindaVale(db, item.mensagemId))) {
+    await liberarAviso(db, chave)
+    return false
+  }
+  const [entrega] = await entregar(db, agora, enviar, [item], {
     chave: () => chave,
     soResponsavel: () => false,
     respeitaSilencio: false,
@@ -268,6 +345,7 @@ async function avisarFalha(
       unreadCount,
     }),
   })
+  return entrega.chegou > 0
 }
 
 // ── Envio da equipe × envio da IA ─────────────────────────────────────────────────────────────────────
