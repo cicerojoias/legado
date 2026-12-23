@@ -32,15 +32,13 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 ## Requisito confirmado pelo Richard (23/12/2026)
 O Pix precisa expirar no provedor após 72 horas da emissão. O cliente deve pedir outro código para pagar depois disso. A mensagem exibida depende do banco. A solução ainda precisa ser escolhida.
 
-O [Checkout online com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) permite configurar o vencimento do pagamento Pix em 72 horas. Validar tarifa da conta e expiração antes de adotar.
+Após a configuração inicial, gerar, acompanhar, confirmar na conversa e vencer cada cobrança pelo sistema, sem operação recorrente no aplicativo do Cícero. Escolha em aberto. A menção a um dia foi uma hipótese de rotação.
+
+O [Checkout online com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) permite configurar o vencimento do pagamento Pix em 72 horas e exige o e-mail do comprador. Validar tarifa da conta e expiração antes de adotar.
 
 Richard priorizou investigar custo zero. Nenhuma opção gratuita confirmada nesta rodada. Tarifas públicas por recebimento, sem validação da condição individual da conta: [Mercado Pago](https://www.mercadopago.com.br/ferramentas-para-vender/check-out) 0,99%, [Efí](https://sejaefi.com.br/tarifas) 1,19%, [AbacatePay](https://www.abacatepay.com/api-pix) R$ 0,80. O [Inter Empresas](https://inter.co/empresas/api-pix/) anuncia integração grátis, mas tarifa recebimentos.
 
-1. Centavos únicos com chave estática não atendem ao vencimento exigido. O código não expira automaticamente e pode ser reutilizado mesmo após pagamento.
-2. Checkout online com Orders, tarifa a confirmar, valor redondo.
-3. Grátis com valor redondo; o atendente confere quando houver dúvida.
-
-**Antes de construir**, validar a identificação das entradas.
+Centavos únicos com chave estática não atendem ao vencimento exigido. O código não expira automaticamente e pode ser reutilizado mesmo após pagamento. Não foi localizada API pública de rotação de chaves no Mercado Pago. A [Efí](https://dev.efipay.com.br/docs/api-pix/endpoints-exclusivos-efi/) permite gerenciar chaves aleatórias, mas trocar uma chave diária afeta todo o lote e não garante 72 h individuais. Comparar diretamente a [cobrança imediata da Efí](https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas/) se outra conta for aceitável.
 
 Resposta do assistente do Mercado Pago (23/12/2026): o [QR de balcão](https://www.mercadopago.com.br/developers/pt/docs/qr-code/overview) é presencial. Não confirmou suporte nem tarifa para envio pelo WhatsApp. Os dois testes sem desconto não garantem a tarifa remota. Alternativas indicadas para venda a distância incluem link de pagamento e [Checkout online](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/overview). Conferir tarifas em Seu negócio > Custos.
 
