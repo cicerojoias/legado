@@ -55,7 +55,8 @@ Resposta do assistente do Mercado Pago (23/12/2026): o [QR de balcão](https://w
 
 ### Regras
 - Confirmar sozinho só com um único pagamento de entrada, aprovado, valor exato, posterior à cobrança e ID ainda não usado (`@unique`). Todo o resto vira "conferir", nunca "recebido"; o ID do comprovante desempata.
-- O código estático não expira. Proposta: reservar cada valor por 7 dias, cobrança válida por 24 h; pagamento de cobrança vencida vira "conferir".
+- Richard escolheu liberar o valor assim que o pagamento for confirmado e vinculado à conversa. Sem confirmação, reservar por 7 dias desde a criação para reduzir confusões com pagamentos atrasados. O código estático não expira.
+- Prazo de confirmação automática a definir. A proposta inicial é de 24 h. Depois desse prazo, encaminhar para conferência, mesmo durante a reserva.
 - Consulta isolada em um módulo, só com cobrança aberta, paginada desde a criação dela.
 - Não criar `Lancamento` automático (decisão separada).
 - Tabela nova com RLS e revoke, backup verificado e ok explícito; token na Vercel também exige ok.
