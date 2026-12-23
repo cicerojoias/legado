@@ -34,7 +34,9 @@ O Pix precisa expirar no provedor após 72 horas da emissão. O cliente deve ped
 
 O [Checkout online com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) permite configurar o vencimento do pagamento Pix em 72 horas. Validar tarifa da conta e expiração antes de adotar.
 
-1. Centavos únicos com chave estática não atendem ao vencimento exigido.
+Richard priorizou investigar custo zero. Nenhuma opção gratuita confirmada nesta rodada. Tarifas públicas por recebimento, sem validação da condição individual da conta: [Mercado Pago](https://www.mercadopago.com.br/ferramentas-para-vender/check-out) 0,99%, [Efí](https://sejaefi.com.br/tarifas) 1,19%, [AbacatePay](https://www.abacatepay.com/api-pix) R$ 0,80. O [Inter Empresas](https://inter.co/empresas/api-pix/) anuncia integração grátis, mas tarifa recebimentos.
+
+1. Centavos únicos com chave estática não atendem ao vencimento exigido. O código não expira automaticamente e pode ser reutilizado mesmo após pagamento.
 2. Checkout online com Orders, tarifa a confirmar, valor redondo.
 3. Grátis com valor redondo; o atendente confere quando houver dúvida.
 
