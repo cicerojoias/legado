@@ -1,6 +1,9 @@
 # Plano: cobrar e confirmar Pix pelo WhatsApp
 
-Status em 23/12/2026: QR dinâmico passou nos testes de R$ 1,39 e R$ 5,00, sem taxa. Uso remoto do QR de balcão sem suporte documentado. Richard exige vencimento real em 72 h. Provedor a definir. Falta o ok do Cícero. Nada construído, nada no banco.
+Resumo: revisão de 23/12/2026. Prioridade de teste: Pix online por Orders na conta CPF. Sem escolha definitiva.
+Os pagamentos sem desconto foram de balcão. A cobrança online de R$ 5 ainda não foi gerada.
+Nada implementado no app ou banco. Falta o e-mail real do comprador para o teste e o ok do Cícero para adoção.
+Seções: objetivo, testes, pendências, riscos, requisitos, revisão e retomada.
 
 ## Objetivo
 O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cícero parar para conferir.
@@ -17,11 +20,11 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - Vem o ID da transação do Pix (`transaction_details.transaction_id`, E2E), o mesmo tipo de código que costuma sair no comprovante.
 - `business_info.sub_unit` veio `money_inflows` nos dois Pix de teste recebidos. **Não provado** que `money_outflows` seja sempre saída: um Pix de R$ 5 (23/12, 15:57 de Recife) veio `money_outflows` com `collector_id` da própria conta. Conferir no extrato.
 
-## Não testado
+## Pendências por caminho
 - **QR dinâmico:** permissão do Mercado Pago para uso fora do balcão e aviso automático (tópico `order`).
-- Pix vindo de outra conta Mercado Pago: transferência interna pode chegar com outro tipo e escapar do filtro (bloqueia a construção).
+- No caminho antigo da chave, transferências internas podem escapar do filtro. No online, testar pelo ID da order inclusive quando o pagador usa Mercado Pago.
 - Aviso automático (webhook) para Pix na chave; a alternativa é consultar enquanto houver cobrança aberta.
-- Cobrança pela API de Orders (0,99% no site do Mercado Pago), que liga o pagamento à cobrança pelo ID.
+- Orders ONLINE: elegibilidade da conta, dados exigidos, tarifa líquida, vencimento e notificações ainda sem teste.
 - O assistente do Mercado Pago não confirmou autorização para substituir o e-mail do comprador pelo da loja ou por endereço gerado. Não presumir que a aceitação técnica autoriza esse uso.
 
 ## Riscos
@@ -44,13 +47,20 @@ Centavos únicos com chave estática não atendem ao vencimento exigido. O códi
 
 Resposta do assistente do Mercado Pago (23/12/2026): o [QR de balcão](https://www.mercadopago.com.br/developers/pt/docs/qr-code/overview) é presencial. Não confirmou suporte nem tarifa para envio pelo WhatsApp. Os dois testes sem desconto não garantem a tarifa remota. Alternativas indicadas para venda a distância incluem link de pagamento e [Checkout online](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/overview). Conferir tarifas em Seu negócio > Custos.
 
-## Construção proposta com o QR dinâmico (não aprovada)
-- Botão **Cobrar Pix** na conversa: valor, gera a cobrança e envia o Copia e Cola. Permissão GERENTE+ lida do banco.
-- Confirmação: webhook próprio do Mercado Pago (tópico `order`), com assinatura `x-signature` (HMAC de `id:{data.id};request-id:{x-request-id};ts:{ts};`), e sempre reconsultar `GET /v1/orders/{id}` antes de marcar como pago. Consulta periódica de reserva só com cobrança aberta.
-- Aviso de pago na conversa e push ao atendente, com ramo próprio em `src/app/sw.ts`.
-- Tabela nova: ID da cobrança `@unique`, valor em centavos, validade, quem gerou; RLS e revoke.
-- Trocar a resposta pronta "Dados do Pix" (`inbox/_components/templates.ts`), que hoje manda a chave.
-- Criar a cobrança com `X-Idempotency-Key`. Os horários da API vêm em -04:00 (Recife = +1 h).
+## Revisão do fluxo proposto (sem aprovação de implementação)
 
-## Teste local
-`scripts/test-pix-mp.mjs` (fora do Git): `consultar` só lê; sem argumento, gera cobrança real de R$ 1 pela Orders. `scripts/test-pix-qr.mjs`: `criar 1.39` e `ver ORD...` para o QR dinâmico.
+**Cenário:** duas soldas de R$ 20 em conversas diferentes. Cada serviço recebe referência própria e valor integral. O pagamento de um só altera o cartão daquela cobrança na conversa correta. A confirmação é interna. Mensagem automática ao cliente, push, CRM ampliado e lançamento financeiro ficam fora da proposta inicial.
+
+1. **Contato e pagador.** O modelo WaContact ainda não tem e-mail. WaConversation referencia contact_id único e o telefone pode faltar. Usar o ID interno, inclusive quando só há identificação da Meta. Proposta de e-mail opcional editável na ficha, obrigatório no formulário online. Mostrar para conferência, permitir usar outro só nesta cobrança se terceiro pagar. Não substituir automaticamente o e-mail do contato nem alterar o histórico. Conferir número reciclado, cadastro duplicado e troca de conversa durante o preenchimento. Definir finalidade, correção, remoção e retenção antes de persistir. Não incluir o campo em listagens gerais, IA, notificações ou logs.
+2. **Emissão.** Confirmar conversa, serviço, valor em centavos, e-mail e prazo antes de gerar. Validar no servidor acesso à conversa e função atual (GERENTE+ é proposta). Uma intenção persistida antes da chamada, referência única sem dados pessoais e mesma X-Idempotency-Key nas tentativas da mesma operação. Tratar dois atendentes, clique duplo e resposta perdida. Exibir pendentes antes de criar outra. Não bloquear dois serviços legítimos de mesmo valor. Na dúvida, consultar e reconciliar antes de repetir.
+3. **Envio separado do pagamento.** Conferir janela de envio do WhatsApp antes de emitir e ao enviar. Usar a trava humana existente em criarRascunhoHumano. Se a Meta falhar, manter a cobrança e permitir reenviar o mesmo código ativo. Não reenviar automaticamente após resposta incerta. Revisar o atalho Dados do Pix e respostas da IA para evitar chave avulsa. Não usar o envio de cobrança para marcar serviço pago, reabrir conversa ou disparar retomada comercial indevida.
+4. **Confirmação.** Validar assinatura do webhook do Mercado Pago conforme documentação vigente, separar do webhook da Meta e reconsultar a order pelo servidor. Conferir ambiente, conta, vínculo, moeda BRL, valor bruto integral e pagamento acreditado. Guardar líquido e taxa separadamente. IDs externos únicos, transição atômica, aviso interno único. Ignorar repetição e evento antigo. Print, valor isolado e mensagem do cliente não confirmam. Tratar devolução posterior e divergência com revisão humana.
+5. **Prazo e recuperação.** Usar expiração do pagamento em 72 h e hora do provedor, armazenar em UTC e mostrar em Recife. Não confundir com a janela de conversa. Consultar pendentes em lotes com limite, recuo e reconciliação final. Falha de consulta mostra verificação pendente. Antes de substituir, conferir se a anterior foi paga no último instante, expirou ou foi cancelada de fato. Se duas forem pagas, alertar sem estornar automaticamente. Definir responsável por revisar pendências e falhas.
+6. **Proteção.** Segredo só no servidor. Propor tabela com RLS e revoke, auditoria sem conteúdo sensível e controle independente de visualizar, editar, emitir e cancelar. Antes de qualquer mudança no banco de produção, obter ok explícito e verificar restauração do backup. Prever desligar novas emissões mantendo a conferência das abertas.
+
+## Retomada e ordem dos testes
+
+1. Richard aceitou em princípio um teste online de R$ 5 com ele como comprador. Falta informar o e-mail real. Não copiar dados pessoais para o plano. Confirmar escopo se ambíguo. Não usar e-mail inventado nem executar os scripts atuais sem revisão. scripts/test-pix-mp.mjs sem argumentos cria cobrança real de R$ 1 e scripts/test-pix-qr.mjs é de balcão. Nenhum deles deve ser disparado como está para este teste.
+2. Revisar documentação e preparar simulação local sem rede. Conferir tipo online, Pix, R$ 5, expiração de 72 h no pagamento e proteção contra duplicação. Só então executar uma emissão autorizada. Entregar código completo, ID e prazo local, aguardar pagamento e consultar bruto, líquido, taxa e status. Se houver erro incerto, parar e reconciliar. Não criar cobrança extra. O teste pago não prova a recusa após 72 h, webhook ou tarifa permanente.
+3. Validar expiração em ambiente de teste, confirmar tarifa da conta e decidir com Richard e Cícero se o custo e coleta de e-mail compensam. Se inviável, reavaliar fornecedor antes de construir. Qualquer novo teste real exige ok.
+4. Após escolha, prototipar com dados fictícios e testar concorrência, duas conversas iguais em valor, pagador diferente, falha de envio, evento duplicado ou atrasado, indisponibilidade e expiração. Depois detalhar migração, permissões, integração e piloto. Sem autorização para banco, permissões, publicação, variáveis, ativação ou outras cobranças.
