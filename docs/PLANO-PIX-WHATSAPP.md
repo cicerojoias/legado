@@ -1,6 +1,6 @@
 # Plano: cobrar e confirmar Pix pelo WhatsApp
 
-Status em 23/12/2026: QR dinâmico passou nos testes de R$ 1,39 e R$ 5,00, sem taxa. Falta o Mercado Pago dizer se ele pode ser enviado pelo WhatsApp; depois, a escolha final do Richard e o ok do Cícero. Nada construído, nada no banco.
+Status em 23/12/2026: QR dinâmico passou nos testes de R$ 1,39 e R$ 5,00, sem taxa. Uso remoto do QR de balcão sem suporte documentado. Faltam a escolha final do Richard e o ok do Cícero. Nada construído, nada no banco.
 
 ## Objetivo
 O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cícero parar para conferir.
@@ -29,14 +29,14 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - Sem identificador, dois Pix de mesmo valor podem ser confundidos, inclusive com venda de balcão.
 - O Access Token dá acesso amplo à conta: só no servidor, nunca no navegador, em log ou no repositório.
 
-## Decisão (Richard, 23/12/2026: centavos; pode ser substituída pelo QR dinâmico, que passou no teste sem taxa e aguarda a permissão do Mercado Pago)
+## Decisão inicial do Richard (23/12/2026), a confirmar
 1. **Escolhida:** grátis na chave, com centavos únicos por cobrança (R$ 350,00 vira R$ 349,98). O valor faz o papel do identificador.
 2. API de Orders, 0,99%, valor redondo.
 3. Grátis com valor redondo; o atendente confere quando houver dúvida.
 
-**Recomendação:** se o Mercado Pago permitir, trocar os centavos pelo QR dinâmico (valor redondo, confirmação pelo ID da cobrança). Ainda não é decisão.
+**Recomendação:** manter os centavos únicos e validar a identificação das entradas antes de construir.
 
-Pergunta pendente para o assistente do Mercado Pago (o Richard vai trazer a resposta): "Uso a API de Orders com type "qr" e modo "dynamic" na minha loja física. Posso enviar esse código Pix ao cliente pelo WhatsApp, para ele pagar a distância? Isso é permitido? Muda a taxa?" Conferir também a taxa em Seu negócio > Custos: o blog deles fala em 0% para a maioria e 0,49% para CNPJ novo com R$ 15 mil ou mais por mês; a conta é de CPF.
+Resposta do assistente do Mercado Pago (23/12/2026): o [QR de balcão](https://www.mercadopago.com.br/developers/pt/docs/qr-code/overview) é presencial. Não confirmou suporte nem tarifa para envio pelo WhatsApp. Os dois testes sem desconto não garantem a tarifa remota. Alternativas indicadas para venda a distância incluem link de pagamento e [Checkout online](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/overview). Conferir tarifas em Seu negócio > Custos.
 
 ## Construção proposta com o QR dinâmico (não aprovada)
 - Botão **Cobrar Pix** na conversa: valor, gera a cobrança e envia o Copia e Cola. Permissão GERENTE+ lida do banco.
