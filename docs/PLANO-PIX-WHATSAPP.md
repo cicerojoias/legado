@@ -22,7 +22,7 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - Pix vindo de outra conta Mercado Pago: transferência interna pode chegar com outro tipo e escapar do filtro (bloqueia a construção).
 - Aviso automático (webhook) para Pix na chave; a alternativa é consultar enquanto houver cobrança aberta.
 - Cobrança pela API de Orders (0,99% no site do Mercado Pago), que liga o pagamento à cobrança pelo ID.
-- E-mail padrão da loja como pagador na Orders.
+- O assistente do Mercado Pago não confirmou autorização para substituir o e-mail do comprador pelo da loja ou por endereço gerado. Não presumir que a aceitação técnica autoriza esse uso.
 
 ## Riscos
 - O painel diz que a API de Payments "será descontinuada em breve"; o guia de migração diz que ela segue ativa, sem recursos novos. Sem data encontrada. Não há equivalente confirmado na Orders para Pix direto na chave.
