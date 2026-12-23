@@ -1,6 +1,6 @@
 # Plano: cobrar e confirmar Pix pelo WhatsApp
 
-Status em 23/12/2026: QR dinâmico passou nos testes de R$ 1,39 e R$ 5,00, sem taxa. Uso remoto do QR de balcão sem suporte documentado. Richard confirmou centavos únicos. Falta o ok do Cícero. Nada construído, nada no banco.
+Status em 23/12/2026: QR dinâmico passou nos testes de R$ 1,39 e R$ 5,00, sem taxa. Uso remoto do QR de balcão sem suporte documentado. Richard exige vencimento real em 72 h. Provedor a definir. Falta o ok do Cícero. Nada construído, nada no banco.
 
 ## Objetivo
 O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cícero parar para conferir.
@@ -29,9 +29,13 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - Sem identificador, dois Pix de mesmo valor podem ser confundidos, inclusive com venda de balcão.
 - O Access Token dá acesso amplo à conta: só no servidor, nunca no navegador, em log ou no repositório.
 
-## Decisão confirmada pelo Richard (23/12/2026)
-1. **Escolhida:** grátis na chave, com centavos únicos por cobrança (R$ 350,00 vira R$ 349,98). O valor faz o papel do identificador.
-2. API de Orders, 0,99%, valor redondo.
+## Requisito confirmado pelo Richard (23/12/2026)
+O Pix precisa expirar no provedor após 72 horas da emissão. O cliente deve pedir outro código para pagar depois disso. A mensagem exibida depende do banco. A solução ainda precisa ser escolhida.
+
+O [Checkout online com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) permite configurar o vencimento do pagamento Pix em 72 horas. Validar tarifa da conta e expiração antes de adotar.
+
+1. Centavos únicos com chave estática não atendem ao vencimento exigido.
+2. Checkout online com Orders, tarifa a confirmar, valor redondo.
 3. Grátis com valor redondo; o atendente confere quando houver dúvida.
 
 **Antes de construir**, validar a identificação das entradas.
@@ -45,21 +49,6 @@ Resposta do assistente do Mercado Pago (23/12/2026): o [QR de balcão](https://w
 - Tabela nova: ID da cobrança `@unique`, valor em centavos, validade, quem gerou; RLS e revoke.
 - Trocar a resposta pronta "Dados do Pix" (`inbox/_components/templates.ts`), que hoje manda a chave.
 - Criar a cobrança com `X-Idempotency-Key`. Os horários da API vêm em -04:00 (Recife = +1 h).
-
-## Centavos únicos — etapas propostas, ainda sem autorização de execução
-
-1. Validar entradas de outra conta Mercado Pago e distinguir saídas no extrato. Testes reais só com ok.
-2. Após aprovação, backup restaurado e verificado, criar tabela de cobranças no banco do sistema. Guardar conversa, atendente, valor original e cobrado, criação, vencimento, fim da reserva, estado e ID do pagamento. Reservar o valor de forma atômica para toda a loja antes de enviar, inclusive com atendentes simultâneos. Sem valor livre, encaminhar para conferência.
-3. Gerar o Copia e Cola na conversa e consultar recebimentos. Virar o dia não libera o valor. Após reutilização, um Pix antigo pode parecer novo. Se houver cobrança anterior sem pagamento para o mesmo valor, exigir conferência pelo comprovante e E2E antes da baixa.
-4. Testar concorrência, virada de dia, atraso, reuso e duplicidade com dados simulados antes da ativação aprovada.
-
-### Regras
-- Confirmar sozinho só com um único pagamento de entrada, aprovado, valor exato, posterior à cobrança e ID ainda não usado (`@unique`). Todo o resto vira "conferir", nunca "recebido"; o ID do comprovante desempata.
-- Richard escolheu liberar o valor assim que o pagamento for confirmado e vinculado à conversa. Sem confirmação, reservar por 7 dias desde a criação para reduzir confusões com pagamentos atrasados. O código estático não expira.
-- Richard escolheu 3 dias (72 h desde a criação) para confirmação automática. Depois disso, o atendente pode gerar outro Pix com valor livre. A reserva original continua até completar 7 dias ou até a confirmação do pagamento. Pagamento tardio pelo código antigo exige conferência.
-- Consulta isolada em um módulo, só com cobrança aberta, paginada desde a criação dela.
-- Não criar `Lancamento` automático (decisão separada).
-- Tabela nova com RLS e revoke, backup verificado e ok explícito; token na Vercel também exige ok.
 
 ## Teste local
 `scripts/test-pix-mp.mjs` (fora do Git): `consultar` só lê; sem argumento, gera cobrança real de R$ 1 pela Orders. `scripts/test-pix-qr.mjs`: `criar 1.39` e `ver ORD...` para o QR dinâmico.
