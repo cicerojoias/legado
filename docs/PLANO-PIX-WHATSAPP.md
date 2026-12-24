@@ -48,6 +48,14 @@ Centavos únicos com chave estática não atendem ao vencimento exigido. O códi
 
 Resposta do assistente do Mercado Pago (23/12/2026): o [QR de balcão](https://www.mercadopago.com.br/developers/pt/docs/qr-code/overview) é presencial. Não confirmou suporte nem tarifa para envio pelo WhatsApp. Os dois testes sem desconto não garantem a tarifa remota. Alternativas indicadas para venda a distância incluem link de pagamento e [Checkout online](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/overview). Conferir tarifas em Seu negócio > Custos.
 
+## Atendimento pelo WhatsApp
+
+Mensagem aprovada para quando faltar o e-mail do comprador no Pix online do Mercado Pago
+
+> Me passa seu e-mail, por favor? 😊 É para gerar o seu Pix pelo Mercado Pago.
+
+Se o e-mail já estiver na ficha e o comprador for o mesmo, o atendente confere o endereço no formulário sem pedir de novo. Se houver dúvida sobre a identidade ou se o cliente indicar uma mudança, pedir o endereço atual sem revelar o anterior. Se outra pessoa for pagar, usar o e-mail dela só naquela cobrança. Não prometer envio de comprovante nem apresentar o pedido como cadastro obrigatório na loja.
+
 ## Revisão do fluxo proposto (sem aprovação de implementação)
 
 **Cenário:** duas soldas de R$ 20 em conversas diferentes. Cada serviço recebe referência própria e valor integral. O pagamento de um só altera o cartão daquela cobrança na conversa correta. A confirmação é interna. Mensagem automática ao cliente, push, CRM ampliado e lançamento financeiro ficam fora da proposta inicial.
