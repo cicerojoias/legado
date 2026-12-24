@@ -2,7 +2,7 @@
 
 Resumo: 24/12/2026. Fornecedor escolhido: Mercado Pago (Orders), com ok do Cícero. Banco e integração autorizados pelo Richard.
 O QR de balcão de R$ 5 não teve desconto. No online, a tarifa foi de R$ 0,05.
-Servidor pronto e testado na ramificação `pix-whatsapp`. Produção sem mudança: falta aplicar o SQL, fazer as telas e publicar.
+Núcleo da cobrança pronto e testado localmente na ramificação `pix-whatsapp`. Produção sem mudança: faltam as ações com permissão, as telas, o SQL e a publicação.
 Seções: objetivo, testes, pendências, riscos, requisitos, atendimento, experiência no celular, revisão do fluxo e das prévias, retomada.
 
 ## Objetivo
@@ -35,15 +35,19 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 **Pronto na ramificação `pix-whatsapp`, sem publicar:**
 - `prisma/sql/pix-cobrancas.sql`: `wa_contacts.nome_personalizado`, `wa_fichas` (e-mail e resumo) e `pix_cobrancas`, com RLS e sem acesso público. Também amplia a regra `wa_messages_automatica_chk`, que recusaria as mensagens do Pix. Ida, volta e reaplicação ensaiadas na cópia do backup `cicero-joias-public-20261224-antes-pix.dump` (26 tabelas, contagens iguais às da produção).
 - `src/lib/pix/`: emissão, conferência, envio, cancelamento, "Entendi" e confirmação ao cliente. O histórico fica no contato e sobrevive a limpar ou excluir a conversa.
-- `/api/pix/webhook`: aviso do Mercado Pago com assinatura (o `data.id` entra em minúsculas na conta). O aviso só dispara a consulta; quem confirma é o pedido no provedor. O cron de 1 min confere de qualquer jeito.
+- `/api/pix/webhook`: aviso do Mercado Pago com assinatura (aceita o `data.id` em maiúsculas ou minúsculas, porque a documentação diverge). O aviso só dispara a consulta; quem confirma é o pedido no provedor. O cron de 1 min confere de qualquer jeito.
 - Cobrança enviada não entra em "Retomar" nem sugere "Finalizar" enquanto aberta. O código Pix não vai para a IA.
-- Teste: `scripts/test-pix.ts` (24 casos, provedor e Meta simulados).
+- Teste: `scripts/test-pix.ts` (25 casos, provedor e Meta simulados).
 
 **Variáveis (só na Vercel e `.env.local`):** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` (sem ela o webhook recusa tudo), `PIX_COBRANCA_CONVERSAS` (ausente = ninguém emite; ids ou `todos`), `PIX_AVISO_FORA_24H=1` (libera o modelo da Meta, que pode ter custo).
 
 **Texto ajustado:** o resumo diz "Segue o Pix para pagamento: solda de corrente." O serviço é texto livre, e "da/do" sairia errado em parte dos casos.
 
-**Falta:** telas (botão da ficha, ficha, cobrar, faixa, pílulas), aplicar o SQL, cadastrar variáveis e webhook, piloto na conversa do Richard e publicar. Cada passo em produção com ok próprio.
+**Falta, nesta ordem:**
+1. Ações do servidor: `exigirGerente`, limite por pessoa, Zod, cobrança conferida contra o contato, limpeza de `servico` (quebra de linha e asterisco) e leitura e edição da ficha.
+2. Telas: botão da ficha, ficha, cobrar, faixa e pílulas. Buscar cobranças pelo contato, não pela conversa. O estado vem pela atualização periódica da conversa, porque a tabela é fechada ao Realtime. Com Pix aberto, "Dados do Pix" e a IA não podem oferecer a chave avulsa.
+3. Decidir por quanto tempo guardar o e-mail. Impede ativar, não programar.
+4. Aplicar o SQL uma vez, no fim, com backup novo conferido. Variáveis, webhook, piloto na conversa do Richard e publicação, cada um com ok próprio. Não enviar a ramificação antes: uma prévia na Vercel usaria um banco sem as colunas.
 
 **Prazo e tarifa, o que já se sabe:** um Pix antigo de 24 h desta conta (checkout do Mercado Livre) virou `cancelled/expired` 4 min após o prazo. Não prova a recusa do banco em Orders. A tarifa de R$ 0,05 em R$ 5 é compatível com os 0,99% públicos, mas não os confirma. O app grava bruto, líquido e tarifa de cada pagamento.
 
@@ -53,9 +57,9 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - O Access Token dá acesso amplo à conta: só no servidor, nunca no navegador, em log ou no repositório.
 
 ## Requisito confirmado pelo Richard (23/12/2026)
-O Pix precisa expirar no provedor após 72 horas da emissão. O cliente deve pedir outro código para pagar depois disso. A mensagem exibida depende do banco. A solução ainda precisa ser escolhida.
+O Pix precisa expirar no provedor após 72 horas da emissão. O cliente deve pedir outro código para pagar depois disso. A mensagem exibida depende do banco. Solução escolhida em 24/12/2026: Mercado Pago.
 
-Após a configuração inicial, gerar, acompanhar, confirmar na conversa e vencer cada cobrança pelo sistema, sem operação recorrente no aplicativo do Cícero. Escolha em aberto. A menção a um dia foi uma hipótese de rotação.
+Após a configuração inicial, gerar, acompanhar, confirmar na conversa e vencer cada cobrança pelo sistema, sem operação recorrente no aplicativo do Cícero. A menção a um dia foi uma hipótese de rotação.
 
 O [Checkout online com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) permite configurar o vencimento do pagamento Pix em 72 horas e exige o e-mail do comprador. Validar tarifa da conta e expiração antes de adotar.
 
