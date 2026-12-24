@@ -11,6 +11,8 @@ import { assinaturaValida } from '@/lib/pix/mercado-pago'
 export async function POST(req: NextRequest) {
   const dataId = req.nextUrl.searchParams.get('data.id')
   if (!assinaturaValida({ assinatura: req.headers.get('x-signature'), requestId: req.headers.get('x-request-id'), dataId })) {
+    // O cron confere mesmo assim, então este log é o único sinal de segredo errado.
+    console.warn('[pix/webhook] assinatura recusada')
     return Response.json({ error: 'Não autorizado' }, { status: 401 })
   }
   const cobranca = await prisma.pixCobranca.findUnique({ where: { order_id: dataId!.toUpperCase() }, select: { id: true } })

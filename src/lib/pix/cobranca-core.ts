@@ -64,7 +64,7 @@ export type ResultadoCriar =
   | { ok: false; motivo: 'ja_aberta'; abertas: PixCobranca[] }
 
 export async function criarCobranca(
-  db: PrismaClient, p: PedidoCobranca, usuarioId: string, deps: Pick<DepsPix, 'criarOrder'>, agora = new Date(),
+  db: PrismaClient, p: PedidoCobranca, usuarioId: string, deps: Pick<DepsPix, 'criarOrder' | 'lerOrder' | 'lerTaxa'>, agora = new Date(),
 ): Promise<ResultadoCriar> {
   if (!emissaoLiberada(p.conversationId)) return { ok: false, motivo: 'nao_liberada' }
 
@@ -102,9 +102,14 @@ export async function criarCobranca(
   if (intencao.cobranca.estado !== 'criando') return intencao
 
   try {
+    // Pedido já existe, mas veio sem código: repetir a emissão devolveria a mesma resposta vazia. Consulta.
+    if (intencao.cobranca.order_id) return await emPreparo(db, p.id, deps, agora)
     const o = await deps.criarOrder({ id: p.id, valorCentavos: p.valorCentavos, email: p.email })
     if (o.totalCentavos !== p.valorCentavos || o.referencia !== p.id) throw new ErroMercadoPago(422, 'resposta_divergente')
-    if (!o.codigo || !o.expiraEm) throw new ErroMercadoPago(null, 'sem_codigo') // ainda processando: tentar de novo traz a mesma
+    if (!o.codigo || !o.expiraEm) {
+      await db.pixCobranca.updateMany({ where: { id: p.id, estado: 'criando' }, data: { order_id: o.id, proxima_consulta_em: new Date(agora.getTime() + MIN) } })
+      return await emPreparo(db, p.id, deps, agora)
+    }
     await db.pixCobranca.updateMany({
       where: { id: p.id, estado: 'criando' },
       data: { estado: 'pendente', order_id: o.id, codigo: o.codigo, expira_em: o.expiraEm, proxima_consulta_em: new Date(agora.getTime() + 2 * MIN) },
@@ -114,10 +119,20 @@ export async function criarCobranca(
     if (!(e instanceof ErroMercadoPago)) throw e
     console.error('[pix] emissão não concluída', { cobrancaId: p.id, status: e.status, codigo: e.codigo })
     // Incerta fica em "criando": tentar de novo repete o mesmo id. Ninguém viu o código, então não há como ser paga.
-    if (e.incerto) return { ok: false, motivo: 'incerto' }
+    if (e.incerto) {
+      // Toque duplo: esta tentativa pode ter falhado e a outra, concluído.
+      const atual = await db.pixCobranca.findUniqueOrThrow({ where: { id: p.id } })
+      return atual.codigo ? { ok: true, cobranca: atual } : { ok: false, motivo: 'incerto' }
+    }
     await db.pixCobranca.updateMany({ where: { id: p.id, estado: 'criando' }, data: { estado: 'falhou', detalhe: e.codigo, proxima_consulta_em: null } })
     return { ok: false, motivo: 'recusada' }
   }
+}
+
+async function emPreparo(db: PrismaClient, id: string, deps: Pick<DepsPix, 'lerOrder' | 'lerTaxa'>, agora: Date): Promise<ResultadoCriar> {
+  const c = await reconciliar(db, id, deps, agora)
+  if (c?.codigo) return { ok: true, cobranca: c }
+  return { ok: false, motivo: c?.estado === 'criando' ? 'incerto' : 'recusada' }
 }
 
 // ── Conferir no provedor ─────────────────────────────────────────────────────────────────────────────
@@ -159,7 +174,8 @@ function podeMudar(c: PixCobranca, para: Leitura['estado']): boolean {
 function proximaConsulta(c: PixCobranca, estado: string, agora: Date, semTaxa: boolean): Date | null {
   const em = (ms: number) => new Date(agora.getTime() + ms)
   if (estado === 'pendente' || estado === 'criando') {
-    const expira = c.expira_em?.getTime() ?? 0
+    if (!c.expira_em) return em(agora.getTime() - c.created_at.getTime() < HORA ? MIN : HORA)
+    const expira = c.expira_em.getTime()
     if (agora.getTime() >= expira) return em(agora.getTime() - expira < 24 * HORA ? 5 * MIN : HORA)
     const idade = agora.getTime() - c.created_at.getTime()
     return new Date(Math.min(agora.getTime() + (idade < HORA ? 2 * MIN : idade < 24 * HORA ? 10 * MIN : 30 * MIN), expira + MIN))
@@ -191,17 +207,22 @@ export async function reconciliar(
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM public.pix_cobrancas WHERE id = ${id} FOR UPDATE`
     const c = await tx.pixCobranca.findUniqueOrThrow({ where: { id } })
-    const muda = c.estado !== lido.estado && podeMudar(c, lido.estado)
+    const codigo = c.codigo ?? order.codigo
+    const expira_em = c.expira_em ?? order.expiraEm
+    // Sem código ou vencimento ainda não há o que enviar: segue em preparo.
+    const incompleta = lido.estado === 'pendente' && (!codigo || !expira_em)
+    const muda = c.estado !== lido.estado && !incompleta && podeMudar(c, lido.estado)
     const estado = muda ? lido.estado : c.estado
     const salva = await tx.pixCobranca.update({
       where: { id },
       data: {
+        codigo, expira_em,
         ...(muda ? { estado, detalhe: lido.detalhe } : {}),
         ...(muda && estado === 'pago' ? { pago_em: taxa?.aprovadoEm ?? agora, pago_centavos: order.pagoCentavos, visto_em: null, visto_por: null } : {}),
         // Devolução ou divergência depois do "Entendi" precisa voltar a aparecer.
         ...(muda && estado === 'revisar' ? { visto_em: null, visto_por: null } : {}),
         ...(taxa && c.liquido_centavos === null ? { liquido_centavos: taxa.liquidoCentavos, taxa_centavos: taxa.taxaCentavos } : {}),
-        proxima_consulta_em: proximaConsulta(c, estado, agora, !taxa && c.liquido_centavos === null),
+        proxima_consulta_em: proximaConsulta({ ...c, expira_em }, estado, agora, !taxa && c.liquido_centavos === null),
       },
     })
     if (muda) await registrar(tx, `PIX_${estado.toUpperCase()}`, c, null, { de: c.estado, provedor: lido.detalhe })

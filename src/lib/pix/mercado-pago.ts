@@ -138,8 +138,8 @@ export async function lerTaxa(referencia: string): Promise<TaxaPix | null> {
 }
 
 /**
- * Assinatura do aviso do Mercado Pago. O `data.id` vem em maiúsculas, mas entra em minúsculas na conta (documentação
- * de notificações da Orders). Sem segredo configurado, recusa sempre: o cron confere as cobranças de qualquer jeito.
+ * Assinatura do aviso do Mercado Pago. Uma página da documentação manda usar o `data.id` em minúsculas e a da Orders
+ * não fala disso: vale nas duas formas (as duas exigem o segredo). Sem segredo configurado, recusa sempre: o cron confere as cobranças de qualquer jeito.
  */
 export function assinaturaValida(h: { assinatura: string | null; requestId: string | null; dataId: string | null }): boolean {
   const segredo = process.env.MP_WEBHOOK_SECRET?.trim()
@@ -151,8 +151,9 @@ export function assinaturaValida(h: { assinatura: string | null; requestId: stri
   const ts = partes.get('ts')
   const v1 = partes.get('v1')
   if (!ts || !v1) return false
-  const texto = `id:${h.dataId.toLowerCase()};${h.requestId ? `request-id:${h.requestId};` : ''}ts:${ts};`
-  const esperado = createHmac('sha256', segredo).update(texto).digest()
   const recebido = Buffer.from(v1, 'hex')
-  return recebido.length === esperado.length && timingSafeEqual(esperado, recebido)
+  return [h.dataId.toLowerCase(), h.dataId].some((id) => {
+    const esperado = createHmac('sha256', segredo).update(`id:${id};${h.requestId ? `request-id:${h.requestId};` : ''}ts:${ts};`).digest()
+    return recebido.length === esperado.length && timingSafeEqual(esperado, recebido)
+  })
 }
