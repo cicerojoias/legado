@@ -63,7 +63,7 @@ const simulados = {
     const r = { back: () => ir('/inbox'), push: ir, replace: ir, refresh() {}, prefetch() {} }
     export const useRouter = () => r; export const notFound = () => { throw new Error('404') }; export const redirect = ir`,
   'next/link': `import React from 'react'; export default ({ prefetch, ...p }) => <a {...p} />`,
-  'next/dynamic': `export default (_, o) => o?.loading ?? (() => null)`,
+  'next/dynamic': `import React, { lazy, Suspense } from 'react'; export default (f, o) => { const L = lazy(() => f().then((m) => ({ default: m.default ?? m }))); return (p) => <Suspense fallback={o?.loading?.({}) ?? null}><L {...p} /></Suspense> }`,
   '@/lib/permissoes': `export const getPermissoes = async () => ({ role: 'SUPER_ADMIN', lojaAutorizada: 'SANTA_RITA', isSuperAdmin: true, isAdmin: true, isGerente: true, isLoading: false })`,
   '@/lib/server-timing': `export const createServerTiming = () => ({ measure: (_, p) => p, log() {} })`,
   '@/lib/whatsapp/responsavel': `export const responsavelEfetivo = async () => null`,
@@ -142,10 +142,11 @@ try {
       conferir(m.sobraDocumento === 0 && m.rolados.length === 0 && m.cabecalho >= 0 && m.caixaTopo > 0 && m.caixaFim <= m.navTopo + 0.5 && m.historicoRola, `dvh+${erro} ${width}px ${nome}`, m)
     }
     const ir = (r) => pagina.evaluate((x) => window.ir(x), r)
-    const notas = () => pagina.click('[aria-controls="conversation-notes-panel"]')
+    const abrirFicha = async () => { await pagina.click('[data-abrir-ficha]'); await pagina.click('[data-secao=notas] > button'); await pagina.waitForSelector('[data-nota]') }
+    const fecharFicha = async () => { await pagina.click('[aria-label="Voltar para a conversa"]'); await pagina.waitForSelector('[data-ficha]', { state: 'detached' }) }
     await ir('/inbox/a'); await passo('abrir')
-    await notas(); await passo('notas abertas')
-    await notas(); await passo('notas fechadas')
+    await abrirFicha(); await passo('ficha aberta')
+    await fecharFicha(); await passo('ficha fechada')
     await ir('/inbox'); await pagina.waitForSelector('main .message-bubble-item', { state: 'detached' })
     await ir('/inbox/a'); await passo('reabrir')
     await ir('/inbox/b'); await pagina.waitForSelector('text=Cliente b'); await passo('trocar')
