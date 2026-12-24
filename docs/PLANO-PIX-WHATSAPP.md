@@ -37,7 +37,7 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - `src/lib/pix/`: emissão, conferência, envio, cancelamento, "Entendi" e confirmação ao cliente. O histórico fica no contato e sobrevive a limpar ou excluir a conversa.
 - `/api/pix/webhook`: aviso do Mercado Pago com assinatura (aceita o `data.id` em maiúsculas ou minúsculas, porque a documentação diverge). O aviso só dispara a consulta; quem confirma é o pedido no provedor. O cron de 1 min confere de qualquer jeito.
 - Cobrança enviada não entra em "Retomar" nem sugere "Finalizar" enquanto aberta. O código Pix não vai para a IA.
-- Teste: `scripts/test-pix.ts` (34 casos, provedor e Meta simulados).
+- Teste: `scripts/test-pix.ts` (35 casos, provedor e Meta simulados).
 
 **Variáveis (só na Vercel e `.env.local`):** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` (sem ela o webhook recusa tudo), `PIX_COBRANCA_CONVERSAS` (ausente = ninguém emite; ids ou `todos`), `PIX_AVISO_FORA_24H=1` (libera o modelo da Meta, que pode ter custo).
 
@@ -51,10 +51,10 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - Até duas cobranças aparecem na conversa. Com três ou mais, a primeira e "Ver mais" (`MAX_NA_FAIXA`). Aguarda a opinião do Richard.
 - Com Pix aberto, o Assistente e o atalho `/pix` não oferecem a chave avulsa.
 
-**Teste do app real (fora do git):** `scripts/tela-pix/` compila e roda o app com o banco local `pix_tela`, dados fictícios, login, Mercado Pago e Meta simulados e rede externa bloqueada. Usar `node scripts/tela-pix/ambiente.mjs build|falsos|start` e `conferir.sh <pasta> 320 390 430`, depois `extras`. `scripts/test-pix-acoes.mjs` testa as ações. Não cobre o Realtime do Supabase, o service worker nem a resposta real dos provedores: ficam para o piloto.
+**Teste do app real (fora do git):** `scripts/tela-pix/` compila e roda o app com o banco local `pix_tela`, dados fictícios, login, Mercado Pago e Meta simulados e rede externa bloqueada. Usar `node scripts/tela-pix/ambiente.mjs build|falsos|start` e `conferir.sh <pasta> 320 390 430`, depois `extras`. Com `TELA_PIX=desligado` no `start`, a parte `desligado` confere o app como vai ao ar primeiro (sem token e sem conversas liberadas). `scripts/test-pix-acoes.mjs` testa as ações. Não cobre o Realtime do Supabase, o service worker nem a resposta real dos provedores: ficam para o piloto.
 
 **Falta, nesta ordem:**
-1. Decidir por quanto tempo guardar o e-mail. Impede ativar, não programar.
+1. Decidir por quanto tempo guardar o e-mail. **Impede publicar**: a ficha já grava e-mail mesmo com a cobrança desligada.
 2. Aplicar o SQL uma vez, no fim, com backup novo conferido. Variáveis, webhook, piloto na conversa do Richard e publicação, cada um com ok próprio. Não enviar a ramificação antes: uma prévia na Vercel usaria um banco sem as colunas.
 
 **Prazo e tarifa, o que já se sabe:** um Pix antigo de 24 h desta conta (checkout do Mercado Livre) virou `cancelled/expired` 4 min após o prazo. Não prova a recusa do banco em Orders. A tarifa de R$ 0,05 em R$ 5 é compatível com os 0,99% públicos, mas não os confirma. O app grava bruto, líquido e tarifa de cada pagamento.
