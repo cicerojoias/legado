@@ -91,7 +91,7 @@ Copie o código abaixo e cole na opção Pix Copia e Cola do seu banco. 😊
 
 **Confirmado — aviso automático ao cliente (24/12/2026).** Após verificar o crédito integral no Mercado Pago, enviar uma confirmação por cobrança. Dentro da janela de 24 h, usar mensagem livre. Fora dela, usar apenas modelo aprovado em português do Brasil e com eventual custo autorizado. Se indisponível, manter o crédito confirmado e sinalizar o aviso pendente internamente. Não apagar perguntas pendentes, não marcar como resposta humana e não reenviar às cegas em caso de falha incerta.
 
-**Modelo proposto para a Meta.** Nome `confirmacao_pix_recebido`, categoria solicitada Utilidade, idioma `pt_BR`. Exemplo de valor para {{1}} com duas casas decimais, como 20,00. Consulta em 24/12/2026 encontrou dois modelos na conta, nenhum de confirmação de Pix. Submissão pendente.
+**Modelo cadastrado na Meta em 24/12/2026.** Nome `confirmacao_pix_recebido`, categoria solicitada Utilidade, idioma `pt_BR`. Exemplo de valor para {{1}} com duas casas decimais, como 20,00. Consulta após o cadastro confirmou o texto abaixo, categoria UTILITY e status PENDING (em análise). Conferir aprovação antes da integração. Envio automático ainda inativo.
 
 ```text
 *Cícero Joias 💚*
