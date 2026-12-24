@@ -62,7 +62,9 @@ Se o e-mail já estiver na ficha e o comprador for o mesmo, o atendente confere 
 
 **Confirmado — serviço ou produto opcional.** Usar o rótulo “Serviço ou produto (opcional)”. Deixar o campo em branco não impede gerar o Pix.
 
-**Em aberto — formulário.** A proposta é usar um painel que sobe da parte inferior, como em Orçamento. Mostrar contato, valor, serviço, e-mail do comprador e validade de 72 horas. Com os dados completos, oferecer Gerar Pix com o valor no botão e deixar o envio para uma ação separada.
+**Em aberto — formulário.** A proposta é usar um painel que sobe da parte inferior, como em Orçamento. Mostrar contato, valor, serviço, e-mail do comprador e validade de 72 horas. Com os dados completos, oferecer Gerar Pix com o valor no botão.
+
+**Confirmado — gerar, visualizar e enviar.** Gerar o Pix abre uma prévia para o atendente conferir contato, valor, serviço (se informado) e vencimento. Mostrar “Pix gerado · ainda não enviado”, com “Enviar pelo WhatsApp” como ação principal e “Copiar código” como alternativa. Só enviar após o toque do atendente. Se o envio falhar, reutilizar a mesma cobrança ativa conforme o item 3.
 
 **Confirmado — sugestão de e-mail.** Após solicitar o e-mail, detectar o endereço na resposta do cliente na mesma conversa. Mostrar a sugestão e preencher a cobrança somente quando o atendente confirmar. Manter a digitação manual disponível. A confirmação não gera Pix nem salva o endereço na ficha.
 
