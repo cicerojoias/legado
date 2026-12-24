@@ -58,7 +58,9 @@ Se o e-mail já estiver na ficha e o comprador for o mesmo, o atendente confere 
 
 ## Planejamento da experiência no celular
 
-**Em aberto — onde começar a cobrança.** O clipe já reúne Anexar arquivo, Portfólio e Orçamento. A sugestão é colocar **Cobrar Pix** logo após Orçamento. São dois toques para abrir o formulário, sem reduzir a área de digitação. Comparar com um botão fixo ao lado do campo e uma ação no orçamento. O botão fixo ocupa espaço em todas as conversas. A ação no orçamento exige outra entrada para serviços combinados por mensagem.
+**Confirmado — onde começar a cobrança.** Colocar **Cobrar Pix** no menu do clipe, logo após Orçamento. São dois toques para abrir o formulário, sem reduzir a área de digitação. Foram descartados o botão fixo na barra, pelo espaço ocupado, e o acesso exclusivo pelo orçamento, que deixaria de fora serviços combinados por mensagem.
+
+**Em aberto — formulário.** A proposta é usar um painel que sobe da parte inferior, como em Orçamento. Mostrar contato, valor, serviço, e-mail do comprador e validade de 72 horas. Com os dados completos, oferecer Gerar Pix com o valor no botão e deixar o envio para uma ação separada.
 
 **Proposta para avaliar.** Na conversa sobre uma solda de R$ 20, abrir o formulário preserva o rascunho. Mostrar o contato e eventuais cobranças em aberto antes da emissão. Se já houver uma solda de R$ 20, permitir consultar a cobrança e distinguir outro serviço legítimo. Abrir o formulário não gera nem envia Pix. Se faltar e-mail, permitir preparar a mensagem aprovada e retomar o valor e o serviço na mesma conversa.
 
