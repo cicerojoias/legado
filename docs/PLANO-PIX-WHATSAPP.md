@@ -2,7 +2,7 @@
 
 Resumo: 24/12/2026. Fornecedor escolhido: Mercado Pago (Orders), com ok do Cícero. Banco e integração autorizados pelo Richard.
 O QR de balcão de R$ 5 não teve desconto. No online, a tarifa foi de R$ 0,05.
-Núcleo da cobrança pronto e testado localmente na ramificação `pix-whatsapp`. Produção sem mudança: faltam as ações com permissão, as telas, o SQL e a publicação.
+Núcleo, ações, telas e ficha prontos e testados localmente na ramificação `pix-whatsapp` (v0.21.51, sem push). Produção sem mudança: faltam a revisão pedida pelo Richard, o SQL e a publicação.
 Seções: objetivo, testes, pendências, riscos, requisitos, atendimento, experiência no celular, revisão do fluxo e das prévias, retomada.
 
 ## Objetivo
@@ -54,9 +54,15 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 **Teste do app real (fora do git):** `scripts/tela-pix/` compila e roda o app com o banco local `pix_tela`, dados fictícios, login, Mercado Pago e Meta simulados e rede externa bloqueada. Usar `node scripts/tela-pix/ambiente.mjs build|falsos|start` e `conferir.sh <pasta> 320 390 430`, depois `extras`. Com `TELA_PIX=desligado` no `start`, a parte `desligado` confere o app como vai ao ar primeiro (sem token e sem conversas liberadas). `scripts/test-pix-acoes.mjs` testa as ações. Não cobre o Realtime do Supabase, o service worker nem a resposta real dos provedores: ficam para o piloto.
 
 **Falta, nesta ordem:**
-1. Aplicar o SQL uma vez, no fim, com backup novo conferido. Variáveis, webhook, piloto na conversa do Richard e publicação, cada um com ok próprio. Não enviar a ramificação antes: uma prévia na Vercel usaria um banco sem as colunas.
+1. Revisar, em chat novo, tudo o que foi feito (pedido do Richard em 24/12/2026).
+2. Backup novo da produção (só leitura), restauração conferida neste computador e ensaio do SQL na cópia. Autorizado pelo Richard em 24/12/2026, depois da revisão. Usar `scripts/backup-producao.sh` (fora do git).
+3. Aplicar o SQL uma vez, no fim, com backup novo conferido. Variáveis, webhook, piloto na conversa do Richard e publicação, cada um com ok próprio. Não enviar a ramificação antes: uma prévia na Vercel usaria um banco sem as colunas.
 
 **Confirmado em 24/12/2026 — prazo do e-mail.** O e-mail da ficha fica guardado até alguém apagar, sem limpeza automática. Motivo do Richard: é a base de um mini CRM e pode servir para campanhas. Limites: apagar na ficha não apaga o `email_pagador` das cobranças já feitas, que fica no histórico de cada Pix. O texto aprovado pede o e-mail só para gerar o Pix, então ter o endereço guardado não vale como aceite para campanha. Nunca usar em campanha o e-mail de quem pagou no lugar do cliente. Sem campanha planejada: o Richard decidiu não registrar aceite na ficha agora. Se um dia houver campanha, pedir o aceite antes.
+
+**Limites conhecidos:** se a Meta aceitar um reenvio e recusar depois, a tela pode dizer "não enviado" mesmo com o primeiro código entregue. O `.next` desta pasta foi compilado com chaves falsas: recompilar antes de `npm start`.
+
+**Sem opinião do Richard ainda:** dois Pix recebidos na mesma conversa, "Ver mais" com três ou mais, notas só na ficha e o texto do resumo.
 
 **Prazo e tarifa, o que já se sabe:** um Pix antigo de 24 h desta conta (checkout do Mercado Livre) virou `cancelled/expired` 4 min após o prazo. Não prova a recusa do banco em Orders. A tarifa de R$ 0,05 em R$ 5 é compatível com os 0,99% públicos, mas não os confirma. O app grava bruto, líquido e tarifa de cada pagamento.
 
