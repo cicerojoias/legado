@@ -59,6 +59,10 @@ model User {
   sugestoes_avaliadas   WaSugestao[]         @relation("sugestao_avaliada_por")
   sugestoes_fechadas    WaSugestao[]         @relation("sugestao_fechada_por")
   assuntos_liberados    WaPlacarAssunto[]
+  pix_criados           PixCobranca[]        @relation("pix_criado_por")
+  pix_cancelados        PixCobranca[]        @relation("pix_cancelado_por")
+  pix_vistos            PixCobranca[]        @relation("pix_visto_por")
+  fichas_editadas       WaFicha[]
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -233,17 +237,21 @@ model Log {
 // ─── WhatsApp ────────────────────────────────────────────────────────────────
 
 model WaContact {
-  id           String   @id @default(uuid())
+  id                 String   @id @default(uuid())
   // Todo contato tem telefone ou meta_user_id (CHECK em prisma/sql/cliente-sem-telefone.sql)
-  phone        String?  @unique // "5583911800251" (sem + e sem espaços); null = a Meta não informou
-  name         String? // nome que a Meta retorna
-  wa_id        String?  @unique // igual ao telefone
-  meta_user_id String?  @unique // ID do cliente para a loja (BSUID), ex.: "BR.123"
-  username     String? // nome de usuário no WhatsApp, sem @
-  created_at   DateTime @default(now())
-  updated_at   DateTime @updatedAt
+  phone              String?  @unique // "5583911800251" (sem + e sem espaços); null = a Meta não informou
+  name               String? // nome que a Meta retorna
+  wa_id              String?  @unique // igual ao telefone
+  meta_user_id       String?  @unique // ID do cliente para a loja (BSUID), ex.: "BR.123"
+  username           String? // nome de usuário no WhatsApp, sem @
+  // Nome dado pela equipe, só para as telas. Nunca vai ao cliente nem à IA; o webhook só mexe em `name`.
+  nome_personalizado String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
 
   conversations WaConversation[]
+  ficha         WaFicha?
+  cobrancas     PixCobranca[]
 
   @@map("wa_contacts")
 }
@@ -288,6 +296,7 @@ model WaConversation {
   promessas          WaPromessa[]
   silencios          WaSilencio[]
   sugestoes          WaSugestao[]
+  cobrancas          PixCobranca[]
 
   @@index([last_message_at(sort: Desc)])
   @@index([status])
@@ -328,9 +337,13 @@ model WaMessage {
 
   // R5: menu | boas_vindas | resposta_ia | vou_verificar | loja_fechada. Nulo = pessoa, cliente ou mensagem
   // anterior à C (nessas, sent_by 'ai' = menu). Só 'resposta_ia' limpa o selo "Aguardando".
+  // Pix: pix_resumo | pix_codigo (enviados por uma pessoa, com sent_by) | pix_confirmado (aviso automático).
   automatica String?
 
-  sugestoes WaSugestao[]
+  sugestoes   WaSugestao[]
+  pix_resumos PixCobranca[] @relation("pix_resumo")
+  pix_codigos PixCobranca[] @relation("pix_codigo")
+  pix_avisos  PixCobranca[] @relation("pix_aviso")
 
   @@index([conversation_id, timestamp(sort: Desc)])
   @@map("wa_messages")
@@ -582,4 +595,74 @@ model WaPlacarAssunto {
 
   @@index([liberado_por])
   @@map("wa_placar_assuntos")
+}
+
+// Ficha do cliente (docs/PLANO-PIX-WHATSAPP.md). Separada do contato: e-mail e resumo não entram em listas nem no Realtime.
+model WaFicha {
+  contact_id     String    @id
+  contact        WaContact @relation(fields: [contact_id], references: [id], onDelete: Cascade)
+  email          String?
+  resumo         String?   @db.Text
+  atualizado_por String?
+  autor          User?     @relation(fields: [atualizado_por], references: [id], onDelete: SetNull)
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+
+  @@map("wa_fichas")
+}
+
+// Cobrança Pix pelo Mercado Pago. O `id` também é a referência externa e a chave de repetição da emissão.
+// Presa ao contato: limpar ou excluir a conversa não apaga o histórico de dinheiro.
+model PixCobranca {
+  id              String          @id @default(uuid())
+  contact_id      String
+  contact         WaContact       @relation(fields: [contact_id], references: [id], onDelete: Restrict)
+  conversation_id String?
+  conversation    WaConversation? @relation(fields: [conversation_id], references: [id], onDelete: SetNull)
+
+  valor_centavos Int
+  servico        String? @db.VarChar(80)
+  email_pagador  String
+
+  // criando | pendente | pago | vencido | cancelado | falhou | revisar (só o provedor confirma pago/vencido/cancelado)
+  estado    String    @default("criando")
+  detalhe   String? // status do provedor, para revisão
+  order_id  String?   @unique
+  codigo    String?   @db.Text
+  expira_em DateTime?
+
+  pago_em          DateTime?
+  pago_centavos    Int?
+  liquido_centavos Int?
+  taxa_centavos    Int?
+
+  // Envio é separado do pagamento: a situação real vem do status destas mensagens.
+  enviando_desde     DateTime? // trava de 1 min contra dois envios juntos
+  resumo_mensagem_id String?
+  resumo_mensagem    WaMessage? @relation("pix_resumo", fields: [resumo_mensagem_id], references: [id], onDelete: SetNull)
+  codigo_mensagem_id String?
+  codigo_mensagem    WaMessage? @relation("pix_codigo", fields: [codigo_mensagem_id], references: [id], onDelete: SetNull)
+
+  // Aviso "Recebemos seu pagamento": nulo | enviando | enviado | falhou | fora_da_janela. Uma vez por cobrança.
+  aviso_estado      String?
+  aviso_mensagem_id String?
+  aviso_mensagem    WaMessage? @relation("pix_aviso", fields: [aviso_mensagem_id], references: [id], onDelete: SetNull)
+
+  proxima_consulta_em DateTime? // nulo = nada a consultar
+
+  criado_por    String?
+  criador       User?     @relation("pix_criado_por", fields: [criado_por], references: [id], onDelete: SetNull)
+  cancelado_por String?
+  cancelador    User?     @relation("pix_cancelado_por", fields: [cancelado_por], references: [id], onDelete: SetNull)
+  visto_em      DateTime? // "Entendi"
+  visto_por     String?
+  vistoPor      User?     @relation("pix_visto_por", fields: [visto_por], references: [id], onDelete: SetNull)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([contact_id, created_at(sort: Desc)])
+  @@index([conversation_id, estado])
+  @@index([proxima_consulta_em])
+  @@map("pix_cobrancas")
 }
