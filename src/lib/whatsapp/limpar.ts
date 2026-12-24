@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client'
+import { guardarCodigosEnviados } from '@/lib/pix/envio'
 import { travarConversa } from './conversa-lock'
 
 /** Limpar ou excluir a conversa (R17): só ADMIN+, conferido na rota. Null = conversa não encontrada. */
@@ -11,6 +12,7 @@ export async function limparOuExcluirConversa(
     const conversa = await tx.waConversation.findUnique({ where: { id }, select: { contact_id: true } })
     if (!conversa) return null
 
+    await guardarCodigosEnviados(tx, id)
     // Mensagens não têm cascata no schema: apagar antes da conversa. As sugestões da IA somem com elas.
     const { count } = await tx.waMessage.deleteMany({ where: { conversation_id: id } })
     if (acao === 'delete') {

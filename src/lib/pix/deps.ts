@@ -8,7 +8,7 @@ export const depsPix = (): DepsPix => ({
   lerOrder,
   cancelarOrder,
   lerTaxa,
-  enviarTexto: (destino, texto) => sendTextMessage(destino, texto),
+  enviarTexto: (destino, texto, rastreio) => sendTextMessage(destino, texto, undefined, rastreio),
   enviarModelo: sendTemplateMessage,
   modeloLiberado: process.env.PIX_AVISO_FORA_24H === '1',
 })

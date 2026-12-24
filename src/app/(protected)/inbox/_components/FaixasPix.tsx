@@ -15,6 +15,7 @@ import { quando, RESULTADO_DA_CONSULTA, SITUACAO, useAcaoPix } from './pix-ui'
 
 const COR: Partial<Record<EstadoTela, { fundo: string; tinta: string }>> = {
   pendente: { fundo: 'bg-[#FFF4E8]', tinta: 'text-[#8A3F00]' },
+  envio_incerto: { fundo: 'bg-[#FFF4E8]', tinta: 'text-[#8A3F00]' },
   recebido: { fundo: 'bg-[#E4F3E7]', tinta: 'text-[#206743]' },
   verificar: { fundo: 'bg-[#FFF4E8]', tinta: 'text-[#8A3F00]' },
   conferir: { fundo: 'bg-[#FFF4E8]', tinta: 'text-[#8A3F00]' },

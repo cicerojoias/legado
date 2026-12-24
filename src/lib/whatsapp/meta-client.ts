@@ -327,7 +327,8 @@ export async function sendTemplateMessage(
   destino: Destinatario,
   templateName: string,
   languageCode: string,
-  bodyParams: string[] = []
+  bodyParams: string[] = [],
+  rastreio?: string,
 ): Promise<string> {
   const phoneId = getPhoneId()
   const token = getToken()
@@ -357,6 +358,7 @@ export async function sendTemplateMessage(
       messaging_product: 'whatsapp',
       ...camposDestino(destino),
       type: 'template',
+      ...(rastreio ? { biz_opaque_callback_data: rastreio } : {}),
       template: {
         name: templateName,
         language: { code: languageCode },

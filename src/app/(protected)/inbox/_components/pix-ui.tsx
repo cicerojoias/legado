@@ -38,11 +38,13 @@ export const MENSAGENS: Record<ErroPix, string> = {
   ENVIANDO: 'Este Pix já está sendo enviado',
   IA_ENVIANDO: 'A IA está respondendo agora. Espere alguns segundos',
   FALHA_META: 'O WhatsApp não aceitou o envio. Tente de novo',
+  ENVIO_INCERTO: 'O WhatsApp demorou a responder. Veja na conversa se chegou antes de enviar de novo',
   NAO_CANCELADA: 'Não foi cancelado: a situação mudou no Mercado Pago',
 }
 
 export const SITUACAO: Record<EstadoTela, { rotulo: string; curto: string; Icone: LucideIcon; cor: string }> = {
   nao_enviado: { rotulo: 'Pix gerado, ainda não enviado', curto: 'Não enviado', Icone: Send, cor: 'bg-muted text-foreground' },
+  envio_incerto: { rotulo: 'Envio sem confirmação', curto: 'Sem confirmação', Icone: AlertTriangle, cor: PILULA.pendente.cor },
   pendente: { rotulo: 'Aguardando pagamento', curto: 'Pendente', Icone: Clock3, cor: PILULA.pendente.cor },
   recebido: { rotulo: 'Pagamento confirmado', curto: 'Recebido', Icone: CircleCheck, cor: PILULA.recebido.cor },
   vencido: { rotulo: 'Pix vencido', curto: 'Vencido', Icone: ClockAlert, cor: 'bg-rose-100 text-rose-800' },
@@ -72,7 +74,7 @@ export function useAcaoPix() {
       if (r.cobranca) aplicarCobranca(r.cobranca)
       if (r.success) aoDarCerto?.(r.cobranca)
       // Envio que falhou já aparece na própria folha: o aviso flutuante só cobriria os botões.
-      else if (r.code !== 'FALHA_META' || !r.cobranca?.envioFalhou) toast.error(MENSAGENS[r.code])
+      else if (!(r.code === 'FALHA_META' && r.cobranca?.envioFalhou) && !(r.code === 'ENVIO_INCERTO' && r.cobranca?.estado === 'envio_incerto')) toast.error(MENSAGENS[r.code])
       return r
     } catch {
       toast.error('Sem conexão. Tente de novo')
@@ -87,7 +89,7 @@ export function useAcaoPix() {
 /** Resultado de "Verificar" em palavras. */
 export const RESULTADO_DA_CONSULTA: Partial<Record<EstadoTela, string>> = {
   recebido: 'Pagamento confirmado', vencido: 'O Pix venceu sem pagamento', cancelado: 'Este Pix está cancelado',
-  pendente: 'Ainda aguardando pagamento', nao_enviado: 'O Pix está pronto para enviar', conferir: 'Confira esta cobrança no Mercado Pago', falhou: 'O Pix não foi gerado',
+  pendente: 'Ainda aguardando pagamento', nao_enviado: 'O Pix está pronto para enviar', envio_incerto: 'Ainda sem confirmação do envio', conferir: 'Confira esta cobrança no Mercado Pago', falhou: 'O Pix não foi gerado',
 }
 
 /** Folha que sobe de baixo, igual a Ações e Orçamento. */

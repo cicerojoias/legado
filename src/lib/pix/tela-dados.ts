@@ -2,6 +2,7 @@ import type { PixCobranca, Prisma, PrismaClient } from '@prisma/client'
 import { ehEnvioAceito } from '@/lib/whatsapp/aguardando'
 import { travarConversa } from '@/lib/whatsapp/conversa-lock'
 import { emissaoLiberada } from './cobranca-core'
+import { comCodigoAceito } from './envio'
 import { mercadoPagoConfigurado } from './mercado-pago'
 import type { FichaSchema } from './pedido'
 import { paraTela, type CobrancaTela, type PixDaConversa, type PixDaLista } from './tela'
@@ -10,6 +11,7 @@ import type { z } from 'zod'
 /** Leituras e ficha para as telas. Tudo sai do contato, não da conversa: o histórico sobrevive à exclusão dela. */
 
 const MENSAGEM = { select: { direction: true, type: true, wa_message_id: true, status: true } } satisfies Prisma.PixCobranca$codigo_mensagemArgs
+const MENSAGENS = { codigo_mensagem: MENSAGEM, aviso_mensagem: MENSAGEM }
 const HISTORICO_MAX = 200
 const ABERTAS = ['criando', 'pendente', 'revisar']
 
@@ -23,14 +25,15 @@ export async function pixDaConversa(db: PrismaClient, conversationId: string, ag
     select: { contact: { select: {
       nome_personalizado: true,
       ficha: { select: { email: true, resumo: true } },
-      cobrancas: { orderBy: { created_at: 'desc' }, take: HISTORICO_MAX, include: { codigo_mensagem: MENSAGEM } },
+      cobrancas: { orderBy: { created_at: 'desc' }, take: HISTORICO_MAX, include: MENSAGENS },
     } } },
   })
   if (!conversa) return null
   const { ficha, cobrancas, nome_personalizado } = conversa.contact
+  const aceitas = await comCodigoAceito(db, cobrancas)
   return {
     podeCobrar: podeCobrar(conversationId),
-    cobrancas: cobrancas.map((c) => paraTela(c, c.codigo_mensagem !== null && ehEnvioAceito(c.codigo_mensagem), agora)),
+    cobrancas: cobrancas.map((c) => paraTela(c, aceitas.has(c.id), agora)),
     ficha: { nomePersonalizado: nome_personalizado, email: ficha?.email ?? null, resumo: ficha?.resumo ?? null },
   }
 }
@@ -48,8 +51,9 @@ export async function cobrancaDoCliente(db: PrismaClient, conversationId: string
 }
 
 export async function lerParaTela(db: PrismaClient, ids: string[], agora = new Date()): Promise<CobrancaTela[]> {
-  const linhas = await db.pixCobranca.findMany({ where: { id: { in: ids } }, orderBy: { created_at: 'desc' }, include: { codigo_mensagem: MENSAGEM } })
-  return linhas.map((c) => paraTela(c, c.codigo_mensagem !== null && ehEnvioAceito(c.codigo_mensagem), agora))
+  const linhas = await db.pixCobranca.findMany({ where: { id: { in: ids } }, orderBy: { created_at: 'desc' }, include: MENSAGENS })
+  const aceitas = await comCodigoAceito(db, linhas)
+  return linhas.map((c) => paraTela(c, aceitas.has(c.id), agora))
 }
 
 /** Com cobrança aberta, a IA não pode oferecer a chave avulsa. */

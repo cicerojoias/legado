@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { nomeDoContato } from '@/lib/whatsapp/contato'
 import { emailValido } from '@/lib/pix/pedido'
-import { estaAberta, type CobrancaTela } from '@/lib/pix/tela'
+import { estaAberta, podeEnviar, type CobrancaTela } from '@/lib/pix/tela'
 import { cancelarPixAction, entendiPixAction, enviarPixAction, gerarPixAction, verificarPixAction } from '../actions/pix'
 import { useInsertText } from './InsertTextContext'
 import { usePix, type BaseCobranca } from './PixContext'
@@ -168,6 +168,7 @@ export function LinhaCobranca({ c, abrir }: { c: CobrancaTela; abrir: () => void
 
 const EXPLICACAO: Partial<Record<CobrancaTela['estado'], string>> = {
   nao_enviado: 'Vão duas mensagens: o resumo e, depois, só o código.',
+  envio_incerto: 'O WhatsApp demorou a responder e o código pode ter chegado. Veja na conversa ou pergunte ao cliente antes de enviar de novo. O código é o mesmo: não cobra em dobro.',
   verificar: 'Não deu para confirmar com o Mercado Pago. Reenviar e gerar outro no lugar deste ficam bloqueados até verificar.',
   conferir: 'O valor ou a situação não bateu com a cobrança. Confira no Mercado Pago antes de entregar.',
   falhou: 'O Mercado Pago não gerou este Pix. Nada foi enviado ao cliente.',
@@ -195,7 +196,7 @@ function DetalheCobranca({ c, janelaFechada }: { c: CobrancaTela; janelaFechada:
     }
   }
 
-  if (cancelando && (c.estado === 'nao_enviado' || c.estado === 'pendente')) return (
+  if (cancelando && podeEnviar(c)) return (
     <Folha fechar={fecharPainel} titulo="Cancelar esta cobrança?" rodape={<>
       <button type="button" disabled={ocupado} className={cn(principal, 'bg-destructive')} onClick={() => void executar(() => cancelarPixAction(conversationId, c.id), () => { fecharPainel(); toast.success('Cobrança cancelada') })}>
         {ocupado ? <Girando /> : 'Sim, cancelar cobrança'}
@@ -212,17 +213,16 @@ function DetalheCobranca({ c, janelaFechada }: { c: CobrancaTela; janelaFechada:
     c.servico && ['Serviço', c.servico],
     c.estado === 'nao_enviado' && c.email && ['E-mail', c.email],
     c.estado === 'recebido' ? c.pagoEm && ['Recebido', quando(c.pagoEm)] : c.expiraEm && [c.estado === 'vencido' ? 'Venceu em' : 'Válido até', quando(c.expiraEm)],
-    c.aviso && ['Aviso ao cliente', c.aviso === 'enviado' ? 'Enviado' : 'Não enviado'],
+    c.aviso && ['Aviso ao cliente', { enviado: 'Enviado', nao_enviado: 'Não enviado', incerto: 'Sem confirmação' }[c.aviso]],
   ].filter((l): l is string[] => Array.isArray(l))
 
   const tirarAviso = c.naFaixa && <button type="button" disabled={ocupado} className={secundario} onClick={entendi}>Tirar o aviso da conversa</button>
-  const aberta = c.estado === 'nao_enviado' || c.estado === 'pendente'
-  const rodape = aberta ? (
+  const rodape = podeEnviar(c) ? (
     <>
       {c.envioFalhou && <p role="alert" data-erro className="pb-1 text-center text-xs text-destructive">O WhatsApp não aceitou o código. O cliente ainda não pode pagar.</p>}
       {janelaFechada && <p data-sem-janela className="pb-1 text-center text-xs text-[#8A3F00]">{SEM_JANELA}</p>}
       <button type="button" disabled={janelaFechada || parado} className={principal} onClick={() => enviar(c.estado === 'pendente')}>
-        {parado ? <><Girando /> Enviando…</> : <><Send className="size-4" /> {c.estado === 'pendente' ? 'Reenviar Pix' : c.envioFalhou ? 'Tentar enviar de novo' : 'Enviar pelo WhatsApp'}</>}
+        {parado ? <><Girando /> Enviando…</> : <><Send className="size-4" /> {c.estado === 'pendente' ? 'Reenviar Pix' : c.envioFalhou ? 'Tentar enviar de novo' : c.estado === 'envio_incerto' ? 'Enviar de novo' : 'Enviar pelo WhatsApp'}</>}
       </button>
       <div className="flex">
         <button type="button" disabled={!c.codigo} className={secundario} onClick={() => void copiar()}><Copy className="size-4" /> Copiar código</button>

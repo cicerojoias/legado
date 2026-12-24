@@ -19,7 +19,7 @@ import { cobrancaDoCliente, lerParaTela, podeCobrar, salvarFicha } from '@/lib/p
 export type ErroPix =
   | 'NAO_AUTORIZADO' | 'CAMPOS_INVALIDOS' | 'MUITAS_TENTATIVAS' | 'NAO_ENCONTRADA' | 'ERRO_INTERNO'
   | 'NAO_LIBERADA' | 'JA_ABERTA' | 'ID_EM_USO' | 'INCERTO' | 'RECUSADA'
-  | 'NAO_PENDENTE' | 'VERIFICACAO_PENDENTE' | 'FORA_DA_JANELA' | 'JA_ENVIADA' | 'ENVIANDO' | 'IA_ENVIANDO' | 'FALHA_META' | 'NAO_CANCELADA'
+  | 'NAO_PENDENTE' | 'VERIFICACAO_PENDENTE' | 'FORA_DA_JANELA' | 'JA_ENVIADA' | 'ENVIANDO' | 'IA_ENVIANDO' | 'FALHA_META' | 'ENVIO_INCERTO' | 'NAO_CANCELADA'
 
 export type ResultadoPix =
   | { success: true; cobranca: CobrancaTela }
@@ -85,7 +85,7 @@ export async function enviarPixAction(conversationId: string, cobrancaId: string
     if (r.ok) return cobranca ? { success: true, cobranca } : erro('NAO_ENCONTRADA')
     const codigos = {
       nao_encontrada: 'NAO_ENCONTRADA', sem_conversa: 'NAO_ENCONTRADA', nao_pendente: 'NAO_PENDENTE', verificacao_pendente: 'VERIFICACAO_PENDENTE',
-      fora_da_janela: 'FORA_DA_JANELA', ja_enviada: 'JA_ENVIADA', enviando: 'ENVIANDO', ia_enviando: 'IA_ENVIANDO', falha_meta: 'FALHA_META',
+      fora_da_janela: 'FORA_DA_JANELA', ja_enviada: 'JA_ENVIADA', enviando: 'ENVIANDO', ia_enviando: 'IA_ENVIANDO', falha_meta: 'FALHA_META', envio_incerto: 'ENVIO_INCERTO',
     } as const
     return erro(codigos[r.motivo], cobranca)
   })

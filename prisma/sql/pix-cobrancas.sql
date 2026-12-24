@@ -41,6 +41,7 @@ CREATE TABLE "pix_cobrancas" (
     "enviando_desde" TIMESTAMP(3),
     "resumo_mensagem_id" TEXT,
     "codigo_mensagem_id" TEXT,
+    "codigo_enviado_em" TIMESTAMP(3),
     "aviso_estado" TEXT,
     "aviso_mensagem_id" TEXT,
     "proxima_consulta_em" TIMESTAMP(3),

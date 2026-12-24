@@ -5,10 +5,11 @@
 
 /**
  * - nao_enviado: código pronto, sem mensagem aceita pela Meta;
+ * - envio_incerto: a Meta não respondeu ao envio do código, que pode ter chegado;
  * - verificar: não dá para afirmar a situação (emissão sem resposta ou prazo vencido sem resultado do provedor);
  * - conferir: valor ou situação não bate (`revisar` no banco), precisa de uma pessoa olhar no Mercado Pago.
  */
-export type EstadoTela = 'nao_enviado' | 'pendente' | 'verificar' | 'recebido' | 'conferir' | 'vencido' | 'cancelado' | 'falhou'
+export type EstadoTela = 'nao_enviado' | 'envio_incerto' | 'pendente' | 'verificar' | 'recebido' | 'conferir' | 'vencido' | 'cancelado' | 'falhou'
 
 export type CobrancaTela = {
   id: string
@@ -28,7 +29,7 @@ export type CobrancaTela = {
   envioFalhou: boolean
   enviando: boolean
   /** "Recebemos seu pagamento" ao cliente. */
-  aviso: 'enviado' | 'nao_enviado' | null
+  aviso: 'enviado' | 'nao_enviado' | 'incerto' | null
 }
 
 export type FichaTela = { nomePersonalizado: string | null; email: string | null; resumo: string | null }
@@ -49,27 +50,36 @@ type LinhaDoBanco = {
   id: string; estado: string; detalhe: string | null; valor_centavos: number; servico: string | null; email_pagador: string
   codigo: string | null; created_at: Date; expira_em: Date | null; pago_em: Date | null; visto_em: Date | null
   enviando_desde: Date | null; codigo_mensagem_id: string | null; aviso_estado: string | null
+  codigo_mensagem: { status: string } | null; aviso_mensagem: { status: string } | null
 }
 
-export function estadoDeTela(c: Pick<LinhaDoBanco, 'estado' | 'expira_em'>, codigoAceito: boolean, agora: Date): EstadoTela {
+export function estadoDeTela(c: Pick<LinhaDoBanco, 'estado' | 'expira_em'>, codigoAceito: boolean, agora: Date, envioIncerto = false): EstadoTela {
   switch (c.estado) {
     case 'criando': return 'verificar'
     case 'pendente':
       if (c.expira_em && agora >= c.expira_em) return 'verificar'
-      return codigoAceito ? 'pendente' : 'nao_enviado'
+      return codigoAceito ? 'pendente' : envioIncerto ? 'envio_incerto' : 'nao_enviado'
     case 'pago': return 'recebido'
     case 'vencido': case 'cancelado': case 'falhou': return c.estado
     default: return 'conferir'
   }
 }
 
+/** Vale o que aconteceu com a mensagem: a Meta pode aceitar e recusar depois. Sem ela (conversa limpa), o que foi gravado. */
+function avisoAoCliente(c: LinhaDoBanco): CobrancaTela['aviso'] {
+  if (c.aviso_estado === null || c.aviso_estado === 'enviando') return null
+  if (c.aviso_mensagem?.status === 'pending') return 'incerto'
+  const enviado = c.aviso_mensagem ? c.aviso_mensagem.status !== 'failed' : c.aviso_estado === 'enviado'
+  return enviado ? 'enviado' : 'nao_enviado'
+}
+
 export function paraTela(c: LinhaDoBanco, codigoAceito: boolean, agora: Date): CobrancaTela {
-  const estado = estadoDeTela(c, codigoAceito, agora)
   const enviando = c.enviando_desde !== null && agora.getTime() - c.enviando_desde.getTime() < ENVIO_EM_CURSO_MS
+  const estado = estadoDeTela(c, codigoAceito, agora, !enviando && c.codigo_mensagem?.status === 'pending')
   return {
     id: c.id, estado, valorCentavos: c.valor_centavos, servico: c.servico,
     email: estado === 'recebido' || estado === 'cancelado' ? null : c.email_pagador,
-    codigo: estado === 'nao_enviado' || estado === 'pendente' ? c.codigo : null,
+    codigo: podeEnviar({ estado }) ? c.codigo : null,
     criadaEm: c.created_at.toISOString(),
     expiraEm: c.expira_em?.toISOString() ?? null,
     pagoEm: c.pago_em?.toISOString() ?? null,
@@ -77,15 +87,17 @@ export function paraTela(c: LinhaDoBanco, codigoAceito: boolean, agora: Date): C
     naFaixa: c.visto_em === null && estado !== 'cancelado' && (estado !== 'falhou' || c.detalhe === 'sem_resposta'),
     envioFalhou: estado === 'nao_enviado' && c.codigo_mensagem_id !== null && !enviando,
     enviando,
-    aviso: estado !== 'recebido' || c.aviso_estado === null || c.aviso_estado === 'enviando' ? null
-      : c.aviso_estado === 'enviado' ? 'enviado' : 'nao_enviado',
+    aviso: estado === 'recebido' ? avisoAoCliente(c) : null,
   }
 }
 
-/** Ainda pode ser paga: a chave avulsa não deve ser oferecida junto. */
-export const estaAberta = (c: Pick<CobrancaTela, 'estado'>) => ['nao_enviado', 'pendente', 'verificar', 'conferir'].includes(c.estado)
+/** Código válido: dá para enviar, copiar e cancelar. */
+export const podeEnviar = (c: Pick<CobrancaTela, 'estado'>) => ['nao_enviado', 'envio_incerto', 'pendente'].includes(c.estado)
 
-const ORDEM: EstadoTela[] = ['recebido', 'conferir', 'verificar', 'nao_enviado', 'pendente', 'vencido', 'falhou', 'cancelado']
+/** Ainda pode ser paga: a chave avulsa não deve ser oferecida junto. */
+export const estaAberta = (c: Pick<CobrancaTela, 'estado'>) => podeEnviar(c) || c.estado === 'verificar' || c.estado === 'conferir'
+
+const ORDEM: EstadoTela[] = ['recebido', 'conferir', 'verificar', 'envio_incerto', 'nao_enviado', 'pendente', 'vencido', 'falhou', 'cancelado']
 /** Ordem da faixa: o que pede ação primeiro; no mesmo estado, a mais nova. */
 export const daFaixa = (cobrancas: CobrancaTela[]) => cobrancas
   .filter((c) => c.naFaixa)

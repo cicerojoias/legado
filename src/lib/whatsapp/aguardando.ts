@@ -129,7 +129,11 @@ export async function registrarEnvioHumano(
       // Responder em conversa finalizada (ex.: "obrigado, volte sempre") não assume: só o cliente reabre (M5a).
       const { status } = await tx.waConversation.findUniqueOrThrow({ where: { id: conversationId }, select: { status: true } })
       const livre = data.status === 'sent' && status !== 'resolved' && !(await responsavelEfetivo(tx, conversationId))
-      const salva = await tx.waMessage.update({ where: { id: messageId, conversation_id: conversationId }, data })
+      // O webhook pode ter gravado este mesmo envio antes (rastreio do Pix): "entregue" não volta a "enviada".
+      const ja = data.wa_message_id
+        ? await tx.waMessage.findFirst({ where: { id: messageId, conversation_id: conversationId, wa_message_id: data.wa_message_id } })
+        : null
+      const salva = ja ?? await tx.waMessage.update({ where: { id: messageId, conversation_id: conversationId }, data })
       // Resposta humana aceita pela Meta tira a conversa do "Revisar" (M10); antes do recálculo, que usa o corte normal.
       const respostaHumana = ehEnvioAceito(salva) && Boolean(salva.sent_by) && salva.sent_by !== 'ai' && !salva.forwarded
       if (respostaHumana) {

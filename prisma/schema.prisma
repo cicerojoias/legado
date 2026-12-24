@@ -642,6 +642,7 @@ model PixCobranca {
   resumo_mensagem    WaMessage? @relation("pix_resumo", fields: [resumo_mensagem_id], references: [id], onDelete: SetNull)
   codigo_mensagem_id String?
   codigo_mensagem    WaMessage? @relation("pix_codigo", fields: [codigo_mensagem_id], references: [id], onDelete: SetNull)
+  codigo_enviado_em  DateTime? // só ao limpar a conversa: o código já tinha sido aceito pela Meta
 
   // Aviso "Recebemos seu pagamento": nulo | enviando | enviado | falhou | fora_da_janela. Uma vez por cobrança.
   aviso_estado      String?

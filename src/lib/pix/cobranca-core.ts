@@ -3,6 +3,7 @@ import { ehEnvioAceito, registrarEnvioHumano } from '@/lib/whatsapp/aguardando'
 import type { Destinatario } from '@/lib/whatsapp/contato'
 import { travarConversa } from '@/lib/whatsapp/conversa-lock'
 import { criarRascunhoHumano } from '@/lib/whatsapp/envio-automatico'
+import { comCodigoAceito, metaRecusou, rastreioDoPix } from './envio'
 import { ErroMercadoPago, type OrderPix, type TaxaPix } from './mercado-pago'
 import { MODELO_CONFIRMACAO, textoDaConfirmacao, textoDoResumo, valorEmReais } from './textos'
 
@@ -29,8 +30,8 @@ export type DepsPix = {
   lerOrder: (orderId: string) => Promise<OrderPix>
   cancelarOrder: (orderId: string, cobrancaId: string) => Promise<void>
   lerTaxa: (referencia: string) => Promise<TaxaPix | null>
-  enviarTexto: (destino: Destinatario, texto: string) => Promise<string>
-  enviarModelo: (destino: Destinatario, nome: string, idioma: string, params: string[]) => Promise<string>
+  enviarTexto: (destino: Destinatario, texto: string, rastreio?: string) => Promise<string>
+  enviarModelo: (destino: Destinatario, nome: string, idioma: string, params: string[], rastreio?: string) => Promise<string>
   /** Modelo fora das 24 h pode ter custo na Meta: só com liberação. */
   modeloLiberado: boolean
 }
@@ -260,7 +261,7 @@ export async function janelaAberta(db: PrismaClient, conversationId: string, ago
 
 export type ResultadoEnviar =
   | { ok: true; cobranca: PixCobranca }
-  | { ok: false; motivo: 'nao_encontrada' | 'sem_conversa' | 'nao_pendente' | 'verificacao_pendente' | 'fora_da_janela' | 'ja_enviada' | 'enviando' | 'ia_enviando' | 'falha_meta'; cobranca: PixCobranca | null }
+  | { ok: false; motivo: 'nao_encontrada' | 'sem_conversa' | 'nao_pendente' | 'verificacao_pendente' | 'fora_da_janela' | 'ja_enviada' | 'enviando' | 'ia_enviando' | 'falha_meta' | 'envio_incerto'; cobranca: PixCobranca | null }
 
 /**
  * Manda o resumo e depois só o código. Confere antes no provedor: paga, vencida ou cancelada não sai. Se o resumo já
@@ -296,11 +297,11 @@ export async function enviarCobranca(
       where: { id },
       include: { resumo_mensagem: true, codigo_mensagem: true, contact: { select: { phone: true, meta_user_id: true } } },
     })
-    if (atual.codigo_mensagem && ehEnvioAceito(atual.codigo_mensagem) && !reenviar) return { ok: false, motivo: 'ja_enviada', cobranca: c }
+    const jaTemCodigo = (await comCodigoAceito(db, [atual])).has(id)
+    if (jaTemCodigo && !reenviar) return { ok: false, motivo: 'ja_enviada', cobranca: c }
     const faltaSoOCodigo = !reenviar && atual.resumo_mensagem !== null && ehEnvioAceito(atual.resumo_mensagem)
 
     // Reenvio que falha não pode apagar o código que o cliente já recebeu e ainda pode pagar.
-    const jaTemCodigo = atual.codigo_mensagem !== null && ehEnvioAceito(atual.codigo_mensagem)
     const partes = [
       ...(faltaSoOCodigo ? [] : [{ automatica: 'pix_resumo', campo: 'resumo_mensagem_id', soSeAceita: false, texto: textoDoResumo({ valorCentavos: c.valor_centavos, servico: c.servico, expiraEm: c.expira_em }) }]),
       { automatica: 'pix_codigo', campo: 'codigo_mensagem_id', soSeAceita: jaTemCodigo, texto: c.codigo },
@@ -319,7 +320,7 @@ async function enviarParte(
   db: PrismaClient,
   p: { conversationId: string; cobrancaId: string; usuarioId: string; destino: Destinatario; automatica: string; campo: string; soSeAceita: boolean; texto: string },
   enviar: DepsPix['enviarTexto'],
-): Promise<'ok' | 'sem_conversa' | 'ia_enviando' | 'falha_meta'> {
+): Promise<'ok' | 'sem_conversa' | 'ia_enviando' | 'falha_meta' | 'envio_incerto'> {
   const quando = new Date()
   const rascunho = await criarRascunhoHumano(db, {
     conversation_id: p.conversationId, direction: 'outbound', type: 'text', content: p.texto, status: 'pending',
@@ -334,17 +335,28 @@ async function enviarParte(
 
   let waMessageId: string
   try {
-    waMessageId = await enviar(p.destino, p.texto)
+    waMessageId = await enviar(p.destino, p.texto, rastreioDoPix(mensagemId))
     if (!waMessageId) throw new Error('Meta não devolveu o ID')
   } catch (e) {
     console.error('[pix] envio falhou', { cobrancaId: p.cobrancaId, parte: p.automatica, erro: e instanceof Error ? e.message.slice(0, 200) : 'erro' })
-    await registrarEnvioHumano(db, p.conversationId, mensagemId, { status: 'failed' }).catch(() => {})
-    return 'falha_meta'
+    if (metaRecusou(e)) {
+      await registrarEnvioHumano(db, p.conversationId, mensagemId, { status: 'failed' }).catch(() => {})
+      return 'falha_meta'
+    }
+    // Sem resposta: fica "enviando" e o status da Meta completa. Pode já ter completado durante a espera.
+    if (!(await foiAceita(db, mensagemId))) return 'envio_incerto'
+    if (p.soSeAceita) await ligar()
+    return 'ok'
   }
   // Fora do try: se o banco falhar aqui, a mensagem já saiu e não pode virar "falhou".
   await registrarEnvioHumano(db, p.conversationId, mensagemId, { status: 'sent', wa_message_id: waMessageId })
   if (p.soSeAceita) await ligar()
   return 'ok'
+}
+
+const foiAceita = async (db: PrismaClient, id: string) => {
+  const m = await db.waMessage.findUnique({ where: { id }, select: { direction: true, type: true, wa_message_id: true, status: true } })
+  return m !== null && ehEnvioAceito(m)
 }
 
 const subirConversa = (db: PrismaClient, id: string, quando: Date) => db.waConversation.updateMany({
@@ -429,13 +441,14 @@ export async function avisarCliente(
   let waMessageId: string
   try {
     waMessageId = aberta
-      ? await deps.enviarTexto(c.contact, texto)
-      : await deps.enviarModelo(c.contact, MODELO_CONFIRMACAO.nome, MODELO_CONFIRMACAO.idioma, [valorEmReais(c.valor_centavos)])
+      ? await deps.enviarTexto(c.contact, texto, rastreioDoPix(mensagem.id))
+      : await deps.enviarModelo(c.contact, MODELO_CONFIRMACAO.nome, MODELO_CONFIRMACAO.idioma, [valorEmReais(c.valor_centavos)], rastreioDoPix(mensagem.id))
     if (!waMessageId) throw new Error('Meta não devolveu o ID')
   } catch (e) {
     console.error('[pix] aviso ao cliente falhou', { cobrancaId: id, erro: e instanceof Error ? e.message.slice(0, 200) : 'erro' })
-    await registrarEnvioHumano(db, conversationId, mensagem.id, { status: 'failed' }).catch(() => {})
-    return fechar('falhou')
+    if (metaRecusou(e)) await registrarEnvioHumano(db, conversationId, mensagem.id, { status: 'failed' }).catch(() => {})
+    // Sem resposta, a mensagem fica "enviando": a tela diz "sem confirmação" até o status da Meta chegar.
+    return fechar(!metaRecusou(e) && await foiAceita(db, mensagem.id) ? 'enviado' : 'falhou')
   }
   await registrarEnvioHumano(db, conversationId, mensagem.id, { status: 'sent', wa_message_id: waMessageId })
   return fechar('enviado')

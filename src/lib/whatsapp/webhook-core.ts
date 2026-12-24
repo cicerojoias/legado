@@ -3,6 +3,7 @@ import type { WebhookPayload } from '@/lib/whatsapp/types'
 import { statusSubstituiveis } from '@/lib/whatsapp/status-order'
 import { recalcularAguardando } from '@/lib/whatsapp/aguardando'
 import { travarConversa } from '@/lib/whatsapp/conversa-lock'
+import { recuperarPixPeloStatus } from '@/lib/pix/envio'
 import { recuperarEnvioPeloStatus } from '@/lib/whatsapp/envio-ia-status'
 import { analisarDepoisDe } from '@/lib/whatsapp/marca-analise'
 import { acharEAtualizarContato, acharOuCriarContato, type Identidade } from '@/lib/whatsapp/contato-core'
@@ -365,6 +366,7 @@ async function atualizarStatus(
   // Envio automático da IA que a função não chegou a gravar (caiu depois do "ok" da Meta): o rastreio completa.
   // Depois segue o caminho normal, que agora acha a mensagem pelo wa_message_id e guarda o ID do cliente.
   await recuperarEnvioPeloStatus(db, rastreio, waMessageId, novo)
+  await recuperarPixPeloStatus(db, rastreio, waMessageId, novo)
 
   const ESPERAS_MS = [0, 500, 1000, 2000]
   for (const espera of ESPERAS_MS) {
