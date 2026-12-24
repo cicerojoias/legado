@@ -37,23 +37,31 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - `src/lib/pix/`: emissão, conferência, envio, cancelamento, "Entendi" e confirmação ao cliente. O histórico fica no contato e sobrevive a limpar ou excluir a conversa.
 - `/api/pix/webhook`: aviso do Mercado Pago com assinatura (aceita o `data.id` em maiúsculas ou minúsculas, porque a documentação diverge). O aviso só dispara a consulta; quem confirma é o pedido no provedor. O cron de 1 min confere de qualquer jeito.
 - Cobrança enviada não entra em "Retomar" nem sugere "Finalizar" enquanto aberta. O código Pix não vai para a IA.
-- Teste: `scripts/test-pix.ts` (25 casos, provedor e Meta simulados).
+- Teste: `scripts/test-pix.ts` (34 casos, provedor e Meta simulados).
 
 **Variáveis (só na Vercel e `.env.local`):** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` (sem ela o webhook recusa tudo), `PIX_COBRANCA_CONVERSAS` (ausente = ninguém emite; ids ou `todos`), `PIX_AVISO_FORA_24H=1` (libera o modelo da Meta, que pode ter custo).
 
 **Texto ajustado:** o resumo diz "Segue o Pix para pagamento: solda de corrente." O serviço é texto livre, e "da/do" sairia errado em parte dos casos.
 
+**Ações e telas (24/12/2026, v0.21.51, só commits locais):**
+- Ações em `inbox/actions/pix.ts` (GERENTE+, limite por pessoa, Zod, cobrança conferida contra o contato). Leitura em `GET /api/whatsapp/conversations/[id]/pix`. Regras de tela sem banco em `src/lib/pix/tela.ts`.
+- Telas em `inbox/_components/`: `BotaoFicha`, `FichaCliente`, `PixPaineis` (cobrar, conferir e detalhes), `FaixasPix`, `PixPilula`, `PixContext`. O voltar do Android fecha uma camada por vez (`useVoltarFecha.ts`).
+- As tabelas do Pix são fechadas ao Realtime: o servidor atualiza `wa_conversations.updated_at` e as telas releem.
+- As notas internas saíram do topo da conversa e ficam só na ficha, com contador no cabeçalho (`ConversationNotesPanel` foi removido).
+- Até duas cobranças aparecem na conversa. Com três ou mais, a primeira e "Ver mais" (`MAX_NA_FAIXA`). Aguarda a opinião do Richard.
+- Com Pix aberto, o Assistente e o atalho `/pix` não oferecem a chave avulsa.
+
+**Teste do app real (fora do git):** `scripts/tela-pix/` compila e roda o app com o banco local `pix_tela`, dados fictícios, login, Mercado Pago e Meta simulados e rede externa bloqueada. Usar `node scripts/tela-pix/ambiente.mjs build|falsos|start` e `conferir.sh <pasta> 320 390 430`, depois `extras`. `scripts/test-pix-acoes.mjs` testa as ações. Não cobre o Realtime do Supabase, o service worker nem a resposta real dos provedores: ficam para o piloto.
+
 **Falta, nesta ordem:**
-1. Ações do servidor: `exigirGerente`, limite por pessoa, Zod, cobrança conferida contra o contato, limpeza de `servico` (quebra de linha e asterisco) e leitura e edição da ficha.
-2. Telas: botão da ficha, ficha, cobrar, faixa e pílulas. Buscar cobranças pelo contato, não pela conversa. O estado vem pela atualização periódica da conversa, porque a tabela é fechada ao Realtime. Com Pix aberto, "Dados do Pix" e a IA não podem oferecer a chave avulsa.
-3. Decidir por quanto tempo guardar o e-mail. Impede ativar, não programar.
-4. Aplicar o SQL uma vez, no fim, com backup novo conferido. Variáveis, webhook, piloto na conversa do Richard e publicação, cada um com ok próprio. Não enviar a ramificação antes: uma prévia na Vercel usaria um banco sem as colunas.
+1. Decidir por quanto tempo guardar o e-mail. Impede ativar, não programar.
+2. Aplicar o SQL uma vez, no fim, com backup novo conferido. Variáveis, webhook, piloto na conversa do Richard e publicação, cada um com ok próprio. Não enviar a ramificação antes: uma prévia na Vercel usaria um banco sem as colunas.
 
 **Prazo e tarifa, o que já se sabe:** um Pix antigo de 24 h desta conta (checkout do Mercado Livre) virou `cancelled/expired` 4 min após o prazo. Não prova a recusa do banco em Orders. A tarifa de R$ 0,05 em R$ 5 é compatível com os 0,99% públicos, mas não os confirma. O app grava bruto, líquido e tarifa de cada pagamento.
 
 **Teste de prazo proposto, sem ok ainda:** um único Pix real de R$ 1 com prazo curto (30 min ou 1 h) e o e-mail do Richard como pagador, para ele tentar pagar depois de vencer. Não emitir sem o sim dele.
 
-**Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` (cópia da produção, com dados de clientes) e seis `pixreg_*` (repetição dos testes antigos, descartáveis). Apagar só com ok.
+**Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` (cópia da produção, com dados de clientes) os `pixreg_*` (repetição dos testes antigos, descartáveis) e `pix_tela` (dados fictícios do teste de tela). Apagar só com ok.
 
 ## Riscos
 - O painel diz que a API de Payments "será descontinuada em breve"; o guia de migração diz que ela segue ativa, sem recursos novos. Sem data encontrada. Não há equivalente confirmado na Orders para Pix direto na chave.
