@@ -104,7 +104,7 @@ ALTER TABLE "pix_cobrancas"
   ADD CONSTRAINT "pix_cobrancas_aviso_chk" CHECK ("aviso_estado" IN ('enviando', 'enviado', 'falhou', 'fora_da_janela')),
   -- Pendente sem código ou pago sem valor recebido não existe.
   ADD CONSTRAINT "pix_cobrancas_pendente_chk" CHECK ("estado" <> 'pendente' OR ("order_id" IS NOT NULL AND "codigo" IS NOT NULL AND "expira_em" IS NOT NULL)),
-  ADD CONSTRAINT "pix_cobrancas_pago_chk" CHECK ("estado" <> 'pago' OR ("pago_em" IS NOT NULL AND "pago_centavos" = "valor_centavos"));
+  ADD CONSTRAINT "pix_cobrancas_pago_chk" CHECK ("estado" <> 'pago' OR ("pago_em" IS NOT NULL AND "pago_centavos" IS NOT NULL AND "pago_centavos" = "valor_centavos"));
 
 -- Marcas novas das mensagens de cobrança
 ALTER TABLE "wa_messages" DROP CONSTRAINT "wa_messages_automatica_chk";
