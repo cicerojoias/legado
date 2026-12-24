@@ -111,6 +111,8 @@ Agradecemos pela confiança! 😊
 
 **Confirmado — histórico de Pix na ficha do cliente.** Acessar pelo nome no cabeçalho da conversa. Em 24/12/2026, o inbox já identifica o contato, mas o nome é apenas texto e ainda não existe a ficha. Criar a interface sobre o contato existente, sem cadastro duplicado. Escopo confirmado da ficha intermediária (24/12/2026) — nome do WhatsApp, nome personalizado, telefone ou usuário quando disponível, e-mail editável, observações internas e histórico de Pix com valor, situação, data e serviço se informado.
 
+**Confirmado — seções expansíveis.** Mostrar no topo da ficha o nome e o telefone ou usuário disponível. Abaixo, organizar “Dados do cliente”, “Observações internas” e “Histórico de Pix” nessa ordem. O atendente toca no título para abrir ou recolher o conteúdo na própria ficha.
+
 **Confirmado — nome personalizado.** Priorizar o nome personalizado na lista e no cabeçalho da conversa. Preservar o nome original do WhatsApp na ficha, separado do personalizado. Sem nome personalizado, manter a identificação atual. Na busca, incluir o nome personalizado e manter a pesquisa pelo nome original, telefone e nome de usuário.
 
 **Confirmado — observações internas.** Combinar um resumo editável de informações importantes com anotações individuais por autor e data, exclusivas da equipe. Evitar exposição contínua e acúmulo na ficha.
