@@ -10,9 +10,10 @@ import { TemplatesManagerModal } from './TemplatesManagerModal'
 import { TagsManagerModal } from './TagsManagerModal'
 import { useWabUnread } from '@/components/navigation/wab-unread-provider'
 import { WABSettingsModal } from './WABSettingsModal'
+import { AvatarContato } from './AvatarContato'
 import { UnreadFilterTabs } from './UnreadFilterTabs'
 import { TagFilterChips } from './TagFilterChips'
-import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
+import { iniciaisDoContato, nomeDoContato, telefoneOuUsuario, temNome } from '@/lib/whatsapp/contato'
 import type { WaTag } from '@prisma/client'
 import type { AjustesInbox } from '@/lib/whatsapp/inbox-dados'
 
@@ -22,6 +23,7 @@ interface SearchContact {
   name: string | null
   phone: string | null
   username: string | null
+  nome_personalizado: string | null
   conversations: { id: string }[]
 }
 
@@ -32,7 +34,7 @@ interface SearchMessage {
   timestamp: string
   conversation: {
     id: string
-    contact: { name: string | null; phone: string | null; username: string | null }
+    contact: { name: string | null; phone: string | null; username: string | null; nome_personalizado: string | null }
   }
 }
 
@@ -249,12 +251,10 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
                         convId === activeId && 'bg-primary/10'
                       )}
                     >
-                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm shrink-0">
-                        {displayName.slice(0, 2).toUpperCase()}
-                      </div>
+                      <AvatarContato iniciais={iniciaisDoContato(c)} />
                       <div className="min-w-0">
                         <p className="text-sm font-medium truncate">{highlight(displayName, query)}</p>
-                        {c.name && (
+                        {temNome(c) && (
                           <p className="text-xs text-muted-foreground truncate">{highlight(telefoneOuUsuario(c), query)}</p>
                         )}
                       </div>
@@ -281,9 +281,7 @@ export function ConversationSidebar({ children, unreadTotal = 0, tags = [], init
                         m.conversation.id === activeId && 'bg-primary/10'
                       )}
                     >
-                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm shrink-0">
-                        {contactName.slice(0, 2).toUpperCase()}
-                      </div>
+                      <AvatarContato iniciais={iniciaisDoContato(m.conversation.contact)} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-medium truncate">{contactName}</p>

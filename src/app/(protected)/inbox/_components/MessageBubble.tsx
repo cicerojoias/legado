@@ -8,6 +8,8 @@ import { cn, parseMessageTimestamp } from '@/lib/utils'
 import { useSelectionState, useSelectionActions } from './SelectionContext'
 import { AudioPlayer } from './AudioPlayer'
 import { TextoComLinks } from './TextoComLinks'
+import { CodigoPix } from './CodigoPix'
+import { ehCodigoPix } from '@/lib/pix/textos'
 import { transcricaoDoAudio } from '@/lib/whatsapp/transcricao'
 
 // Tipo local para evitar erro de exportação do Prisma Client
@@ -754,6 +756,7 @@ export function MessageBubble({ message, onReply, onReact }: MessageBubbleProps)
     )
   }
 
+  const codigoPix = ehCodigoPix(message)
   const replyProgress = Math.min(dragX / SWIPE_THRESHOLD, 1)
 
   const handleEmojiSelect = (emoji: string) => {
@@ -906,7 +909,8 @@ export function MessageBubble({ message, onReply, onReact }: MessageBubbleProps)
             <MediaBody message={message} isOutbound={isOutbound} selecionando={active} />
 
             {/* Texto da Mensagem */}
-            {message.content && message.type === 'text' && (
+            {message.type === 'text' && codigoPix && <CodigoPix codigo={message.content!} />}
+            {message.content && message.type === 'text' && !codigoPix && (
               <p className="text-sm whitespace-pre-wrap break-words leading-relaxed">
                 <TextoComLinks texto={message.content} selecionando={active} />
               </p>

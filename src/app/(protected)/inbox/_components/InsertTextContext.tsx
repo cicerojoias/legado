@@ -10,10 +10,12 @@ interface InsertTextContextValue {
   setOrcamentoOpen: (open: boolean) => void
   pendingText: string | null
   pendingSugestao: SugestaoInserida | null
+  pendingJuntar: boolean
   /** Sugestão usada: o cartão dela fica escondido até a caixa ser esvaziada sem enviar. */
   sugestaoUsada: string | null
   soltarSugestao: () => void
-  requestInsert: (text: string, sugestao?: SugestaoInserida) => void
+  /** `juntar`: entra abaixo do que já está na caixa, em vez de substituir. */
+  requestInsert: (text: string, sugestao?: SugestaoInserida, juntar?: boolean) => void
   clearPendingText: () => void
 }
 
@@ -22,6 +24,7 @@ const InsertTextContext = createContext<InsertTextContextValue>({
   setOrcamentoOpen: () => {},
   pendingText: null,
   pendingSugestao: null,
+  pendingJuntar: false,
   sugestaoUsada: null,
   soltarSugestao: () => {},
   requestInsert: () => {},
@@ -33,10 +36,12 @@ export function InsertTextProvider({ children }: { children: React.ReactNode }) 
   const [pendingText, setPendingText] = useState<string | null>(null)
   const [pendingSugestao, setPendingSugestao] = useState<SugestaoInserida | null>(null)
   const [sugestaoUsada, setSugestaoUsada] = useState<string | null>(null)
-  const requestInsert = useCallback((text: string, sugestao?: SugestaoInserida) => {
+  const [pendingJuntar, setPendingJuntar] = useState(false)
+  const requestInsert = useCallback((text: string, sugestao?: SugestaoInserida, juntar = false) => {
     setPendingText(text)
     setPendingSugestao(sugestao ?? null)
-    setSugestaoUsada(sugestao?.id ?? null)
+    setPendingJuntar(juntar)
+    if (!juntar) setSugestaoUsada(sugestao?.id ?? null)
   }, [])
   const soltarSugestao = useCallback(() => setSugestaoUsada(null), [])
   const clearPendingText = useCallback(() => {
@@ -45,7 +50,7 @@ export function InsertTextProvider({ children }: { children: React.ReactNode }) 
   }, [])
 
   return (
-    <InsertTextContext.Provider value={{ orcamentoOpen, setOrcamentoOpen, pendingText, pendingSugestao, sugestaoUsada, soltarSugestao, requestInsert, clearPendingText }}>
+    <InsertTextContext.Provider value={{ orcamentoOpen, setOrcamentoOpen, pendingText, pendingSugestao, pendingJuntar, sugestaoUsada, soltarSugestao, requestInsert, clearPendingText }}>
       {children}
     </InsertTextContext.Provider>
   )

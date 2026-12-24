@@ -2,15 +2,17 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { X, Search, Forward } from 'lucide-react'
-import { cn, getContactInitials } from '@/lib/utils'
-import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
+import { cn } from '@/lib/utils'
+import { iniciaisDoContato, nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
+import { ehCodigoPix } from '@/lib/pix/textos'
+import { AvatarContato } from './AvatarContato'
 import { toast } from 'sonner'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
 interface ForwardConversation {
   id: string
-  contact: { name: string | null; phone: string | null; username?: string | null }
+  contact: { name: string | null; phone: string | null; username?: string | null; nome_personalizado?: string | null }
   last_message_at: string | null
   messages: Array<{ content: string | null; type: string; direction: string }>
 }
@@ -25,24 +27,9 @@ interface ForwardModalProps {
 
 // ── Paleta de cores para avatares (hash determinístico) ───────────────────────
 
-const AVATAR_COLORS = [
-  'bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-orange-500',
-  'bg-pink-500', 'bg-teal-500', 'bg-amber-600', 'bg-cyan-600',
-  'bg-indigo-500', 'bg-rose-500',
-]
-
-function avatarColor(name: string): string {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length]
-}
-
-
-
 function getLastMessagePreview(msg: ForwardConversation['messages'][0] | undefined): string {
   if (!msg) return 'Sem mensagens'
+  if (msg.type === 'text' && ehCodigoPix(msg)) return 'Código Pix'
   if (msg.type === 'image')    return '📷 Foto'
   if (msg.type === 'audio')    return '🎵 Áudio'
   if (msg.type === 'video')    return '🎥 Vídeo'
@@ -90,6 +77,7 @@ export function ForwardModal({ open, onClose, messageIds, messageCount, onForwar
     const q = search.toLowerCase()
     return conversations.filter(c =>
       (c.contact.name ?? '').toLowerCase().includes(q) ||
+      (c.contact.nome_personalizado ?? '').toLowerCase().includes(q) ||
       telefoneOuUsuario(c.contact).toLowerCase().includes(q)
     )
   }, [conversations, search])
@@ -218,8 +206,6 @@ export function ForwardModal({ open, onClose, messageIds, messageCount, onForwar
             filtered.map(conv => {
               const isSelected = selected.has(conv.id)
               const displayName = nomeDoContato(conv.contact)
-              const initials = getContactInitials(conv.contact.name, conv.contact.phone)
-              const color = avatarColor(displayName)
               const preview = getLastMessagePreview(conv.messages[0])
 
               return (
@@ -234,21 +220,14 @@ export function ForwardModal({ open, onClose, messageIds, messageCount, onForwar
                 >
                   {/* Avatar com indicador de seleção */}
                   <div className="relative shrink-0">
-                    <div
-                      className={cn(
-                        'w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold text-sm transition-all duration-150',
-                        isSelected ? 'bg-primary' : color
-                      )}
-                    >
-                      {isSelected ? (
-                        // Checkmark dentro do avatar (igual ao WhatsApp)
+                    {isSelected ? (
+                      // Checkmark no lugar do avatar (igual ao WhatsApp)
+                      <span className="grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
                         <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
-                      ) : (
-                        initials
-                      )}
-                    </div>
+                      </span>
+                    ) : <AvatarContato iniciais={iniciaisDoContato(conv.contact)} tamanho="g" />}
                   </div>
 
                   {/* Info */}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useLayoutEffect, useCallback, useEffect } from 'react'
-import { Send, Calculator, Paperclip, Mic, MicOff, X, FileText, Image as ImageIcon, Images, Sparkles } from 'lucide-react'
+import { Send, Calculator, Paperclip, QrCode, Mic, MicOff, X, FileText, Image as ImageIcon, Images, Sparkles } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { toast } from 'sonner'
 import { parecePromessa, prazoSugerido } from '@/lib/whatsapp/promessa-texto'
@@ -12,6 +12,7 @@ import { conferirCotacaoAction } from '../actions/sugestoes'
 import { PortfolioDialog } from './PortfolioDialog'
 import { juntarLegenda, LEGENDA_MAX } from '@/lib/whatsapp/portfolio-texto'
 import { TemplateMenu } from './TemplateMenu'
+import { usePixOpcional } from './PixContext'
 import { Template } from './templates'
 import { perfStart, perfEnd } from '@/lib/client-perf'
 import { useInboxData } from './InboxDataContext'
@@ -88,7 +89,8 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
   const [conferindoValor, setConferindoValor] = useState(false)
 
   // Injeta texto gerado pelo OrcamentoModal no textarea
-  const { pendingText, pendingSugestao, clearPendingText, soltarSugestao, setOrcamentoOpen } = useInsertText()
+  const { pendingText, pendingSugestao, pendingJuntar, clearPendingText, soltarSugestao, setOrcamentoOpen } = useInsertText()
+  const pix = usePixOpcional()
   useEffect(() => {
     if (!pendingText) return
     if (pendingSugestao) {
@@ -96,6 +98,8 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       sugestaoRef.current = pendingSugestao.id
       // Com texto da pessoa na caixa, vale a cotação mais antiga: o valor dela pode ser de antes.
       if (!textareaRef.current?.value.trim()) cotacaoVistaRef.current = pendingSugestao.cotacaoCentavos
+    } else if (pendingJuntar) {
+      setText((atual) => (atual.includes(pendingText) ? atual : atual.trim() ? `${atual.trimEnd()}\n\n${pendingText}` : pendingText))
     } else {
       setText(pendingText)
       sugestaoRef.current = null
@@ -104,7 +108,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
     if (temMousePreciso()) {
       setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 50)
     }
-  }, [pendingText, pendingSugestao, clearPendingText])
+  }, [pendingText, pendingSugestao, pendingJuntar, clearPendingText])
 
   // Caixa esvaziada sem enviar: a sugestão não está mais ali e o cartão volta. No envio, a referência já foi tirada antes.
   useEffect(() => {
@@ -623,6 +627,7 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
       {showTemplateMenu && (
         <TemplateMenu
           query={templateQuery}
+          pixAberto={pix?.temAberta ?? false}
           onSelect={handleTemplateSelect}
           onClose={() => setText('')}
         />
@@ -671,6 +676,12 @@ export function MessageInput({ conversationId, onMessageSent, replyTo, onClearRe
                 <Calculator className="size-4 text-primary" />
                 Orçamento
               </DropdownMenu.Item>
+              {pix?.dados?.podeCobrar && (
+                <DropdownMenu.Item className={menuItemClass} onSelect={() => pix.abrirPainel({ tipo: 'cobrar', base: pix.rascunho ?? undefined })}>
+                  <QrCode className="size-4 text-primary" />
+                  Cobrar Pix
+                </DropdownMenu.Item>
+              )}
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>

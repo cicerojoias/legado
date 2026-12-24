@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { ChevronDown } from 'lucide-react'
 import { cn, parseMessageTimestamp } from '@/lib/utils'
 import type { WaMessage } from '@prisma/client'
@@ -17,7 +18,13 @@ import { usePresencaChat } from './usePresencaChat'
 import { PromessasCard } from './PromessasCard'
 import { FinalizarSugestaoCard } from './FinalizarSugestaoCard'
 import { SugestaoCard } from './SugestaoCard'
+import { FaixasPix } from './FaixasPix'
+import { usePix } from './PixContext'
 import { reconciliarAoRetomar, WAB_RETOMADA } from '@/lib/whatsapp/realtime-retomada'
+
+// Só baixam quando a pessoa abre a ficha ou uma cobrança.
+const FichaCliente = dynamic(() => import('./FichaCliente'), { ssr: false })
+const PixPaineis = dynamic(() => import('./PixPaineis'), { ssr: false })
 
 const WINDOW_MS = 24 * 60 * 60 * 1000 // 24 horas em ms
 const REACTIONS = ['✅', '💚', '🤝', '🙏'] as const
@@ -539,6 +546,8 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
     }
   }, [conversationId])
 
+  const { ficha, painel } = usePix()
+
   const windowExpired = useMemo(() => {
     const lastInbound = [...messages].reverse().find((m) => m.direction === 'inbound')
     if (!lastInbound) return true
@@ -705,6 +714,9 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
 
       <PromessasCard key={conversationId} conversationId={conversationId} />
       <FinalizarSugestaoCard key={`fin-${conversationId}`} conversationId={conversationId} />
+      <FaixasPix mensagens={messages} />
+      {ficha && <FichaCliente />}
+      {painel && <PixPaineis janelaFechada={windowExpired} />}
 
       {windowExpired ? (
         <TemplateSelector conversationId={conversationId} onMessageSent={handleMessageSent} />
@@ -728,6 +740,7 @@ export function ChatWindow({ conversationId, initialMessages, initialHasMore, co
         onClose={() => setAssistenteOpen(false)}
         onAccept={(text: string) => requestInsert(text)}
         conversationContext={conversationContext || undefined}
+        conversationId={conversationId}
       />
     </div>
   )

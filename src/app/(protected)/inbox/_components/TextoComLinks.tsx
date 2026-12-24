@@ -1,12 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
 import { separarLinks } from '@/lib/whatsapp/links-no-texto'
+
+/** O WhatsApp do cliente mostra *texto* em negrito; aqui também, sem os asteriscos. */
+const comNegrito = (texto: string) => texto.split(/(?<![\p{L}\d*])\*(\S(?:[^*\n]*\S)?)\*(?![\p{L}\d*])/gu)
+  .map((p, i) => (i % 2 ? <strong key={i} className="font-semibold">{p}</strong> : p))
 
 /** Texto da mensagem com links clicáveis: o site da loja abre direto, os outros pedem confirmação. */
 export function TextoComLinks({ texto, selecionando }: { texto: string; selecionando: boolean }) {
@@ -37,7 +41,7 @@ export function TextoComLinks({ texto, selecionando }: { texto: string; selecion
         >
           {p.texto}
         </a>
-      ) : p.texto)}
+      ) : <Fragment key={i}>{comNegrito(p.texto)}</Fragment>)}
 
       {externo && (
         <AlertDialog open onOpenChange={(aberto) => { if (!aberto) setExterno(null) }}>

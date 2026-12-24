@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ConversationItem } from './ConversationItem'
+import { ehMensagemPix } from '@/lib/pix/textos'
 import type { ConversationWithPreview } from './types'
 
 interface VirtualizedConversationListProps {
@@ -40,15 +41,15 @@ export function VirtualizedConversationList({
   // Ouvir eventos realtime client-side e atualizar estado interno localmente
   useEffect(() => {
     const consultas = new Set<string>()
-    const timersAtencao = new Map<string, ReturnType<typeof setTimeout>>()
+    const timersDestaques = new Map<string, ReturnType<typeof setTimeout>>()
     const aguardandoAtual = new Map<string, boolean>()
     let ativo = true
 
-    const atualizarAtencao = (id: string) => {
-      const anterior = timersAtencao.get(id)
+    const atualizarDestaques = (id: string) => {
+      const anterior = timersDestaques.get(id)
       if (anterior) clearTimeout(anterior)
-      timersAtencao.set(id, setTimeout(() => {
-        timersAtencao.delete(id)
+      timersDestaques.set(id, setTimeout(() => {
+        timersDestaques.delete(id)
         if (!ativo) return
         void fetch(`/api/whatsapp/conversations?conversationId=${id}`, { cache: 'no-store' })
           .then(async (res) => res.ok ? await res.json() as { conversations: ConversationWithPreview[] } : null)
@@ -60,9 +61,11 @@ export function VirtualizedConversationList({
               if (index < 0) return prev
               const atual = prev[index].atencaoIa ?? null
               const nova = fetched.atencaoIa ?? null
-              if (atual?.tipo === nova?.tipo && atual?.motivo === nova?.motivo) return prev
+              const pix = fetched.pix ?? null
+              if (atual?.tipo === nova?.tipo && atual?.motivo === nova?.motivo
+                && JSON.stringify(prev[index].pix ?? null) === JSON.stringify(pix)) return prev
               const updatedList = [...prev]
-              updatedList[index] = { ...updatedList[index], atencaoIa: nova }
+              updatedList[index] = { ...updatedList[index], atencaoIa: nova, pix }
               return updatedList
             })
           })
@@ -96,6 +99,7 @@ export function VirtualizedConversationList({
       const customEvent = e as CustomEvent<ConversationWithPreview['messages'][number]>
       const newMsg = customEvent.detail
       if (!newMsg) return
+      if (ehMensagemPix(newMsg)) atualizarDestaques(newMsg.conversation_id)
       if (filterAguardando && newMsg.direction === 'inbound'
           && !loadedRef.current.some((c) => c.id === newMsg.conversation_id)) {
         buscarAguardando(newMsg.conversation_id)
@@ -107,7 +111,8 @@ export function VirtualizedConversationList({
           const updated = [...prev]
           const conv = { ...updated[index] }
           conv.last_message_at = newMsg.timestamp
-          conv.messages = [newMsg]
+          // A confirmação automática não esconde a pergunta que o cliente deixou.
+          if (newMsg.automatica !== 'pix_confirmado') conv.messages = [newMsg]
           // Mensagem nova do cliente ou resposta humana invalida o destaque anterior até nova análise
           if (newMsg.direction === 'inbound' || (!newMsg.forwarded && newMsg.sent_by && newMsg.sent_by !== 'ai')) {
             conv.atencaoIa = null
@@ -166,7 +171,8 @@ export function VirtualizedConversationList({
               mediaUrl: updated.mediaUrl
             }]
             updatedList[index] = conv
-            if (updated.status === 'failed') atualizarAtencao(updated.conversation_id)
+            // "Pix pendente" só aparece depois que a Meta aceita o código.
+            if (updated.status === 'failed' || (ehMensagemPix(lastMsg) && lastMsg.status !== updated.status)) atualizarDestaques(updated.conversation_id)
             return updatedList
           }
         }
@@ -201,10 +207,11 @@ export function VirtualizedConversationList({
             && new Date(updatedConv.updated_at).getTime() !== new Date(atual.updated_at).getTime()
           if (resolveu) {
             updatedList[index] = { ...atual, ...updatedConv, atencaoIa: null }
+            if (atual.pix && updatedMudou) atualizarDestaques(updatedConv.id)
           } else {
             updatedList[index] = { ...atual, ...updatedConv }
-            if (analiseTerminou || (atual.atencaoIa && updatedMudou)) {
-              atualizarAtencao(updatedConv.id)
+            if (analiseTerminou || ((atual.atencaoIa || atual.pix) && updatedMudou)) {
+              atualizarDestaques(updatedConv.id)
             }
           }
           return updatedList
@@ -242,8 +249,8 @@ export function VirtualizedConversationList({
 
     return () => {
       ativo = false
-      for (const timer of timersAtencao.values()) clearTimeout(timer)
-      timersAtencao.clear()
+      for (const timer of timersDestaques.values()) clearTimeout(timer)
+      timersDestaques.clear()
       window.removeEventListener('wab-new-message', handleNewMessage)
       window.removeEventListener('wab-message-update', handleMessageUpdate)
       window.removeEventListener('wab-conversation-update', handleConversationUpdate)

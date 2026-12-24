@@ -1,15 +1,14 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, BellOff, MoreVertical, Undo2 } from 'lucide-react'
+import { ArrowLeft, MoreVertical, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
 import { naoPrecisaDeResposta, naoPrecisaRetomar, pausarIa, retomarIa } from '../actions/conversation'
 import { reativarAvisos, silenciar } from '../actions/silencio'
 import { PRAZOS_DE_SILENCIO, type PrazoDeSilencio } from '@/lib/whatsapp/silencio-prazos'
-import { getContactInitials } from '@/lib/utils'
-import { nomeDoContato, telefoneOuUsuario } from '@/lib/whatsapp/contato'
-import type { WaContact, WaConversation } from '@prisma/client'
+import { nomeDoContato } from '@/lib/whatsapp/contato'
+import type { WaConversation } from '@prisma/client'
 import type { TagWithMeta } from './types'
 import { ConversationTagPanel } from './ConversationTagPanel'
 import { ConversationActionsModal } from './ConversationActionsModal'
@@ -27,6 +26,9 @@ import {
 import { useSelectionState } from './SelectionContext'
 import { SelectionHeaderOverlay } from './SelectionHeaderOverlay'
 import { OrcamentoModal } from './OrcamentoModal'
+import { BotaoFicha } from './BotaoFicha'
+import { usePix } from './PixContext'
+import { temParaOndeVoltar } from './useVoltarFecha'
 import { TabelaAliancasButton } from './TabelaAliancasButton'
 import { useInsertText } from './InsertTextContext'
 import { perfStart } from '@/lib/client-perf'
@@ -37,7 +39,6 @@ import { desfazerFinalizacaoAction, finalizarConversaAction, type ResultadoAcaoF
 import type { ResponsavelEfetivo } from '@/lib/whatsapp/responsavel'
 
 interface ContactHeaderProps {
-  contact:       WaContact
   conversation:  WaConversation
   showBackButton?: boolean
   currentTags?:  TagWithMeta[]
@@ -49,8 +50,9 @@ interface ContactHeaderProps {
   silencios?:    { user_id: string; ate: Date | null }[]
 }
 
-export function ContactHeader({ contact, conversation, showBackButton, currentTags = [], responsavel = null, viram = [], silencios = [] }: ContactHeaderProps) {
+export function ContactHeader({ conversation, showBackButton, currentTags = [], responsavel = null, viram = [], silencios = [] }: ContactHeaderProps) {
   const router = useRouter()
+  const { contato } = usePix()
   const { role, tags, userId, equipe } = useInboxData()
   const availableTags = role !== 'OPERADOR' ? tags : []
   // R17: limpar/excluir conversa só ADMIN+ (a rota confere no banco)
@@ -220,13 +222,12 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
   }
 
   const statusFinalizado = `Atendimento finalizado${quemFinalizou ? ` por ${quemFinalizou}` : ''}`
-  const initials = getContactInitials(contact.name, contact.phone)
 
   // Modo seleção: renderiza overlay no lugar do header normal
   if (active) {
     return (
       <SelectionHeaderOverlay
-        contactName={nomeDoContato(contact)}
+        contactName={nomeDoContato(contato)}
       />
     )
   }
@@ -239,11 +240,8 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
           <button
             onClick={() => {
               perfStart('chat-back')
-              if (window.history.length <= 1) {
-                router.push('/inbox')
-              } else {
-                router.back()
-              }
+              if (temParaOndeVoltar()) router.back()
+              else router.push('/inbox')
             }}
             className="md:hidden size-10 grid place-items-center text-muted-foreground"
             aria-label="Voltar"
@@ -252,26 +250,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
           </button>
         )}
 
-        {/* Avatar */}
-        <div className="size-9 mr-[3px] rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm shrink-0">
-          {initials}
-        </div>
-
-        {/* Info */}
-        <div className="flex-1 min-w-0">
-          <p className="flex items-center gap-1.5 font-semibold text-[15px] leading-5">
-            <span className="truncate" title={nomeDoContato(contact)}>{nomeDoContato(contact)}</span>
-            {silencio && <BellOff className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-label="Avisos silenciados" />}
-          </p>
-          <p className="flex h-4 items-center gap-1 text-xs text-muted-foreground">
-            {contact.name && <span className="truncate">{telefoneOuUsuario(contact)}</span>}
-            {estaFinalizada && (
-              <span className="truncate font-medium text-primary" title={statusFinalizado}>
-                Finalizado{quemFinalizou && <span className="hidden xl:inline"> por {quemFinalizou}</span>}
-              </span>
-            )}
-          </p>
-        </div>
+        <BotaoFicha silenciada={Boolean(silencio)} finalizado={estaFinalizada ? statusFinalizado : null} />
 
         <TabelaAliancasButton />
 
@@ -396,7 +375,7 @@ export function ContactHeader({ contact, conversation, showBackButton, currentTa
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         conversationId={conversation.id}
-        contactName={nomeDoContato(contact)}
+        contactName={nomeDoContato(contato)}
       />
     </>
   )

@@ -4,7 +4,7 @@ import { cotacaoAtual } from '@/lib/aliancas/cotacao'
 import { createServerTiming } from '@/lib/server-timing'
 import { ChatWindow } from '../_components/ChatWindow'
 import { ContactHeader } from '../_components/ContactHeader'
-import { ConversationNotesPanel } from '../_components/ConversationNotesPanel'
+import { PixProvider } from '../_components/PixContext'
 import { SelectionProvider } from '../_components/SelectionContext'
 import { InsertTextProvider } from '../_components/InsertTextContext'
 import { INITIAL_MESSAGES } from '../_components/chat-constants'
@@ -78,22 +78,22 @@ export default async function ConversationPage({ params }: PageProps) {
     <div className="flex-1 flex flex-col overflow-clip min-h-0">
       <InsertTextProvider>
         <SelectionProvider>
-          <ContactHeader
-            contact={conversation.contact}
-            conversation={conversation}
-            showBackButton
-            currentTags={conversation.conversation_tags}
-            responsavel={responsavel}
-            viram={viram}
-            silencios={conversation.silencios}
-          />
-          <ConversationNotesPanel conversationId={conversationId} initialNotes={notes} />
-          <ChatWindow
-            conversationId={conversationId}
-            initialMessages={messages}
-            initialHasMore={initialHasMore}
-            cotacaoAoAbrir={cotacaoAoAbrir}
-          />
+          <PixProvider key={conversationId} conversationId={conversationId} contact={conversation.contact} notas={notes}>
+            <ContactHeader
+              conversation={conversation}
+              showBackButton
+              currentTags={conversation.conversation_tags}
+              responsavel={responsavel}
+              viram={viram}
+              silencios={conversation.silencios}
+            />
+            <ChatWindow
+              conversationId={conversationId}
+              initialMessages={messages}
+              initialHasMore={initialHasMore}
+              cotacaoAoAbrir={cotacaoAoAbrir}
+            />
+          </PixProvider>
         </SelectionProvider>
       </InsertTextProvider>
     </div>

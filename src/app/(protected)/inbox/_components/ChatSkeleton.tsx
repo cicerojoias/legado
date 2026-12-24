@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { perfHas, perfMark } from '@/lib/client-perf'
+import { AvatarContato } from './AvatarContato'
 import { getPendingChatPreview } from './chat-preview'
 
 const noopSubscribe = () => () => {}
@@ -41,19 +42,19 @@ export function ChatSkeleton() {
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="size-9 mr-[3px] rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm shrink-0">
-          {preview?.initials}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex h-5 items-center font-semibold text-[15px] leading-5">
-            {preview ? (
-              <span className="truncate">{preview.name}</span>
-            ) : (
-              <div className="h-3.5 w-36 bg-muted animate-pulse rounded" />
-            )}
-          </div>
-          <div className="flex h-4 items-center">
-            <div className="h-2.5 w-24 rounded bg-muted animate-pulse" />
+        <div className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-[#DEDACE] bg-card pl-1 pr-1 min-[360px]:gap-2 min-[360px]:pr-2">
+          <AvatarContato iniciais={preview?.initials} tamanho="p" />
+          <div className="flex-1 min-w-0">
+            <div className="flex h-5 items-center font-semibold text-[15px] leading-5">
+              {preview ? (
+                <span className="truncate">{preview.name}</span>
+              ) : (
+                <div className="h-3.5 w-36 bg-muted animate-pulse rounded" />
+              )}
+            </div>
+            <div className="flex h-4 items-center">
+              <div className="h-2.5 w-24 rounded bg-muted animate-pulse" />
+            </div>
           </div>
         </div>
         <div className="size-10 grid place-items-center">

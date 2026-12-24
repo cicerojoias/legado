@@ -9,11 +9,12 @@ interface AssistenteModalProps {
   onClose: () => void
   onAccept: (text: string) => void
   conversationContext?: string
+  conversationId?: string
 }
 
 type ModalState = 'input' | 'generating' | 'result' | 'editing'
 
-export function AssistenteModal({ open, onClose, onAccept, conversationContext }: AssistenteModalProps) {
+export function AssistenteModal({ open, onClose, onAccept, conversationContext, conversationId }: AssistenteModalProps) {
   const [visible, setVisible] = useState(false)
   const [state, setState] = useState<ModalState>('input')
   
@@ -58,6 +59,7 @@ export function AssistenteModal({ open, onClose, onAccept, conversationContext }
         body: JSON.stringify({
           prompt: prompt.trim(),
           conversationContext: conversationContext || undefined,
+          conversationId,
         }),
       })
 
