@@ -89,11 +89,23 @@ Copie o código abaixo e cole na opção Pix Copia e Cola do seu banco. 😊
 
 **Confirmado — lista de conversas.** Mostrar “Pix pendente” e o valor no lugar do código apenas enquanto a cobrança for a última mensagem enviada com sucesso e não houver mensagem posterior. Uma nova mensagem volta a ocupar a prévia, sem alterar o cartão na conversa. Após confirmação do crédito, destacar “Pix recebido” e o valor até o toque em “Entendi”. Se houver uma pergunta do cliente aguardando resposta, preservar a pergunta na prévia e mostrar o recebimento em linha separada. Evitar exibir o código bruto ou repetir o valor em duas linhas. “Entendi” dispensa o destaque e o cartão da mesma cobrança, sem marcar a pergunta como respondida.
 
+**Confirmado — aviso automático ao cliente (24/12/2026).** Após verificar o crédito integral no Mercado Pago, enviar uma confirmação por cobrança. Dentro da janela de 24 h, usar mensagem livre. Fora dela, usar apenas modelo aprovado em português do Brasil e com eventual custo autorizado. Se indisponível, manter o crédito confirmado e sinalizar o aviso pendente internamente. Não apagar perguntas pendentes, não marcar como resposta humana e não reenviar às cegas em caso de falha incerta.
+
+**Modelo proposto para a Meta.** Nome `confirmacao_pix_recebido`, categoria solicitada Utilidade, idioma `pt_BR`. Exemplo de valor para {{1}} com duas casas decimais, como 20,00. Consulta em 24/12/2026 encontrou dois modelos na conta, nenhum de confirmação de Pix. Submissão pendente.
+
+```text
+*Cícero Joias 💚*
+
+Recebemos seu pagamento de *R$ {{1}}* via Pix.
+
+Agradecemos pela confiança! 😊
+```
+
 **Aguardando teste.** Verificar no celular o espaço restante para mensagens com o teclado aberto e os avisos de atendimento visíveis. Verificar se o atendente encontra a ação sem instruções, consegue voltar à conversa sem perder texto e identifica um pagamento mesmo depois que a janela de 24 h fecha. Hoje o seletor de modelos substitui a barra de mensagem nesse momento. A consulta deve continuar disponível na conversa independentemente do clipe, inclusive durante as 72 h de validade do Pix.
 
 ## Revisão do fluxo proposto (sem aprovação de implementação)
 
-**Cenário:** duas soldas de R$ 20 em conversas diferentes. Cada serviço recebe referência própria e valor integral. O pagamento de um só altera o cartão daquela cobrança na conversa correta. A confirmação interna está aprovada no planejamento. O envio automático de confirmação ao cliente está em aberto e deve preservar perguntas pendentes. Push, CRM ampliado e lançamento financeiro ficam fora da proposta inicial.
+**Cenário:** duas soldas de R$ 20 em conversas diferentes. Cada serviço recebe referência própria e valor integral. O pagamento de um só altera o cartão daquela cobrança na conversa correta. A confirmação interna está aprovada no planejamento. A confirmação automática ao cliente também foi aprovada no planejamento. Push, CRM ampliado e lançamento financeiro ficam fora da proposta inicial.
 
 1. **Contato e pagador.** O modelo WaContact ainda não tem e-mail. WaConversation referencia contact_id único e o telefone pode faltar. Usar o ID interno, inclusive quando só há identificação da Meta. Proposta de e-mail opcional editável na ficha, obrigatório no formulário online. Mostrar para conferência, permitir usar outro só nesta cobrança se terceiro pagar. Não substituir automaticamente o e-mail do contato nem alterar o histórico. Conferir número reciclado, cadastro duplicado e troca de conversa durante o preenchimento. Definir finalidade, correção, remoção e retenção antes de persistir. Não incluir o campo em listagens gerais, IA, notificações ou logs.
 2. **Emissão.** Confirmar conversa, serviço (se informado), valor em centavos, e-mail e prazo antes de gerar. Validar no servidor acesso à conversa e função atual (GERENTE+ é proposta). Uma intenção persistida antes da chamada, referência única sem dados pessoais e mesma X-Idempotency-Key nas tentativas da mesma operação. Tratar dois atendentes, clique duplo e resposta perdida. Exibir pendentes antes de criar outra. Não bloquear dois serviços legítimos de mesmo valor. Na dúvida, consultar e reconciliar antes de repetir.
