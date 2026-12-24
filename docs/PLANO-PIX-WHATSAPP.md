@@ -70,11 +70,13 @@ Achados 1 a 7 corrigidos no mesmo dia, com ok do Richard (só neste computador, 
 6. `pix_cobrancas_pago_chk` exige `pago_centavos` preenchido.
 7. Pago é reconferido uma vez por dia durante 30 dias, para mostrar devolução mesmo sem o aviso do Mercado Pago.
 
-Conferido depois das correções: 42 e 7 casos de servidor, 121/122/122 verificações de tela em 320/390/430 px, falhas simuladas (29), app desligado (12) e regressões do webhook, inbox e IA. Só o piloto prova que a Meta devolve o rastreio nas mensagens do Pix (na IA já é usado).
+Conferido depois das correções: 43 e 7 casos de servidor, 121/122/122 verificações de tela em 320/390/430 px, falhas simuladas (29), app desligado (12) e regressões do webhook, inbox e IA. Só o piloto prova que a Meta devolve o rastreio nas mensagens do Pix (na IA já é usado).
 
 Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeçalho, e "Informações importantes" nunca aparece nele. Em "Ver mais", um Pix recebido pode esconder outro que precisa de conferência.
 
 **Limites conhecidos:** se o WhatsApp não responder e o status dele também não chegar, a cobrança fica em "Envio sem confirmação" até alguém reenviar, pagar ou vencer. O `.next` desta pasta foi compilado com chaves falsas: recompilar antes de `npm start`.
+
+**Banco pronto para aplicar (24/12/2026).** Backup `cicero-joias-public-20261224-revisado-antes-pix.dump` em Documentos/Cícero Joias/Backups, restaurado sem erro em `restauro_pix_final`: 26 tabelas com as mesmas contagens da produção. `prisma/sql/pix-cobrancas.sql` ensaiado na cópia, com linhas de teste: aplicar, desfazer (esquema idêntico ao de antes) e aplicar de novo. Sem diferença para o `schema.prisma`, sem acesso do navegador às 2 tabelas, e os 43 casos do Pix passam num banco criado pelo próprio SQL (`pix_sql_final`, só estrutura). **Falta o Richard rodar em produção.** Até lá, ninguém pode mudar `wa_messages_automatica_chk`. Para restaurar com as permissões reais, criar antes os papéis `service_role` e `supabase_admin` no PostgreSQL local.
 
 **Sem opinião do Richard ainda:** dois Pix recebidos na mesma conversa, "Ver mais" com três ou mais, notas só na ficha e o texto do resumo.
 
