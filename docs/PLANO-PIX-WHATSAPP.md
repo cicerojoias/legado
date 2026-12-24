@@ -70,6 +70,19 @@ Se o e-mail já estiver na ficha e o comprador for o mesmo, o atendente confere 
 
 **Confirmado — salvar na ficha do cliente.** A caixa “Salvar na ficha do cliente” vem marcada por padrão para facilitar as próximas cobranças. Se o atendente desmarcar, usar o endereço apenas nesta cobrança e manter a ficha intacta. Quando outra pessoa pagar, usar o e-mail dela só nessa cobrança. Manter a proteção contra substituição automática de um endereço já cadastrado.
 
+**Confirmado — duas mensagens em um toque.** Ao tocar em “Enviar pelo WhatsApp” na prévia, o atendente envia primeiro o resumo e depois apenas o código Pix Copia e Cola completo, sem rótulo nem formatação. Exemplo da primeira mensagem com serviço, valor e vencimento ilustrativos em horário de Recife.
+
+```text
+*Cícero Joias* 💚
+
+Segue o Pix para pagamento da solda de corrente.
+
+💰 Valor: *R$ 20,00*
+🕐 Válido até 26/12 às 15h30.
+
+Copie o código abaixo e cole na opção Pix Copia e Cola do seu banco. 😊
+```
+
 **Proposta para avaliar.** Na conversa sobre uma solda de R$ 20, abrir o formulário preserva o rascunho. Mostrar o contato e eventuais cobranças em aberto antes da emissão. Se já houver uma solda de R$ 20, permitir consultar a cobrança e distinguir outro serviço legítimo. Abrir o formulário não gera nem envia Pix. Se faltar e-mail, permitir preparar a mensagem aprovada e retomar o valor e o serviço na mesma conversa.
 
 **Aguardando teste.** Verificar se o atendente encontra a ação sem instruções, consegue voltar à conversa sem perder texto e identifica um pagamento mesmo depois que a janela de 24 h fecha. Hoje o seletor de modelos substitui a barra de mensagem nesse momento. A consulta deve continuar disponível na conversa independentemente do clipe, inclusive durante as 72 h de validade do Pix.
