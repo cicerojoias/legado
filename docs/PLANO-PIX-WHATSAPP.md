@@ -115,7 +115,7 @@ Agradecemos pela confiança! 😊
 
 **Confirmado — observações internas.** Combinar um resumo editável de informações importantes com anotações individuais por autor e data, exclusivas da equipe. Evitar exposição contínua e acúmulo na ficha.
 
-**Proposta em aberto.** Manter a seção recolhida ao abrir a ficha. Ao expandir, mostrar o resumo atual e as duas notas mais recentes. Editar o resumo atualiza o mesmo campo. A terceira nota desloca a mais antiga para “Ver anteriores”, sem apagá-la. A quantidade visível não define o prazo de retenção.
+**Confirmado — duas anotações visíveis e histórico completo.** Manter a seção recolhida ao abrir a ficha. Ao expandir, mostrar o resumo atual e até duas anotações, da mais recente para a mais antiga. Se houver mais, exibir “Ver anteriores” com a quantidade restante. Preservar todas as anotações, sem descarte automático por quantidade. Permitir editar o resumo no mesmo campo sem limite de alterações.
 
 **Aguardando teste.** Verificar no celular o espaço restante para mensagens com o teclado aberto e os avisos de atendimento visíveis. Verificar se o atendente encontra a ação sem instruções, consegue voltar à conversa sem perder texto e identifica um pagamento mesmo depois que a janela de 24 h fecha. Hoje o seletor de modelos substitui a barra de mensagem nesse momento. A consulta deve continuar disponível na conversa independentemente do clipe, inclusive durante as 72 h de validade do Pix.
 
