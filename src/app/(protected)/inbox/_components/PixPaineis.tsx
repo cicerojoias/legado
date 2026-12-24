@@ -99,9 +99,13 @@ function FormCobrar({ base, janelaFechada }: { base?: BaseCobranca; janelaFechad
           </p>
         </>
       ) : (
-        <button type="button" disabled={gerando || !valor || !emailValido(emailLimpo)} className={principal} onClick={() => void gerar(false)}>
-          {gerando ? <><Girando /> Gerando…</> : !valor ? 'Informe o valor' : incerto ? 'Tentar de novo' : `Gerar Pix de ${reais(valor)}`}
-        </button>
+        <>
+          {/* No rodapé para ficar sempre à vista, mesmo com o teclado aberto ou a folha rolada. */}
+          {incerto && <p role="alert" data-erro className="pb-1 text-center text-xs text-[#8A3F00]">O Mercado Pago não respondeu. Tente de novo com os mesmos dados: não vai gerar em dobro.</p>}
+          <button type="button" disabled={gerando || !valor || !emailValido(emailLimpo)} className={principal} onClick={() => void gerar(false)}>
+            {gerando ? <><Girando /> Gerando…</> : !valor ? 'Informe o valor' : incerto ? 'Tentar de novo' : `Gerar Pix de ${reais(valor)}`}
+          </button>
+        </>
       )}
     >
       {abertas ? (
@@ -110,7 +114,6 @@ function FormCobrar({ base, janelaFechada }: { base?: BaseCobranca; janelaFechad
         </div>
       ) : (
         <>
-          {incerto && <p role="status" className="mb-4 rounded-xl bg-[#FFF4E8] px-3 py-2.5 text-xs text-[#8A3F00]">O Mercado Pago não respondeu. Tente de novo com os mesmos dados: não vai gerar em dobro.</p>}
           {!incerto && jaAberta && (
             <button type="button" onClick={() => abrirPainel({ tipo: 'cobranca', id: jaAberta.id })} className="mb-4 flex min-h-11 w-full items-center gap-2 rounded-xl bg-[#FFF4E8] px-3 py-2 text-left text-xs">
               <Clock3 className="size-4 shrink-0 text-[#8A3F00]" />
@@ -216,6 +219,7 @@ function DetalheCobranca({ c, janelaFechada }: { c: CobrancaTela; janelaFechada:
   const aberta = c.estado === 'nao_enviado' || c.estado === 'pendente'
   const rodape = aberta ? (
     <>
+      {c.envioFalhou && <p role="alert" data-erro className="pb-1 text-center text-xs text-destructive">O WhatsApp não aceitou o código. O cliente ainda não pode pagar.</p>}
       {janelaFechada && <p data-sem-janela className="pb-1 text-center text-xs text-[#8A3F00]">{SEM_JANELA}</p>}
       <button type="button" disabled={janelaFechada || parado} className={principal} onClick={() => enviar(c.estado === 'pendente')}>
         {parado ? <><Girando /> Enviando…</> : <><Send className="size-4" /> {c.estado === 'pendente' ? 'Reenviar Pix' : c.envioFalhou ? 'Tentar enviar de novo' : 'Enviar pelo WhatsApp'}</>}
@@ -254,9 +258,7 @@ function DetalheCobranca({ c, janelaFechada }: { c: CobrancaTela; janelaFechada:
           <div key={a} className="flex justify-between gap-4 px-3.5 py-3"><dt className="shrink-0 text-muted-foreground">{a}</dt><dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{b}</dd></div>
         ))}
       </dl>
-      {c.envioFalhou
-        ? <p role="alert" className="mt-3 text-center text-xs text-destructive">O WhatsApp não aceitou o código. O cliente ainda não pode pagar.</p>
-        : EXPLICACAO[c.estado] && <p className="mt-3 text-center text-xs text-muted-foreground">{EXPLICACAO[c.estado]}</p>}
+      {!c.envioFalhou && EXPLICACAO[c.estado] && <p className="mt-3 text-center text-xs text-muted-foreground">{EXPLICACAO[c.estado]}</p>}
     </Folha>
   )
 }
