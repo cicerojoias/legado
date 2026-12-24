@@ -67,6 +67,9 @@ Achados, aguardando o ok do Richard para corrigir:
 3. Média: ADMIN limpa ou exclui a conversa e o Pix enviado volta a "ainda não enviado". Corrigir pede uma coluna (data do envio aceito) em `pix_cobrancas`, então entra antes de aplicar o SQL.
 4. Baixa: "Aviso ao cliente: Enviado" não muda se a Meta recusar depois.
 5. Baixa: em conversa finalizada, o cabeçalho troca o telefone por "Finalizado"; o telefone fica só na ficha.
+6. Baixa, no SQL: `pix_cobrancas_pago_chk` aceita pago com `pago_centavos` nulo (o app não grava assim). Acrescentar `IS NOT NULL` antes de aplicar.
+7. Baixa: depois de pago e com a tarifa gravada, uma devolução só aparece se o aviso do Mercado Pago chegar. Nada reconfere sozinho.
+8. Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeçalho, e "Informações importantes" nunca aparece nele. Em "Ver mais", um Pix recebido pode esconder outro que precisa de conferência.
 
 **Limites conhecidos:** se a Meta aceitar um reenvio e recusar depois, a tela pode dizer "não enviado" mesmo com o primeiro código entregue. O `.next` desta pasta foi compilado com chaves falsas: recompilar antes de `npm start`.
 
