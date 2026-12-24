@@ -54,8 +54,10 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 **Teste do app real (fora do git):** `scripts/tela-pix/` compila e roda o app com o banco local `pix_tela`, dados fictícios, login, Mercado Pago e Meta simulados e rede externa bloqueada. Usar `node scripts/tela-pix/ambiente.mjs build|falsos|start` e `conferir.sh <pasta> 320 390 430`, depois `extras`. Com `TELA_PIX=desligado` no `start`, a parte `desligado` confere o app como vai ao ar primeiro (sem token e sem conversas liberadas). `scripts/test-pix-acoes.mjs` testa as ações. Não cobre o Realtime do Supabase, o service worker nem a resposta real dos provedores: ficam para o piloto.
 
 **Falta, nesta ordem:**
-1. Decidir por quanto tempo guardar o e-mail. **Impede publicar**: a ficha já grava e-mail mesmo com a cobrança desligada.
+1. Decidir se a ficha registra o aceite do cliente para receber novidades por e-mail. Se registrar, a coluna entra no mesmo SQL.
 2. Aplicar o SQL uma vez, no fim, com backup novo conferido. Variáveis, webhook, piloto na conversa do Richard e publicação, cada um com ok próprio. Não enviar a ramificação antes: uma prévia na Vercel usaria um banco sem as colunas.
+
+**Confirmado em 24/12/2026 — prazo do e-mail.** O e-mail da ficha fica guardado até alguém apagar, sem limpeza automática. Motivo do Richard: é a base de um mini CRM e pode servir para campanhas. Limites: apagar na ficha não apaga o `email_pagador` das cobranças já feitas, que fica no histórico de cada Pix. O texto aprovado pede o e-mail só para gerar o Pix, então ter o endereço guardado não vale como aceite para campanha. Nunca usar em campanha o e-mail de quem pagou no lugar do cliente.
 
 **Prazo e tarifa, o que já se sabe:** um Pix antigo de 24 h desta conta (checkout do Mercado Livre) virou `cancelled/expired` 4 min após o prazo. Não prova a recusa do banco em Orders. A tarifa de R$ 0,05 em R$ 5 é compatível com os 0,99% públicos, mas não os confirma. O app grava bruto, líquido e tarifa de cada pagamento.
 
