@@ -34,3 +34,8 @@ export const textoDaConfirmacao = (centavos: number) =>
 
 /** Marca das mensagens de cobrança em `WaMessage.automatica`: não são preço em aberto nem pedem retorno. */
 export const ehMensagemPix = (m: { automatica?: string | null }) => m.automatica?.startsWith('pix_') === true
+
+const FORMATO_DO_CODIGO = /^000201[^\n]{20,700}6304[0-9A-F]{4}$/i
+/** Mensagem só com o Pix Copia e Cola. O código pode ter espaços (nome da loja) e endereço que pareceria um link. */
+export const ehCodigoPix = (m: { automatica?: string | null; content: string | null }) =>
+  Boolean(m.content) && (m.automatica === 'pix_codigo' || FORMATO_DO_CODIGO.test(m.content!.trim()))

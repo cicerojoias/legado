@@ -44,6 +44,14 @@ const registrar = (tx: Prisma.TransactionClient, acao: string, c: { id: string; 
   // Só ids, valor e situação: nada de e-mail, serviço, código ou nome.
   tx.log.create({ data: { acao, usuario_id, detalhe: JSON.stringify({ cobrancaId: c.id, valorCentavos: c.valor_centavos, ...extra }) } })
 
+/**
+ * As telas não recebem esta tabela pelo tempo real (é fechada ao navegador): o toque na conversa faz todas relerem.
+ * Sempre fora da transação: limpar a conversa trava conversa → cobrança, e o contrário aqui daria impasse.
+ */
+const avisarTelas = (db: PrismaClient, conversationId: string | null) => conversationId
+  ? db.waConversation.updateMany({ where: { id: conversationId }, data: { updated_at: new Date() } }).then(() => {}, () => {})
+  : Promise.resolve()
+
 // ── Emitir ───────────────────────────────────────────────────────────────────────────────────────────
 
 export type PedidoCobranca = {
@@ -114,6 +122,7 @@ export async function criarCobranca(
       where: { id: p.id, estado: 'criando' },
       data: { estado: 'pendente', order_id: o.id, codigo: o.codigo, expira_em: o.expiraEm, proxima_consulta_em: new Date(agora.getTime() + 2 * MIN) },
     })
+    await avisarTelas(db, p.conversationId)
     return { ok: true, cobranca: await db.pixCobranca.findUniqueOrThrow({ where: { id: p.id } }) }
   } catch (e) {
     if (!(e instanceof ErroMercadoPago)) throw e
@@ -204,7 +213,7 @@ export async function reconciliar(
   // Tarifa é informação: sem ela o pagamento vale do mesmo jeito.
   const taxa = lido.estado === 'pago' && antes.liquido_centavos === null ? await deps.lerTaxa(id).catch(() => null) : null
 
-  return db.$transaction(async (tx) => {
+  const { salva, mudou } = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM public.pix_cobrancas WHERE id = ${id} FOR UPDATE`
     const c = await tx.pixCobranca.findUniqueOrThrow({ where: { id } })
     const codigo = c.codigo ?? order.codigo
@@ -226,8 +235,10 @@ export async function reconciliar(
       },
     })
     if (muda) await registrar(tx, `PIX_${estado.toUpperCase()}`, c, null, { de: c.estado, provedor: lido.detalhe })
-    return salva
+    return { salva, mudou: muda }
   })
+  if (mudou) await avisarTelas(db, salva.conversation_id)
+  return salva
 }
 
 // ── Enviar ───────────────────────────────────────────────────────────────────────────────────────────
@@ -370,6 +381,7 @@ export async function dispensarCobranca(db: PrismaClient, id: string, usuarioId:
     where: { id, visto_em: null, estado: { in: ['pago', 'vencido', 'cancelado', 'falhou', 'revisar'] } },
     data: { visto_em: agora, visto_por: usuarioId },
   })
+  if (count > 0) await avisarTelas(db, (await db.pixCobranca.findUnique({ where: { id }, select: { conversation_id: true } }))?.conversation_id ?? null)
   return count > 0
 }
 

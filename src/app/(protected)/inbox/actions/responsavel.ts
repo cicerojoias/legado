@@ -44,7 +44,7 @@ async function avisarPassagem(conversationId: string, autorId: string, anteriorI
   const avisados = [...new Set([novoId, anteriorId].filter((id): id is string => Boolean(id) && id !== autorId))]
   if (avisados.length === 0) return
   const [conversa, pessoas] = await Promise.all([
-    prisma.waConversation.findUnique({ where: { id: conversationId }, select: { contact: { select: { name: true, phone: true, username: true } } } }),
+    prisma.waConversation.findUnique({ where: { id: conversationId }, select: { contact: { select: { name: true, phone: true, username: true, nome_personalizado: true } } } }),
     prisma.user.findMany({ where: { id: { in: [autorId, novoId] } }, select: { id: true, nome: true } }),
   ])
   const nome = (id: string) => primeiroNome(pessoas.find((p) => p.id === id)?.nome ?? 'Alguém')

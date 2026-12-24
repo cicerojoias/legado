@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { silencioValendo } from '@/lib/whatsapp/silencio'
 import { conversasParaRetomar } from '@/lib/whatsapp/retomar'
 import { buscarAtencaoIa } from '@/lib/whatsapp/atencao-ia'
+import { ULTIMA_DA_LISTA, buscarPixDaLista } from '@/lib/pix/tela-dados'
 
 // GET /api/whatsapp/conversations — lista paginada de conversas
 export async function GET(req: Request) {
@@ -42,10 +43,7 @@ export async function GET(req: Request) {
     orderBy: { last_message_at: 'desc' },
     include: {
       contact: true,
-      messages: {
-        orderBy: { timestamp: 'desc' },
-        take: 1,
-      },
+      messages: ULTIMA_DA_LISTA,
       conversation_reads: {
         where: { userId },
         take: 1,
@@ -62,12 +60,16 @@ export async function GET(req: Request) {
     take: limit,
   })
 
-  const atencaoPorConversa = await buscarAtencaoIa(prisma, rawConversations).catch(() => new Map())
+  const [atencaoPorConversa, pixPorConversa] = await Promise.all([
+    buscarAtencaoIa(prisma, rawConversations).catch(() => new Map()),
+    buscarPixDaLista(prisma, rawConversations).catch(() => new Map()),
+  ])
 
   const conversations = rawConversations.map((conv) => ({
     ...conv,
     unreadCount: conv.conversation_reads[0]?.unreadCount ?? 0,
     atencaoIa: atencaoPorConversa.get(conv.id) ?? null,
+    pix: pixPorConversa.get(conv.id) ?? null,
   }))
 
   return Response.json({ conversations })
