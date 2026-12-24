@@ -1,15 +1,16 @@
 # Plano: cobrar e confirmar Pix pelo WhatsApp
 
-Resumo: revisão de 23/12/2026. Prioridade de teste: Pix online por Orders na conta CPF. Sem escolha definitiva.
-Os pagamentos sem desconto foram de balcão. A cobrança online de R$ 5 ainda não foi gerada.
-Nada implementado no app ou banco. Falta o e-mail real do comprador para o teste e o ok do Cícero para adoção.
+Resumo de 23/12/2026. Pix online por Orders testado na conta CPF. Escolha do fornecedor em aberto.
+O QR de balcão de R$ 5 não teve desconto. No online, a tarifa foi de R$ 0,05.
+Nada implementado no app ou banco. A adoção depende do ok do Cícero.
 Seções: objetivo, testes, pendências, riscos, requisitos, revisão e retomada.
 
 ## Objetivo
 O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cícero parar para conferir.
 
 ## O que foi testado na conta real (23/12/2026)
-- Pix feito na chave de sempre aparece em `GET /v1/payments/search`, aprovado, com líquido igual ao valor e `fee_details` vazio. R$ 1 apareceu na consulta feita 13 s depois.
+
+- **Pix online por Orders** com e-mail do comprador. Uma cobrança, um pagamento. Pedido processado e pagamento aprovado e creditado às 22h36 de Brasília. Bruto de R$ 5,00, tarifa de R$ 0,05 e líquido liberado de R$ 4,95. A API retornou prazo de 72 h no pagamento. O teste pago antes do vencimento não comprova bloqueio após o prazo nem uma alíquota fixa.
 - Copia e cola montado por nós (BR Code estático com chave e valor) foi pago normalmente: R$ 1,37, sem taxa.
 - O identificador (`txid`) do código estático **não volta** na busca nem no detalhe do pagamento.
 - A mensagem gravada no código (campo 26-02) também **não volta** (Pix de R$ 1,38).
@@ -24,7 +25,7 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - **QR dinâmico:** permissão do Mercado Pago para uso fora do balcão e aviso automático (tópico `order`).
 - No caminho antigo da chave, transferências internas podem escapar do filtro. No online, testar pelo ID da order inclusive quando o pagador usa Mercado Pago.
 - Aviso automático (webhook) para Pix na chave; a alternativa é consultar enquanto houver cobrança aberta.
-- Orders ONLINE: elegibilidade da conta, dados exigidos, tarifa líquida, vencimento e notificações ainda sem teste.
+- Orders online funcionou nesta conta. Faltam validar a recusa após 72 h, as notificações e a tarifa contratada para outros valores.
 - O assistente do Mercado Pago não confirmou autorização para substituir o e-mail do comprador pelo da loja ou por endereço gerado. Não presumir que a aceitação técnica autoriza esse uso.
 
 ## Riscos
@@ -39,7 +40,7 @@ Após a configuração inicial, gerar, acompanhar, confirmar na conversa e vence
 
 O [Checkout online com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) permite configurar o vencimento do pagamento Pix em 72 horas e exige o e-mail do comprador. Validar tarifa da conta e expiração antes de adotar.
 
-Critério obrigatório: conta de pessoa física, sem CNPJ. Nenhuma opção gratuita confirmada para todos os requisitos. O [C6 apresenta a integração para PJ](https://www.c6bank.com.br/blog/api-c6-bank). A oferta de [Pix Cobrança para CPF](https://www.c6bank.com.br/pix-cobranca/) no app não confirma acesso pela API. A [Efí Pro](https://sejaefi.com.br/conta-digital/efi-pro) aceita CPF, mas a API é tarifada. Prioridade de avaliação: Checkout online na conta existente do Mercado Pago. Elegibilidade, tarifa e fluxo remoto ainda precisam de validação. Sem decisão final.
+Critério obrigatório: conta de pessoa física, sem CNPJ. Nenhuma opção gratuita confirmada para todos os requisitos. O [C6 apresenta a integração para PJ](https://www.c6bank.com.br/blog/api-c6-bank). A oferta de [Pix Cobrança para CPF](https://www.c6bank.com.br/pix-cobranca/) no app não confirma acesso pela API. A [Efí Pro](https://sejaefi.com.br/conta-digital/efi-pro) aceita CPF, mas a API é tarifada. Prioridade de avaliação: Checkout online na conta existente do Mercado Pago. A conta recebeu o teste online. Falta validar o fluxo completo no WhatsApp. Sem decisão final.
 
 Tarifas públicas por recebimento, sem validação da condição individual da conta: [Mercado Pago](https://www.mercadopago.com.br/ferramentas-para-vender/check-out) 0,99%, [Efí](https://sejaefi.com.br/tarifas) 1,19%, [AbacatePay](https://www.abacatepay.com/api-pix) R$ 0,80. O [Inter Empresas](https://inter.co/empresas/api-pix/) anuncia integração grátis, mas tarifa recebimentos. A franquia de 100 Pix do [Asaas](https://central.ajuda.asaas.com/hc/pt-br/articles/32040230167067-Quais-s%C3%A3o-as-taxas-para-receber-via-Pix) cobre chave e QR estático.
 
@@ -60,7 +61,7 @@ Resposta do assistente do Mercado Pago (23/12/2026): o [QR de balcão](https://w
 
 ## Retomada e ordem dos testes
 
-1. Richard aceitou em princípio um teste online de R$ 5 com ele como comprador. Falta informar o e-mail real. Não copiar dados pessoais para o plano. Confirmar escopo se ambíguo. Não usar e-mail inventado nem executar os scripts atuais sem revisão. scripts/test-pix-mp.mjs sem argumentos cria cobrança real de R$ 1 e scripts/test-pix-qr.mjs é de balcão. Nenhum deles deve ser disparado como está para este teste.
-2. Revisar documentação e preparar simulação local sem rede. Conferir tipo online, Pix, R$ 5, expiração de 72 h no pagamento e proteção contra duplicação. Só então executar uma emissão autorizada. Entregar código completo, ID e prazo local, aguardar pagamento e consultar bruto, líquido, taxa e status. Se houver erro incerto, parar e reconciliar. Não criar cobrança extra. O teste pago não prova a recusa após 72 h, webhook ou tarifa permanente.
+1. Teste online concluído. Não repetir a emissão. Os scripts antigos continuam com parâmetros diferentes deste teste.
+2. Antes de outra emissão, revisar os scripts e simular sem rede. Em caso de resposta incerta, reconciliar pela referência antes de qualquer nova tentativa.
 3. Validar expiração em ambiente de teste, confirmar tarifa da conta e decidir com Richard e Cícero se o custo e coleta de e-mail compensam. Se inviável, reavaliar fornecedor antes de construir. Qualquer novo teste real exige ok.
 4. Após escolha, prototipar com dados fictícios e testar concorrência, duas conversas iguais em valor, pagador diferente, falha de envio, evento duplicado ou atrasado, indisponibilidade e expiração. Depois detalhar migração, permissões, integração e piloto. Sem autorização para banco, permissões, publicação, variáveis, ativação ou outras cobranças.
