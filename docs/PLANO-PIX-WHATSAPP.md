@@ -2,7 +2,7 @@
 
 Resumo: 24/12/2026. Pix online por Orders testado na conta CPF. Escolha do fornecedor em aberto.
 O QR de balcão de R$ 5 não teve desconto. No online, a tarifa foi de R$ 0,05.
-Nada implementado no app ou banco. A adoção depende do ok do Cícero.
+Nada implementado no app ou banco. Prévia em código pronta, à espera de aprovação. A adoção depende do ok do Cícero.
 Seções: objetivo, testes, pendências, riscos, requisitos, atendimento, experiência no celular, revisão do fluxo e das prévias, retomada.
 
 ## Objetivo
@@ -138,7 +138,32 @@ As 12 telas estáticas foram avaliadas e ainda precisam de ajustes. Estão em Do
 
 - O acesso à ficha não ficou evidente. Tornar a área de toque identificável no cabeçalho da conversa, incluindo nome e avatar, sem confundir com voltar ou abrir ações. Conferir a diferença de cor do ícone apontada pelo usuário entre lista, conversa e ficha.
 - Manter o badge de Pix recebido com ícone. Criar o pendente em âmbar ou laranja com o mesmo tamanho de ícone, texto e badge para o mesmo valor. Preservar as regras de exibição da lista. Conferir colisões com as demais pílulas reais, mensagens não lidas, horários, nomes e valores longos.
-- Próximo passo solicitado: revisão completa de UI e UX pelo Claude Opus 5.6 com esforço alto, confrontando imagens e componentes reais. Avançar em código local com dados fictícios para avaliar o encaixe. Sem integração real, alteração de banco ou permissões, cobrança, envio, push, publicação ou ativação.
+
+### Prévia em código (24/12/2026, proposta, não aprovada)
+
+Montagem isolada com os componentes reais do inbox, dados fictícios e rede bloqueada. `src/` não foi alterado. Código em `scripts/previa-pix/` (fora do git) com cópia em `Rascunhos/Pix/Previa-codigo/Fontes`. Abrir `Previa-codigo/index.html`. Montar com `node scripts/previa-pix/montar.mjs <pasta>`. Conferir com `servir.mjs`, `conferir.sh` e `toque.js` (Playwright CLI). Passou em 320, 390 e 430 px (93, 94 e 94 verificações, mais 39 de toque), sem corte de valores nem sobreposição. Teclado simulado só pela altura da tela. Falta testar em celular real.
+
+Achados no app real, que os rascunhos escondiam:
+1. **Código Pix vira link.** Se o código trouxer um endereço `.com/`, a bolha inteira fica sublinhada e clicável, com seis linhas em 390 px. A prévia recolhe em uma bolha curta, “Código Pix”. O cliente continua recebendo o código puro.
+2. **Notas internas já existem** (`ConversationNotesPanel`, por autor e data) e ocupam 76 px em 390 px. Contato e conversa são 1 para 1, então a ficha deve reaproveitar essas notas, sem tabela nova. As notas são apagadas junto com a conversa (`onDelete: Cascade`). O histórico de Pix não pode seguir essa regra.
+3. **Cor do avatar.** Lista e busca usam verde-claro (`bg-primary/20`). Conversa e esqueleto usam verde-escuro (`bg-primary`). Não há significado na diferença. A prévia usa o claro em todos.
+4. **Altura da linha.** A lista fixa 76 px. Com pílula e etiquetas, a linha precisa crescer (`min-h`), senão corta sem o virtualizador perceber.
+5. **Envio que falhou aparece com ✓ na lista** (`ConversationItem`, sem caso para `failed`). Grave para cobrança. Corrigir junto.
+6. **Asteriscos aparecem na bolha** (`*Cícero Joias*`). O painel não mostra negrito como o WhatsApp.
+7. **Confirmação automática** vira a última mensagem e tomaria o lugar da pergunta do cliente na lista. A prévia da lista precisa ignorá-la.
+8. Iniciais usam a segunda palavra: “Maria de Lourdes” fica MD, não ML.
+
+Propostas na prévia:
+- **Acesso à ficha:** avatar e nome viram um botão branco com borda e o texto “Ver ficha ›”, 44 px de altura. Voltar, tabela e ações ficam fora dele.
+- **Pílulas:** recebido e pendente com 24 px de altura, ícone de 14 px e texto de 12 px. Para R$ 20,00, 169,2 px nos dois (diferença de 0,03 px do navegador). Pendente em laranja (`#FFE2C4`/`#8A3F00`), separado do âmbar de “Aguardando”.
+- **Faixa de 49 px** no lugar do cartão com dois botões. O corpo e “Ver detalhes” abrem a consulta. Só “Entendi” recolhe. Fica visível também depois das 24 h. Com três ou mais cobranças, mostra uma e “Ver mais”.
+- **Estados que faltavam:** em preparo, e-mail sugerido, gerado e não enviado, verificação pendente, cancelar, reenviar e cobrança já aberta.
+- **Textos:** “vencido” em todas as telas (os rascunhos usavam “expirado”). “Ainda não enviado” em cinza, não no verde de pago. “Escrever pedido de e-mail” põe o texto na caixa e não envia sozinho.
+- **Espaço para mensagens**, com a faixa do Pix e as notas na ficha: 297 px em 320 × 568 (hoje 258, sem Pix) e 573 px em 390 × 844 (hoje 550). Com as notas também na conversa, 205 e 497. Pior caso em 320 × 568, com lembrete, Pix e sugestão da IA juntos: 82 px (hoje 42, sem Pix), e a última mensagem do cliente pode ficar cortada.
+- **Envio:** “Pix pendente” só aparece depois de a Meta aceitar a mensagem. Se falhar, a lista mostra “Código Pix não enviado”. Depois das 24 h, enviar e reenviar ficam bloqueados com o motivo, e copiar o código continua livre.
+- **Nome personalizado** e iniciais valem na lista, no cabeçalho, na ficha e na cobrança.
+
+Decisões em aberto: destino das notas internas (recomendado: só na ficha, com contador no cabeçalho, levando junto editar e excluir, que a prévia ainda não tem), aprovação do visual e o que mostrar na lista com dois Pix recebidos na mesma conversa e se três ou mais cobranças podem ficar recolhidas em “Ver mais” (difere do cartão sempre fixo já aprovado). Para o app real, o botão voltar do Android deve fechar a ficha, não sair da conversa. “Finalizar?” não deveria ser sugerido com Pix aberto. Implementar só com ok.
 
 ## Retomada e ordem dos testes
 
