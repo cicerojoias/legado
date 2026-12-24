@@ -64,6 +64,8 @@ Se o e-mail já estiver na ficha e o comprador for o mesmo, o atendente confere 
 
 **Em aberto — formulário.** A proposta é usar um painel que sobe da parte inferior, como em Orçamento. Mostrar contato, valor, serviço, e-mail do comprador e validade de 72 horas. Com os dados completos, oferecer Gerar Pix com o valor no botão e deixar o envio para uma ação separada.
 
+**Confirmado — sugestão de e-mail.** Após solicitar o e-mail, detectar o endereço na resposta do cliente na mesma conversa. Mostrar a sugestão e preencher a cobrança somente quando o atendente confirmar. Manter a digitação manual disponível. A confirmação não gera Pix nem salva o endereço na ficha. A opção de salvar para uso futuro segue em aberto.
+
 **Proposta para avaliar.** Na conversa sobre uma solda de R$ 20, abrir o formulário preserva o rascunho. Mostrar o contato e eventuais cobranças em aberto antes da emissão. Se já houver uma solda de R$ 20, permitir consultar a cobrança e distinguir outro serviço legítimo. Abrir o formulário não gera nem envia Pix. Se faltar e-mail, permitir preparar a mensagem aprovada e retomar o valor e o serviço na mesma conversa.
 
 **Aguardando teste.** Verificar se o atendente encontra a ação sem instruções, consegue voltar à conversa sem perder texto e identifica um pagamento mesmo depois que a janela de 24 h fecha. Hoje o seletor de modelos substitui a barra de mensagem nesse momento. A consulta deve continuar disponível na conversa independentemente do clipe, inclusive durante as 72 h de validade do Pix.
