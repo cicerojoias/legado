@@ -101,6 +101,8 @@ Recebemos seu pagamento de *R$ {{1}}* via Pix.
 Agradecemos pela confiança! 😊
 ```
 
+**Confirmado — vencimento sem aviso automático ao cliente.** Ao fim das 72 horas, verificar o estado da cobrança no provedor conforme o item 5. Não enviar mensagem automática de vencimento nem gerar outro Pix automaticamente. Se a consulta falhar, mostrar “Verificação pendente” e impedir nova emissão para a mesma cobrança até esclarecer o resultado.
+
 **Aguardando teste.** Verificar no celular o espaço restante para mensagens com o teclado aberto e os avisos de atendimento visíveis. Verificar se o atendente encontra a ação sem instruções, consegue voltar à conversa sem perder texto e identifica um pagamento mesmo depois que a janela de 24 h fecha. Hoje o seletor de modelos substitui a barra de mensagem nesse momento. A consulta deve continuar disponível na conversa independentemente do clipe, inclusive durante as 72 h de validade do Pix.
 
 ## Revisão do fluxo proposto (sem aprovação de implementação)
