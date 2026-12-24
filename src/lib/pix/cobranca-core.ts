@@ -15,6 +15,7 @@ import { MODELO_CONFIRMACAO, textoDaConfirmacao, textoDoResumo, valorEmReais } f
  */
 const MIN = 60_000
 const HORA = 60 * MIN
+const DIA = 24 * HORA
 const JANELA_META_MS = 24 * HORA
 /** Folga para a mensagem sair antes de a janela da Meta fechar. */
 const FOLGA_JANELA_MS = MIN
@@ -191,7 +192,12 @@ function proximaConsulta(c: PixCobranca, estado: string, agora: Date, semTaxa: b
   }
   // Uma conferência a mais depois de encerrar, para pagamento registrado no último instante.
   if ((estado === 'vencido' || estado === 'cancelado') && c.estado !== estado) return em(HORA)
-  if (estado === 'pago' && semTaxa && agora.getTime() - (c.pago_em ?? agora).getTime() < 24 * HORA) return em(10 * MIN)
+  if (estado === 'pago') {
+    const desde = agora.getTime() - (c.pago_em ?? agora).getTime()
+    if (semTaxa && desde < DIA) return em(10 * MIN)
+    // Devolução depois de pago: se o aviso do provedor não chegar, esta conferência diária mostra.
+    return desde < 30 * DIA ? em(DIA) : null
+  }
   if (estado === 'revisar' && agora.getTime() - c.created_at.getTime() < 30 * 24 * HORA) return em(6 * HORA)
   return null
 }
