@@ -127,6 +127,7 @@ Auth (supabase.auth.getUser) → Rate limit → Zod validation → dbUser.ativo 
 | `src/lib/whatsapp/consumo-avisos.ts` | Push de consumo do mês (`wa-consumo`): IA a 80% e no teto (ADMIN+), 800 mensagens na Meta (SUPER_ADMIN). Contagem usada também no Perfil |
 | `src/lib/whatsapp/assistente.ts` | Assistente de rascunho (rota `generate-chat`, GERENTE+ lido do banco): máscara, 20 gerações por hora por pessoa e teto |
 | `src/lib/whatsapp/retomar.ts` + `valor-no-texto.ts` | "Retomar contato" (R21), sem IA: preço da equipe ("R$" ou centavos) sem resposta do cliente, com a janela de 24 h fechando. A mesma função alimenta o filtro "Retomar" e o push único à equipe (`wa-retomar`). Teste local: `scripts/test-retomar.ts` |
+| `src/lib/pix/` + `src/app/api/pix/webhook` | Cobrança Pix (Mercado Pago Orders). **Só `reconciliar` (consulta ao provedor) muda a situação**; aviso, print ou mensagem não confirmam. O `id` da cobrança é a referência e a chave de repetição. Marcas novas em `WaMessage.automatica` exigem ampliar `wa_messages_automatica_chk` no banco. Teste local: `scripts/test-pix.ts`. Plano: `docs/PLANO-PIX-WHATSAPP.md` |
 | `src/lib/whatsapp/mascara.ts` | Esconde telefone, CPF, CEP e e-mail. Todo texto de conversa passa por aqui antes da OpenAI, sempre com `store: false` |
 | `src/lib/whatsapp/audio-transcriber.ts` | Transcreve áudio recebido (`gpt-transcribe`) e grava no `content` como `[Áudio] Transcrição: …` (formato em `transcricao.ts`). A IA não recebe fotos, só sabe que chegou uma |
 

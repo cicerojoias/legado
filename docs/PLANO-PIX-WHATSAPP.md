@@ -1,8 +1,8 @@
 # Plano: cobrar e confirmar Pix pelo WhatsApp
 
-Resumo: 24/12/2026. Pix online por Orders testado na conta CPF. Escolha do fornecedor em aberto.
+Resumo: 24/12/2026. Fornecedor escolhido: Mercado Pago (Orders), com ok do Cícero. Banco e integração autorizados pelo Richard.
 O QR de balcão de R$ 5 não teve desconto. No online, a tarifa foi de R$ 0,05.
-Nada implementado no app ou banco. Prévia em código pronta, à espera de aprovação. A adoção depende do ok do Cícero.
+Servidor pronto e testado na ramificação `pix-whatsapp`. Produção sem mudança: falta aplicar o SQL, fazer as telas e publicar.
 Seções: objetivo, testes, pendências, riscos, requisitos, atendimento, experiência no celular, revisão do fluxo e das prévias, retomada.
 
 ## Objetivo
@@ -28,6 +28,25 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 - Orders online funcionou nesta conta. Faltam validar a recusa após 72 h, as notificações e a tarifa contratada para outros valores.
 - O assistente do Mercado Pago não confirmou autorização para substituir o e-mail do comprador pelo da loja ou por endereço gerado. Não presumir que a aceitação técnica autoriza esse uso.
 
+## Andamento da implementação (24/12/2026)
+
+**Decidido:** Mercado Pago, ok do Cícero, tabelas novas e integração. Meta: modelo `confirmacao_pix_recebido` consultado em 24/12/2026, **APPROVED**, categoria UTILITY.
+
+**Pronto na ramificação `pix-whatsapp`, sem publicar:**
+- `prisma/sql/pix-cobrancas.sql`: `wa_contacts.nome_personalizado`, `wa_fichas` (e-mail e resumo) e `pix_cobrancas`, com RLS e sem acesso público. Também amplia a regra `wa_messages_automatica_chk`, que recusaria as mensagens do Pix. Ida, volta e reaplicação ensaiadas na cópia do backup `cicero-joias-public-20261224-antes-pix.dump` (26 tabelas, contagens iguais às da produção).
+- `src/lib/pix/`: emissão, conferência, envio, cancelamento, "Entendi" e confirmação ao cliente. O histórico fica no contato e sobrevive a limpar ou excluir a conversa.
+- `/api/pix/webhook`: aviso do Mercado Pago com assinatura (o `data.id` entra em minúsculas na conta). O aviso só dispara a consulta; quem confirma é o pedido no provedor. O cron de 1 min confere de qualquer jeito.
+- Cobrança enviada não entra em "Retomar" nem sugere "Finalizar" enquanto aberta. O código Pix não vai para a IA.
+- Teste: `scripts/test-pix.ts` (24 casos, provedor e Meta simulados).
+
+**Variáveis (só na Vercel e `.env.local`):** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` (sem ela o webhook recusa tudo), `PIX_COBRANCA_CONVERSAS` (ausente = ninguém emite; ids ou `todos`), `PIX_AVISO_FORA_24H=1` (libera o modelo da Meta, que pode ter custo).
+
+**Texto ajustado:** o resumo diz "Segue o Pix para pagamento: solda de corrente." O serviço é texto livre, e "da/do" sairia errado em parte dos casos.
+
+**Falta:** telas (botão da ficha, ficha, cobrar, faixa, pílulas), aplicar o SQL, cadastrar variáveis e webhook, piloto na conversa do Richard e publicar. Cada passo em produção com ok próprio.
+
+**Prazo e tarifa, o que já se sabe:** um Pix antigo de 24 h desta conta (checkout do Mercado Livre) virou `cancelled/expired` 4 min após o prazo. Não prova a recusa do banco em Orders. A tarifa de R$ 0,05 em R$ 5 é compatível com os 0,99% públicos, mas não os confirma. O app grava bruto, líquido e tarifa de cada pagamento.
+
 ## Riscos
 - O painel diz que a API de Payments "será descontinuada em breve"; o guia de migração diz que ela segue ativa, sem recursos novos. Sem data encontrada. Não há equivalente confirmado na Orders para Pix direto na chave.
 - Sem identificador, dois Pix de mesmo valor podem ser confundidos, inclusive com venda de balcão.
@@ -40,7 +59,7 @@ Após a configuração inicial, gerar, acompanhar, confirmar na conversa e vence
 
 O [Checkout online com Orders](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-orders/payment-integration/websites/pix) permite configurar o vencimento do pagamento Pix em 72 horas e exige o e-mail do comprador. Validar tarifa da conta e expiração antes de adotar.
 
-Critério obrigatório: conta de pessoa física, sem CNPJ. Nenhuma opção gratuita confirmada para todos os requisitos. O [C6 apresenta a integração para PJ](https://www.c6bank.com.br/blog/api-c6-bank). A oferta de [Pix Cobrança para CPF](https://www.c6bank.com.br/pix-cobranca/) no app não confirma acesso pela API. A [Efí Pro](https://sejaefi.com.br/conta-digital/efi-pro) aceita CPF, mas a API é tarifada. Prioridade de avaliação: Checkout online na conta existente do Mercado Pago. A conta recebeu o teste online. Falta validar o fluxo completo no WhatsApp. Sem decisão final.
+Critério obrigatório: conta de pessoa física, sem CNPJ. Nenhuma opção gratuita confirmada para todos os requisitos. O [C6 apresenta a integração para PJ](https://www.c6bank.com.br/blog/api-c6-bank). A oferta de [Pix Cobrança para CPF](https://www.c6bank.com.br/pix-cobranca/) no app não confirma acesso pela API. A [Efí Pro](https://sejaefi.com.br/conta-digital/efi-pro) aceita CPF, mas a API é tarifada. Prioridade de avaliação: Checkout online na conta existente do Mercado Pago. A conta recebeu o teste online. Falta validar o fluxo completo no WhatsApp. Escolhido em 24/12/2026.
 
 Tarifas públicas por recebimento, sem validação da condição individual da conta: [Mercado Pago](https://www.mercadopago.com.br/ferramentas-para-vender/check-out) 0,99%, [Efí](https://sejaefi.com.br/tarifas) 1,19%, [AbacatePay](https://www.abacatepay.com/api-pix) R$ 0,80. O [Inter Empresas](https://inter.co/empresas/api-pix/) anuncia integração grátis, mas tarifa recebimentos. A franquia de 100 Pix do [Asaas](https://central.ajuda.asaas.com/hc/pt-br/articles/32040230167067-Quais-s%C3%A3o-as-taxas-para-receber-via-Pix) cobre chave e QR estático.
 
@@ -91,7 +110,7 @@ Copie o código abaixo e cole na opção Pix Copia e Cola do seu banco. 😊
 
 **Confirmado — aviso automático ao cliente (24/12/2026).** Após verificar o crédito integral no Mercado Pago, enviar uma confirmação por cobrança. Dentro da janela de 24 h, usar mensagem livre. Fora dela, usar apenas modelo aprovado em português do Brasil e com eventual custo autorizado. Se indisponível, manter o crédito confirmado e sinalizar o aviso pendente internamente. Não apagar perguntas pendentes, não marcar como resposta humana e não reenviar às cegas em caso de falha incerta.
 
-**Modelo cadastrado na Meta em 24/12/2026.** Nome `confirmacao_pix_recebido`, categoria solicitada Utilidade, idioma `pt_BR`. Exemplo de valor para {{1}} com duas casas decimais, como 20,00. Consulta após o cadastro confirmou o texto abaixo, categoria UTILITY e status PENDING (em análise). Conferir aprovação antes da integração. Envio automático ainda inativo.
+**Modelo cadastrado na Meta em 24/12/2026.** Nome `confirmacao_pix_recebido`, categoria solicitada Utilidade, idioma `pt_BR`. Exemplo de valor para {{1}} com duas casas decimais, como 20,00. Texto abaixo, categoria UTILITY, **APPROVED** em consulta de 24/12/2026. Envio automático ainda inativo.
 
 ```text
 *Cícero Joias 💚*
@@ -170,4 +189,4 @@ Decisões em aberto: destino das notas internas (recomendado: só na ficha, com 
 1. Teste online concluído. Não repetir a emissão. Os scripts antigos continuam com parâmetros diferentes deste teste.
 2. Antes de outra emissão, revisar os scripts e simular sem rede. Em caso de resposta incerta, reconciliar pela referência antes de qualquer nova tentativa.
 3. Validar expiração em ambiente de teste, confirmar tarifa da conta e decidir com Richard e Cícero se o custo e coleta de e-mail compensam. Se inviável, reavaliar fornecedor antes de construir. Qualquer novo teste real exige ok.
-4. Após escolha, prototipar com dados fictícios e testar concorrência, duas conversas iguais em valor, pagador diferente, falha de envio, evento duplicado ou atrasado, indisponibilidade e expiração. Depois detalhar migração, permissões, integração e piloto. Sem autorização para banco, permissões, publicação, variáveis, ativação ou outras cobranças.
+4. Após escolha, prototipar com dados fictícios e testar concorrência, duas conversas iguais em valor, pagador diferente, falha de envio, evento duplicado ou atrasado, indisponibilidade e expiração. Depois detalhar migração, permissões, integração e piloto. Banco e integração autorizados em 24/12/2026. Aplicar o SQL em produção, variáveis, publicação, ativação e outra cobrança real pedem ok específico.
