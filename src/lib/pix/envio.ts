@@ -8,7 +8,7 @@ const RASTREIO = /^pix:([0-9a-f-]{36})$/
 export const rastreioDoPix = (mensagemId: string) => `pix:${mensagemId}`
 
 /** A Meta respondeu que não. Qualquer outro erro (demora, queda) é incerto: a mensagem pode ter saído. */
-export const metaRecusou = (e: unknown) => e instanceof Error && e.message.startsWith('Meta API error')
+export const metaRecusou = (e: unknown) => e instanceof Error && /^Meta (API|Template) error/.test(e.message)
 
 /**
  * Webhook: a Meta aceitou, mas a resposta não chegou a ser gravada (demora de 15 s ou queda da função). Guarda o ID pelo
