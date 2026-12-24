@@ -64,7 +64,9 @@ Se o e-mail já estiver na ficha e o comprador for o mesmo, o atendente confere 
 
 **Em aberto — formulário.** A proposta é usar um painel que sobe da parte inferior, como em Orçamento. Mostrar contato, valor, serviço, e-mail do comprador e validade de 72 horas. Com os dados completos, oferecer Gerar Pix com o valor no botão e deixar o envio para uma ação separada.
 
-**Confirmado — sugestão de e-mail.** Após solicitar o e-mail, detectar o endereço na resposta do cliente na mesma conversa. Mostrar a sugestão e preencher a cobrança somente quando o atendente confirmar. Manter a digitação manual disponível. A confirmação não gera Pix nem salva o endereço na ficha. A opção de salvar para uso futuro segue em aberto.
+**Confirmado — sugestão de e-mail.** Após solicitar o e-mail, detectar o endereço na resposta do cliente na mesma conversa. Mostrar a sugestão e preencher a cobrança somente quando o atendente confirmar. Manter a digitação manual disponível. A confirmação não gera Pix nem salva o endereço na ficha.
+
+**Confirmado — salvar na ficha do cliente.** A caixa “Salvar na ficha do cliente” vem marcada por padrão para facilitar as próximas cobranças. Se o atendente desmarcar, usar o endereço apenas nesta cobrança e manter a ficha intacta. Quando outra pessoa pagar, usar o e-mail dela só nessa cobrança. Manter a proteção contra substituição automática de um endereço já cadastrado.
 
 **Proposta para avaliar.** Na conversa sobre uma solda de R$ 20, abrir o formulário preserva o rascunho. Mostrar o contato e eventuais cobranças em aberto antes da emissão. Se já houver uma solda de R$ 20, permitir consultar a cobrança e distinguir outro serviço legítimo. Abrir o formulário não gera nem envia Pix. Se faltar e-mail, permitir preparar a mensagem aprovada e retomar o valor e o serviço na mesma conversa.
 
