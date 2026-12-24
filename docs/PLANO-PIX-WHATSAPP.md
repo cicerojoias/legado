@@ -1,9 +1,9 @@
 # Plano: cobrar e confirmar Pix pelo WhatsApp
 
-Resumo de 23/12/2026. Pix online por Orders testado na conta CPF. Escolha do fornecedor em aberto.
+Resumo: 24/12/2026. Pix online por Orders testado na conta CPF. Escolha do fornecedor em aberto.
 O QR de balcão de R$ 5 não teve desconto. No online, a tarifa foi de R$ 0,05.
 Nada implementado no app ou banco. A adoção depende do ok do Cícero.
-Seções: objetivo, testes, pendências, riscos, requisitos, revisão e retomada.
+Seções: objetivo, testes, pendências, riscos, requisitos, atendimento, experiência no celular, revisão do fluxo e das prévias, retomada.
 
 ## Objetivo
 O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cícero parar para conferir.
@@ -131,6 +131,14 @@ Agradecemos pela confiança! 😊
 4. **Confirmação.** Validar assinatura do webhook do Mercado Pago conforme documentação vigente, separar do webhook da Meta e reconsultar a order pelo servidor. Conferir ambiente, conta, vínculo, moeda BRL, valor bruto integral e pagamento acreditado. Guardar líquido e taxa separadamente. IDs externos únicos, transição atômica, aviso interno único. Ignorar repetição e evento antigo. Print, valor isolado e mensagem do cliente não confirmam. Tratar devolução posterior e divergência com revisão humana.
 5. **Prazo e recuperação.** Usar expiração do pagamento em 72 h e hora do provedor, armazenar em UTC e mostrar em Recife. Não confundir com a janela de conversa. Consultar pendentes em lotes com limite, recuo e reconciliação final. Falha de consulta mostra verificação pendente. Antes de substituir, conferir se a anterior foi paga no último instante, expirou ou foi cancelada de fato. Se duas forem pagas, alertar sem estornar automaticamente. Definir responsável por revisar pendências e falhas.
 6. **Proteção.** Segredo só no servidor. Propor tabela com RLS e revoke, auditoria sem conteúdo sensível e controle independente de visualizar, editar, emitir e cancelar. Antes de qualquer mudança no banco de produção, obter ok explícito e verificar restauração do backup. Prever desligar novas emissões mantendo a conferência das abertas.
+
+## Revisão das prévias de 24/12/2026
+
+As 12 telas estáticas foram avaliadas e ainda precisam de ajustes. Estão em Documentos/Cícero Joias/Design/Rascunhos/Pix, com Visao-geral.png, 01.png a 12.png (780 × 1688) e Fontes. São exemplos fictícios. Não apagar nem substituir.
+
+- O acesso à ficha não ficou evidente. Tornar a área de toque identificável no cabeçalho da conversa, incluindo nome e avatar, sem confundir com voltar ou abrir ações. Conferir a diferença de cor do ícone apontada pelo usuário entre lista, conversa e ficha.
+- Manter o badge de Pix recebido com ícone. Criar o pendente em âmbar ou laranja com o mesmo tamanho de ícone, texto e badge para o mesmo valor. Preservar as regras de exibição da lista. Conferir colisões com as demais pílulas reais, mensagens não lidas, horários, nomes e valores longos.
+- Próximo passo solicitado: revisão completa de UI e UX pelo Claude Opus 5.6 com esforço alto, confrontando imagens e componentes reais. Avançar em código local com dados fictícios para avaliar o encaixe. Sem integração real, alteração de banco ou permissões, cobrança, envio, push, publicação ou ativação.
 
 ## Retomada e ordem dos testes
 
