@@ -293,9 +293,11 @@ export async function enviarCobranca(
     if (atual.codigo_mensagem && ehEnvioAceito(atual.codigo_mensagem) && !reenviar) return { ok: false, motivo: 'ja_enviada', cobranca: c }
     const faltaSoOCodigo = !reenviar && atual.resumo_mensagem !== null && ehEnvioAceito(atual.resumo_mensagem)
 
+    // Reenvio que falha não pode apagar o código que o cliente já recebeu e ainda pode pagar.
+    const jaTemCodigo = atual.codigo_mensagem !== null && ehEnvioAceito(atual.codigo_mensagem)
     const partes = [
-      ...(faltaSoOCodigo ? [] : [{ automatica: 'pix_resumo', campo: 'resumo_mensagem_id', texto: textoDoResumo({ valorCentavos: c.valor_centavos, servico: c.servico, expiraEm: c.expira_em }) }]),
-      { automatica: 'pix_codigo', campo: 'codigo_mensagem_id', texto: c.codigo },
+      ...(faltaSoOCodigo ? [] : [{ automatica: 'pix_resumo', campo: 'resumo_mensagem_id', soSeAceita: false, texto: textoDoResumo({ valorCentavos: c.valor_centavos, servico: c.servico, expiraEm: c.expira_em }) }]),
+      { automatica: 'pix_codigo', campo: 'codigo_mensagem_id', soSeAceita: jaTemCodigo, texto: c.codigo },
     ]
     for (const parte of partes) {
       const r = await enviarParte(db, { conversationId, cobrancaId: id, usuarioId, destino: atual.contact, ...parte }, deps.enviarTexto)
@@ -309,7 +311,7 @@ export async function enviarCobranca(
 
 async function enviarParte(
   db: PrismaClient,
-  p: { conversationId: string; cobrancaId: string; usuarioId: string; destino: Destinatario; automatica: string; campo: string; texto: string },
+  p: { conversationId: string; cobrancaId: string; usuarioId: string; destino: Destinatario; automatica: string; campo: string; soSeAceita: boolean; texto: string },
   enviar: DepsPix['enviarTexto'],
 ): Promise<'ok' | 'sem_conversa' | 'ia_enviando' | 'falha_meta'> {
   const quando = new Date()
@@ -320,7 +322,8 @@ async function enviarParte(
   if (!rascunho.ok) return rascunho.motivo
   const mensagemId = rascunho.mensagem.id
   // Ligada antes do envio: se a função cair, a tela mostra o que ficou pela metade.
-  await db.pixCobranca.update({ where: { id: p.cobrancaId }, data: { [p.campo]: mensagemId } })
+  const ligar = () => db.pixCobranca.update({ where: { id: p.cobrancaId }, data: { [p.campo]: mensagemId } })
+  if (!p.soSeAceita) await ligar()
   await subirConversa(db, p.conversationId, quando)
 
   let waMessageId: string
@@ -334,6 +337,7 @@ async function enviarParte(
   }
   // Fora do try: se o banco falhar aqui, a mensagem já saiu e não pode virar "falhou".
   await registrarEnvioHumano(db, p.conversationId, mensagemId, { status: 'sent', wa_message_id: waMessageId })
+  if (p.soSeAceita) await ligar()
   return 'ok'
 }
 
