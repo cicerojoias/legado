@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { ofereceChaveAvulsa } from '@/lib/pix/chave-avulsa'
+import { temPixAberto } from '@/lib/pix/tela-dados'
 import { prisma } from '@/lib/prisma'
 import { carregarMarcacoesIA } from '@/lib/loja/marcacoes-ia'
 import { carregarContextoAliancas } from '@/lib/aliancas/cotacao'
@@ -37,11 +39,14 @@ ${KNOWLEDGE_BASE_BLOCK}`
 export const PedidoSchema = z.object({
   prompt: z.string().trim().min(2, 'Escreva o que deseja enviar.').max(MAX_INSTRUCAO, `O pedido pode ter até ${MAX_INSTRUCAO} letras.`),
   conversationContext: z.string().optional(),
+  conversationId: z.uuid().optional(),
 })
+
+const PIX_ABERTO = 'Este cliente ja tem uma cobranca Pix aberta, com codigo proprio. NAO informe chave Pix, telefone para Pix nem dados bancarios. Se o assunto for pagamento, fale do codigo Pix da cobranca, sem escrever o codigo.'
 
 export type ResultadoRascunho =
   | { ok: true; texto: string }
-  | { ok: false; motivo: 'sem_chave' | 'limite_pessoa' | 'teto' | 'falha' }
+  | { ok: false; motivo: 'sem_chave' | 'limite_pessoa' | 'teto' | 'falha' | 'pix_aberto' }
 
 export async function gerarRascunho(pedido: z.infer<typeof PedidoSchema>, usuarioId: string): Promise<ResultadoRascunho> {
   const openai = clienteOpenAI()
@@ -56,10 +61,14 @@ export async function gerarRascunho(pedido: z.infer<typeof PedidoSchema>, usuari
   const contexto = mascara.mascarar((pedido.conversationContext ?? '').slice(-10 * MAX_CONTEXTO)).slice(-MAX_CONTEXTO)
   const instrucao = `Instrucao do atendente:\n${mascara.mascarar(pedido.prompt)}`
 
+  // Sem conseguir conferir, vale a regra segura: não oferecer a chave.
+  const pixAberto = pedido.conversationId ? await temPixAberto(prisma, pedido.conversationId).catch(() => true) : false
+
   const mensagens = [
     { role: 'system' as const, content: SYSTEM_PROMPT },
     { role: 'system' as const, content: contextoDoDia(agora, await carregarMarcacoesIA()) },
     { role: 'system' as const, content: await carregarContextoAliancas() },
+    ...(pixAberto ? [{ role: 'system' as const, content: PIX_ABERTO }] : []),
     { role: 'user' as const, content: contexto ? `Contexto das ultimas mensagens:\n${contexto}\n\n${instrucao}` : instrucao },
   ]
 
@@ -74,7 +83,9 @@ export async function gerarRascunho(pedido: z.infer<typeof PedidoSchema>, usuari
     })
     if (!chamada.ok) return { ok: false, motivo: 'teto' }
     const texto = chamada.resultado.choices[0]?.message?.content?.trim()
-    return texto ? { ok: true, texto: mascara.restaurar(texto) } : { ok: false, motivo: 'falha' }
+    if (!texto) return { ok: false, motivo: 'falha' }
+    const pronto = mascara.restaurar(texto)
+    return pixAberto && ofereceChaveAvulsa(pronto) ? { ok: false, motivo: 'pix_aberto' } : { ok: true, texto: pronto }
   } catch (err) {
     console.error('[assistente] falha na OpenAI:', err instanceof Error ? err.message : 'desconhecida')
     return { ok: false, motivo: 'falha' }
