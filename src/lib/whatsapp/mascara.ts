@@ -71,7 +71,7 @@ export function criarMascara() {
             guardados.push(marcar(tipo, achado.slice(0, achado.length - fim.length)))
             return `\uE000${String.fromCharCode(0xe100 + guardados.length - 1)}\uE001${fim}`
           }),
-        texto.replace(/[\uE000-\uF8FF]/g, ''),
+        texto.replace(/[\uE000-\uF8FF]/g, '').replace(CODIGO_PIX, '[código Pix]'),
       )
       return limpo.replace(/\uE000([\uE100-\uF8FF])\uE001/g, (_, c: string) => guardados[c.charCodeAt(0) - 0xe100] ?? '[número]')
     },
@@ -80,6 +80,9 @@ export function criarMascara() {
     },
   }
 }
+
+/** Pix Copia e Cola inteiro. Não volta no texto gerado: a IA nunca repete um código de pagamento. */
+const CODIGO_PIX = /000201[^\n]{20,700}6304[0-9A-F]{4}/gi
 
 const MARCA = /\[(?:telefone|CPF|CNPJ|CEP|e-mail|número) \d+\]/g
 

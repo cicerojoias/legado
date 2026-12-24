@@ -11,6 +11,7 @@ import { FAQ } from './knowledge-base'
 import { criarMascara } from './mascara'
 import { transcricaoDoAudio } from './transcricao'
 import { temFormatoDePreco } from './valor-no-texto'
+import { ehMensagemPix } from '@/lib/pix/textos'
 
 export const MODELO_IA = 'gpt-6-luna'
 const TEMPO_LIMITE_MS = 20_000
@@ -132,7 +133,7 @@ export function decidirPorRegra(mensagens: MensagemIA[]): Regra | null {
   if (novas.every((m) => m.type === 'sticker' || (m.type === 'text' && ehSoConfirmacao(m.content)))) {
     // R20: "ok" depois de pergunta, valor ou mídia nossa espera um retorno da equipe.
     const ultimaNossa = mensagens.findLast(ehPessoa)
-    const pede = ultimaNossa && (ultimaNossa.type !== 'text' || /[?？]/.test(ultimaNossa.content ?? '') || temFormatoDePreco(ultimaNossa.content))
+    const pede = ultimaNossa && !ehMensagemPix(ultimaNossa) && (ultimaNossa.type !== 'text' || /[?？]/.test(ultimaNossa.content ?? '') || temFormatoDePreco(ultimaNossa.content))
     return pede
       ? { acao: 'acionar', assunto: 'pedido_em_andamento', motivo: 'confirmou algo que perguntamos ou enviamos' }
       : { acao: 'ignorar', assunto: 'saudacao', motivo: 'só confirmação ou agradecimento' }

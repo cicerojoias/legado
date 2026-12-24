@@ -12,6 +12,9 @@ import { processarAvisosDeConsumo } from '@/lib/whatsapp/consumo-avisos'
 import { dispatchPushResumoDiario } from '@/lib/whatsapp/push-dispatcher'
 import { sendPush } from '@/lib/whatsapp/push-client'
 import { dispatchLembreteDiasLoja } from '@/lib/loja/lembrete'
+import { processarCobrancas } from '@/lib/pix/cobranca-core'
+import { depsPix } from '@/lib/pix/deps'
+import { mercadoPagoConfigurado } from '@/lib/pix/mercado-pago'
 
 /** A rota responde depois dos avisos; a IA segue no `after`: até 5 conversas juntas, 40 s cada no pior caso. */
 export const maxDuration = 300
@@ -57,6 +60,11 @@ export async function POST(req: NextRequest) {
 
   // M14 e decisão 9: só depois de todos os avisos, para a OpenAI lenta nunca atrasar um lembrete.
   after(async () => {
+    // Pix antes da IA: confirmação de pagamento não espera a OpenAI.
+    if (mercadoPagoConfigurado()) {
+      const pix = await executar('cobranças Pix', () => processarCobrancas(prisma, new Date(), depsPix()))
+      if ('conferidas' in pix && (pix.erros > 0 || pix.avisos > 0)) console.log('[cron/avisos] pix', pix)
+    }
     const r = await executar('sugestões da IA', () => processarSugestoes(prisma, new Date()))
     if ('vencidas' in r && r.vencidas > 0) console.log('[cron/avisos] sugestões', r)
     const fin = await executar('sugestões de finalizar', () => processarSugestoesFinalizar(prisma, new Date()))

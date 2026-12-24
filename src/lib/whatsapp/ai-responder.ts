@@ -76,7 +76,7 @@ export async function maybeRespondWithAI(
  */
 export function respondeuAoMenu(m: { direction: string; sent_by: string | null; automatica: string | null }): boolean {
   if (m.direction !== 'outbound') return false
-  if (m.automatica === 'loja_fechada' || m.automatica === 'boas_vindas') return false
+  if (m.automatica === 'loja_fechada' || m.automatica === 'boas_vindas' || m.automatica === 'pix_confirmado') return false
   return m.sent_by !== null || m.automatica !== null
 }
 

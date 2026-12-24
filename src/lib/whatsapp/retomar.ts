@@ -5,6 +5,7 @@ import { ehEnvioAceito } from './aguardando'
 import { entregar, liberarAviso, quandoFecha, reservarAviso, type EnviarPush } from './avisos'
 import { travarConversa } from './conversa-lock'
 import { temValor } from './valor-no-texto'
+import { ehMensagemPix } from '@/lib/pix/textos'
 
 /**
  * "Retomar contato" (R21, entrega C etapa 3): a equipe passou um preço, o cliente não respondeu e a janela
@@ -27,6 +28,7 @@ const FOLGA_MINIMA_MS = 30 * MIN_MS
 const CAMPOS = {
   id: true, direction: true, type: true, content: true, status: true, sent_by: true, forwarded: true,
   wa_message_id: true, timestamp: true, created_at: true, reaction: true, reaction_at: true,
+  automatica: true,
 } satisfies Prisma.WaMessageSelect
 
 export type MensagemRetomar = Prisma.WaMessageGetPayload<{ select: typeof CAMPOS }>
@@ -99,6 +101,8 @@ export function avaliarEpisodio(
 
   const daEquipe = ordem.filter((m) => m.created_at > cliente.created_at
     && ehEnvioAceito(m) && m.sent_by && m.sent_by !== 'ai' && !m.forwarded)
+  // Cobrança Pix enviada: o preço já foi aceito, então não é orçamento parado.
+  if (daEquipe.some(ehMensagemPix)) return null
   const primeiro = daEquipe.find((m) => temValor(m.content))
   if (!primeiro) return null
   const desde = primeiro.created_at.getTime()

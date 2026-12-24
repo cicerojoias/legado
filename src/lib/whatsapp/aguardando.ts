@@ -4,6 +4,7 @@ import { travarConversa } from './conversa-lock'
 import { medirWhatsApp } from './metricas'
 import { assumirAoResponder, responsavelEfetivo } from './responsavel'
 import { temFormatoDePreco } from './valor-no-texto'
+import { ehMensagemPix } from '@/lib/pix/textos'
 
 // Publicação da v0.21.8: antes disso o selo não existia.
 const PUBLICACAO_DO_SELO = Date.parse('2026-12-04T06:39:48.893Z')
@@ -42,6 +43,8 @@ export function ehEnvioAceito(
 }
 
 function pedeRetorno(mensagem: Mensagem) {
+  // "Ok" depois da cobrança ou de "Recebemos seu pagamento" não espera nada da equipe.
+  if (ehMensagemPix(mensagem)) return false
   return mensagem.type !== 'text' || /[?？]/.test(mensagem.content ?? '') || temFormatoDePreco(mensagem.content)
 }
 

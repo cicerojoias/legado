@@ -168,6 +168,7 @@ export async function processarSugestoesFinalizar(
       aguardando_desde: null,
       last_message_at: { lte: corte24h, gte: corteMax },
       promessas: { none: { cumprida_em: null, cancelada_em: null } },
+      cobrancas: { none: { estado: { in: ['criando', 'pendente', 'revisar'] } } },
       ...(deps.ignorarChave || lista === 'todas' ? {} : { id: { in: lista } }),
     },
     orderBy: { last_message_at: 'desc' },
