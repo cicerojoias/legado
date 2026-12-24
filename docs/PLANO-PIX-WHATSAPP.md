@@ -51,6 +51,10 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 
 **Prazo e tarifa, o que já se sabe:** um Pix antigo de 24 h desta conta (checkout do Mercado Livre) virou `cancelled/expired` 4 min após o prazo. Não prova a recusa do banco em Orders. A tarifa de R$ 0,05 em R$ 5 é compatível com os 0,99% públicos, mas não os confirma. O app grava bruto, líquido e tarifa de cada pagamento.
 
+**Teste de prazo proposto, sem ok ainda:** um único Pix real de R$ 1 com prazo curto (30 min ou 1 h) e o e-mail do Richard como pagador, para ele tentar pagar depois de vencer. Não emitir sem o sim dele.
+
+**Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` (cópia da produção, com dados de clientes) e seis `pixreg_*` (repetição dos testes antigos, descartáveis). Apagar só com ok.
+
 ## Riscos
 - O painel diz que a API de Payments "será descontinuada em breve"; o guia de migração diz que ela segue ativa, sem recursos novos. Sem data encontrada. Não há equivalente confirmado na Orders para Pix direto na chave.
 - Sem identificador, dois Pix de mesmo valor podem ser confundidos, inclusive com venda de balcão.
@@ -192,5 +196,5 @@ Decisões em aberto: destino das notas internas (recomendado: só na ficha, com 
 
 1. Teste online concluído. Não repetir a emissão. Os scripts antigos continuam com parâmetros diferentes deste teste.
 2. Antes de outra emissão, revisar os scripts e simular sem rede. Em caso de resposta incerta, reconciliar pela referência antes de qualquer nova tentativa.
-3. Validar expiração em ambiente de teste, confirmar tarifa da conta e decidir com Richard e Cícero se o custo e coleta de e-mail compensam. Se inviável, reavaliar fornecedor antes de construir. Qualquer novo teste real exige ok.
+3. Validar a expiração e conferir a tarifa da conta em Seu negócio > Custos. Qualquer novo teste real exige ok.
 4. Após escolha, prototipar com dados fictícios e testar concorrência, duas conversas iguais em valor, pagador diferente, falha de envio, evento duplicado ou atrasado, indisponibilidade e expiração. Depois detalhar migração, permissões, integração e piloto. Banco e integração autorizados em 24/12/2026. Aplicar o SQL em produção, variáveis, publicação, ativação e outra cobrança real pedem ok específico.
