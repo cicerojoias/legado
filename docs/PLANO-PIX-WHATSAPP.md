@@ -105,6 +105,8 @@ Agradecemos pela confiança! 😊
 
 **Confirmado — novo Pix após vencimento.** Com o vencimento confirmado pelo provedor, “Gerar novo Pix” abre o formulário com valor, serviço (se informado) e e-mail da cobrança anterior editáveis. Conferir o pagador antes de reutilizar o e-mail, especialmente se outra pessoa pagaria. Só emitir após confirmação do atendente, com nova referência e prazo de 72 horas a partir da nova emissão. Manter a cobrança vencida no histórico. Seguir o fluxo de prévia antes de enviar.
 
+**Confirmado — reenvio de Pix válido.** Ao tocar em “Reenviar Pix”, consultar o Mercado Pago pelo ID da cobrança. Se estiver pendente, válida e com envio permitido no WhatsApp, reenviar em um toque, sem nova prévia, mantendo o mesmo código e o vencimento original. Não emitir outra cobrança. Se já estiver paga, vencida ou cancelada, atualizar o cartão sem enviar. Se a consulta falhar, indicar “Verificação pendente” e bloquear o reenvio até confirmar a situação.
+
 **Aguardando teste.** Verificar no celular o espaço restante para mensagens com o teclado aberto e os avisos de atendimento visíveis. Verificar se o atendente encontra a ação sem instruções, consegue voltar à conversa sem perder texto e identifica um pagamento mesmo depois que a janela de 24 h fecha. Hoje o seletor de modelos substitui a barra de mensagem nesse momento. A consulta deve continuar disponível na conversa independentemente do clipe, inclusive durante as 72 h de validade do Pix.
 
 ## Revisão do fluxo proposto (sem aprovação de implementação)
