@@ -60,6 +60,14 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 
 **Confirmado em 24/12/2026 — prazo do e-mail.** O e-mail da ficha fica guardado até alguém apagar, sem limpeza automática. Motivo do Richard: é a base de um mini CRM e pode servir para campanhas. Limites: apagar na ficha não apaga o `email_pagador` das cobranças já feitas, que fica no histórico de cada Pix. O texto aprovado pede o e-mail só para gerar o Pix, então ter o endereço guardado não vale como aceite para campanha. Nunca usar em campanha o e-mail de quem pagou no lugar do cliente. Sem campanha planejada: o Richard decidiu não registrar aceite na ficha agora. Se um dia houver campanha, pedir o aceite antes.
 
+**Revisão em chat novo (24/12/2026), sem mudança no código.** Repetidos: 35 e 7 casos de servidor, 116 verificações de tela em 320, 390 e 430 px, extras (27), app desligado (12), regressões do inbox e da IA. As três larguras ao mesmo tempo dividem o simulador e acusam uma falha falsa em "duas mensagens"; conferir por conversa no banco. O leitor do app interpretou certo os dois Pix reais de R$ 5 já pagos (só consulta, `scripts/test-pix-real-leitura.ts`). Sondas novas: `scripts/test-pix-revisao.ts`. Nenhum caso de pago falso, cobrança em dobro ou envio em dobro por toques simultâneos.
+Achados, aguardando o ok do Richard para corrigir:
+1. Média: o WhatsApp entrega, mas a resposta passa de 15 s. A tela afirma "não aceitou" e "o cliente ainda não pode pagar", e a nova tentativa repete o mesmo código.
+2. Média: reenvio aceito e recusado depois mostra "não enviado" mesmo com o primeiro código lido (o limite já conhecido, reproduzido).
+3. Média: ADMIN limpa ou exclui a conversa e o Pix enviado volta a "ainda não enviado". Corrigir pede uma coluna (data do envio aceito) em `pix_cobrancas`, então entra antes de aplicar o SQL.
+4. Baixa: "Aviso ao cliente: Enviado" não muda se a Meta recusar depois.
+5. Baixa: em conversa finalizada, o cabeçalho troca o telefone por "Finalizado"; o telefone fica só na ficha.
+
 **Limites conhecidos:** se a Meta aceitar um reenvio e recusar depois, a tela pode dizer "não enviado" mesmo com o primeiro código entregue. O `.next` desta pasta foi compilado com chaves falsas: recompilar antes de `npm start`.
 
 **Sem opinião do Richard ainda:** dois Pix recebidos na mesma conversa, "Ver mais" com três ou mais, notas só na ficha e o texto do resumo.
