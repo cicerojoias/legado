@@ -56,6 +56,14 @@ Mensagem aprovada para quando faltar o e-mail do comprador no Pix online do Merc
 
 Se o e-mail já estiver na ficha e o comprador for o mesmo, o atendente confere o endereço no formulário sem pedir de novo. Se houver dúvida sobre a identidade ou se o cliente indicar uma mudança, pedir o endereço atual sem revelar o anterior. Se outra pessoa for pagar, usar o e-mail dela só naquela cobrança. Não prometer envio de comprovante nem apresentar o pedido como cadastro obrigatório na loja.
 
+## Planejamento da experiência no celular
+
+**Em aberto — onde começar a cobrança.** O clipe já reúne Anexar arquivo, Portfólio e Orçamento. A sugestão é colocar **Cobrar Pix** logo após Orçamento. São dois toques para abrir o formulário, sem reduzir a área de digitação. Comparar com um botão fixo ao lado do campo e uma ação no orçamento. O botão fixo ocupa espaço em todas as conversas. A ação no orçamento exige outra entrada para serviços combinados por mensagem.
+
+**Proposta para avaliar.** Na conversa sobre uma solda de R$ 20, abrir o formulário preserva o rascunho. Mostrar o contato e eventuais cobranças em aberto antes da emissão. Se já houver uma solda de R$ 20, permitir consultar a cobrança e distinguir outro serviço legítimo. Abrir o formulário não gera nem envia Pix. Se faltar e-mail, permitir preparar a mensagem aprovada e retomar o valor e o serviço na mesma conversa.
+
+**Aguardando teste.** Verificar se o atendente encontra a ação sem instruções, consegue voltar à conversa sem perder texto e identifica um pagamento mesmo depois que a janela de 24 h fecha. Hoje o seletor de modelos substitui a barra de mensagem nesse momento. A consulta deve continuar disponível na conversa independentemente do clipe, inclusive durante as 72 h de validade do Pix.
+
 ## Revisão do fluxo proposto (sem aprovação de implementação)
 
 **Cenário:** duas soldas de R$ 20 em conversas diferentes. Cada serviço recebe referência própria e valor integral. O pagamento de um só altera o cartão daquela cobrança na conversa correta. A confirmação é interna. Mensagem automática ao cliente, push, CRM ampliado e lançamento financeiro ficam fora da proposta inicial.
