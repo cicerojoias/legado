@@ -59,7 +59,7 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 3. Testar um Pix vencido e uma devolução de verdade. No app a validade é fixa em 72 h.
 4. Confirmação ao cliente depois das 24 h: `PIX_AVISO_FORA_24H=1`, modelo já aprovado, pode ter custo.
 5. Apagar os bancos locais de teste (os `restauro_*` têm dados de clientes).
-6. **QR do balcão: próximo passo, antes de tudo acima (decisão do Richard, 25/12/2026; ainda não existe no app).** A pessoa da loja digita o valor, o app mostra o QR code na tela para o cliente ler na hora e avisa quando o pagamento cair. Base: Orders `type: qr`, `mode: dynamic`, já paga em 23/12 (R$ 1,39 e R$ 5,00, sem tarifa listada). Falta decidir onde fica a tela, quem usa e se o pagamento vira lançamento. A documentação diz que os avisos de QR não podem ser conferidos pela assinatura secreta: prever a confirmação por consulta ao pedido.
+6. **QR do balcão: próximo passo, antes de tudo acima (decisão do Richard, 25/12/2026; ainda não existe no app).** A pessoa da loja digita o valor, o app mostra o QR code na tela para o cliente ler na hora e avisa quando o pagamento cair. Base: Orders `type: qr`, `mode: dynamic`, já paga em 23/12 (R$ 1,39 e R$ 5,00, sem tarifa listada). Falta decidir onde fica a tela, quem usa e se o pagamento vira lançamento. Achados e decisões em "QR do balcão".
 7. **Mensagem para o grupo da equipe:** só depois do QR do balcão, uma só com as duas funções, curta e sem passo a passo (pedido do Richard). Pontos: clipe > Cobrar Pix; só entregar com "Pagamento confirmado", print não vale; código vale 72 h; erro no banco do cliente pode ser Pix vencido ou cancelado, conferir e gerar outro.
 
 **Confirmado em 24/12/2026 — prazo do e-mail.** O e-mail da ficha fica guardado até alguém apagar, sem limpeza automática. Motivo do Richard: é a base de um mini CRM e pode servir para campanhas. Limites: apagar na ficha não apaga o `email_pagador` das cobranças já feitas, que fica no histórico de cada Pix. O texto aprovado pede o e-mail só para gerar o Pix, então ter o endereço guardado não vale como aceite para campanha. Nunca usar em campanha o e-mail de quem pagou no lugar do cliente. Sem campanha planejada: o Richard decidiu não registrar aceite na ficha agora. Se um dia houver campanha, pedir o aceite antes.
@@ -91,6 +91,19 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 **Teste de prazo proposto, sem ok ainda:** um único Pix real de R$ 1 com prazo curto (30 min ou 1 h) e o e-mail do Richard como pagador, para ele tentar pagar depois de vencer. Não emitir sem o sim dele.
 
 **Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` e `restauro_pix_final` (cópias da produção, com dados de clientes), `pix_sql_final` (só estrutura), os `pixreg_*` (repetição dos testes antigos, descartáveis) e `pix_tela` (dados fictícios do teste de tela). Apagar só com ok.
+
+## QR do balcão (planejamento, 25/12/2026)
+
+**Decisões do Richard:** em aberto, uma por vez: onde fica o botão, quem usa, se o pagamento vira lançamento. Depois, aprovar a tela antes de construir.
+
+**Achados (código e documentação oficial lidos em 25/12/2026):**
+- **Banco precisa mudar.** `pix_cobrancas` exige `contact_id` e `email_pagador`, que o balcão não tem. Proposta: mesma tabela, com coluna `origem`, os dois campos opcionais só no balcão e, se virar lançamento, `lancamento_id` único. Escrever um SQL só, depois das três decisões. O desfazer precisa tratar as linhas de balcão.
+- **Leitura do pedido muda.** No QR o código vem em `type_response.qr_data` e o prazo é uma duração (`expiration_time`), não uma data. Guardar o código na criação: não está provado que a consulta o devolva. Corpo a usar: o de `scripts/test-pix-qr.mjs`, que foi pago.
+- **Prazo:** de 30 s a 3.600 h; 15 min se não for informado. Cancelar só com o pedido em `created`.
+- **Aviso automático: a documentação diverge.** A [página atual de notificações](https://www.mercadopago.com.br/developers/pt/docs/qr-code/notifications) descreve a assinatura `x-signature` para QR, ao contrário do anotado antes. O desenho não depende disso: a tela aberta consulta o pedido a cada poucos segundos e a tarefa de 1 min fica de reserva.
+- **Pode não ser Pix.** Quem lê com o app do Mercado Pago talvez pague com saldo ou cartão, com possível tarifa. Não há campo documentado para limitar a Pix. Ler o meio de pagamento antes de gravar "Pix".
+- **Não documentado:** se duas cobranças abertas no mesmo caixa `default` convivem. Testar no piloto, antes de liberar para a equipe.
+- Falta biblioteca para desenhar o QR no app. Gerar no próprio app, nunca em serviço externo.
 
 ## Riscos
 - O painel diz que a API de Payments "será descontinuada em breve"; o guia de migração diz que ela segue ativa, sem recursos novos. Sem data encontrada. Não há equivalente confirmado na Orders para Pix direto na chave.
