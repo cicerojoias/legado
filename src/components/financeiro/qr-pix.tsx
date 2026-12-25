@@ -24,6 +24,7 @@ export const MENSAGEM_ERRO_QR: Record<ErroQr, string> = {
   NAO_ENCONTRADA: 'Cobrança não encontrada.',
   INCERTO: 'O Mercado Pago demorou a responder. Toque de novo para tentar.',
   RECUSADA: 'O Mercado Pago não aceitou esta cobrança. Confira o valor.',
+  ENCERRADA: 'Esta cobrança já foi encerrada. Veja em Hoje se ela foi paga antes de cobrar de novo.',
   NAO_CANCELADA: 'Não deu para cancelar. O cliente pode estar pagando agora.',
   ERRO_INTERNO: 'Algo deu errado. Tente de novo.',
 }

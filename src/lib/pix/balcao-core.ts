@@ -22,13 +22,16 @@ export const podeCobrarNoBalcao = (usuarioId: string) => mercadoPagoConfigurado(
 
 export const cobrancaDoBalcao = (db: PrismaClient, id: string) => db.pixCobranca.findFirst({ where: { id, origem: 'balcao' } })
 
-/** O `id` vem do navegador: toque duplo e nova tentativa trazem a mesma cobrança. */
+/**
+ * O `id` vem do navegador: toque duplo e nova tentativa trazem a mesma cobrança enquanto ela está aberta. Encerrada não volta
+ * como resposta de um pedido novo: mostraria "Pagamento confirmado" para quem não pagou.
+ */
 export async function criarCobrancaBalcao(
   db: PrismaClient, p: { id: string; valorCentavos: number; descricao: string }, usuarioId: string,
   deps: Pick<DepsPix, 'criarQr' | 'lerOrder' | 'lerTaxa'>, agora = new Date(),
 ) {
   if (!balcaoLiberado(usuarioId)) return { ok: false as const, motivo: 'nao_liberada' as const }
-  const intencao = await db.$transaction(async (tx) => {
+  const { intencao, nova } = await db.$transaction(async (tx) => {
     const { count } = await tx.pixCobranca.createMany({
       data: [{
         id: p.id, origem: 'balcao', valor_centavos: p.valorCentavos, descricao: p.descricao, criado_por: usuarioId,
@@ -38,11 +41,12 @@ export async function criarCobrancaBalcao(
     })
     const c = await tx.pixCobranca.findUniqueOrThrow({ where: { id: p.id } })
     if (count) await registrar(tx, 'PIX_CRIADO', c, usuarioId, { origem: 'balcao' })
-    return c
+    return { intencao: c, nova: count > 0 }
   })
   if (intencao.origem !== 'balcao' || intencao.criado_por !== usuarioId || intencao.valor_centavos !== p.valorCentavos || intencao.descricao !== p.descricao) {
     return { ok: false as const, motivo: 'id_em_uso' as const }
   }
+  if (!nova && !['criando', 'pendente', 'falhou'].includes(intencao.estado)) return { ok: false as const, motivo: 'encerrada' as const }
   return emitirNoProvedor(db, intencao, () => deps.criarQr({ id: p.id, valorCentavos: p.valorCentavos }), deps, agora)
 }
 

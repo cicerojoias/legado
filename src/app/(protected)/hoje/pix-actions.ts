@@ -14,7 +14,7 @@ import { depsPix } from '@/lib/pix/deps'
  * Só alcança cobranças do balcão: as do WhatsApp continuam GERENTE+ (inbox/actions/pix.ts).
  */
 
-export type ErroQr = 'NAO_AUTORIZADO' | 'CAMPOS_INVALIDOS' | 'MUITAS_TENTATIVAS' | 'NAO_LIBERADA' | 'NAO_ENCONTRADA' | 'INCERTO' | 'RECUSADA' | 'NAO_CANCELADA' | 'ERRO_INTERNO'
+export type ErroQr = 'NAO_AUTORIZADO' | 'CAMPOS_INVALIDOS' | 'MUITAS_TENTATIVAS' | 'NAO_LIBERADA' | 'NAO_ENCONTRADA' | 'INCERTO' | 'RECUSADA' | 'ENCERRADA' | 'NAO_CANCELADA' | 'ERRO_INTERNO'
 export type ResultadoQr = { success: true; qr: QrTela } | { success: false; code: ErroQr; qr?: QrTela }
 
 const erro = (code: ErroQr, qr?: QrTela): ResultadoQr => ({ success: false, code, qr })
@@ -35,7 +35,8 @@ async function emitir(p: { id: string; valorCentavos: number; descricao: string 
   if (!podeCobrarNoBalcao(usuarioId)) return erro('NAO_LIBERADA')
   const r = await criarCobrancaBalcao(prisma, p, usuarioId, depsPix())
   if (r.ok) return { success: true, qr: paraQr(r.cobranca, new Date()) }
-  return erro(r.motivo === 'incerto' ? 'INCERTO' : r.motivo === 'nao_liberada' ? 'NAO_LIBERADA' : r.motivo === 'recusada' ? 'RECUSADA' : 'ERRO_INTERNO')
+  const codigos: Partial<Record<typeof r.motivo, ErroQr>> = { incerto: 'INCERTO', nao_liberada: 'NAO_LIBERADA', recusada: 'RECUSADA', encerrada: 'ENCERRADA' }
+  return erro(codigos[r.motivo] ?? 'ERRO_INTERNO')
 }
 
 export async function gerarQrAction(pedido: PedidoQr): Promise<ResultadoQr> {

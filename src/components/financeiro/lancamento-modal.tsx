@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -98,6 +98,7 @@ export function LancamentoModal({
     const [focusTrigger, setFocusTrigger] = useState(0);
     const valorInputRef = useRef<HTMLInputElement>(null);
     const searchParams = useSearchParams();
+    const router = useRouter();
     const tzOffset = -3 * 60 * 60 * 1000;
     const brazilDate = new Date(Date.now() + tzOffset).toISOString().split('T')[0];
     const currentDate = searchParams.get('date') ?? brazilDate;
@@ -165,7 +166,11 @@ export function LancamentoModal({
     const [qr, setQr] = useState<QrTela | null>(null);
     const [gerandoQr, setGerandoQr] = useState(false);
     // Mesmo pedido, mesmo ID: tocar de novo depois de uma demora não cria outra cobrança
-    const pedidoQr = useRef<{ chave: string; id: string } | null>(null);
+    const pedidoQr = useRef<string | null>(null);
+    // Fechar, limpar ou mudar qualquer campo é outro pedido. Este formulário fica vivo entre um cliente e outro:
+    // com o ID antigo, o próximo veria a cobrança de quem já pagou.
+    const [tipoQr, categoriaQr, metodoQr] = form.watch(['tipo', 'categoria', 'metodo_pgto']);
+    useEffect(() => { pedidoQr.current = null; }, [open, valorValue, descricaoValue, tipoQr, categoriaQr, metodoQr]);
     const limparFormulario = () => form.reset({
         tipo: 'ENTRADA', valor: '0,00', descricao: '', categoria: 'CONSERTO',
         metodo_pgto: 'PIX', loja: defaultLoja ?? '', observacao: '',
@@ -179,11 +184,12 @@ export function LancamentoModal({
             descricao: values.descricao?.trim() ?? '',
             categoria: values.categoria || null,
         };
-        const chave = JSON.stringify(pedido);
-        if (pedidoQr.current?.chave !== chave) pedidoQr.current = { chave, id: crypto.randomUUID() };
+        const id = pedidoQr.current ??= crypto.randomUUID();
         setGerandoQr(true);
         try {
-            const r = await gerarQrAction({ id: pedidoQr.current.id, ...pedido });
+            const r = await gerarQrAction({ id, ...pedido });
+            // Fechou ou mudou antes da resposta: não abre sobre o próximo cliente. O aviso fica em Hoje.
+            if (pedidoQr.current !== id) { router.refresh(); return; }
             if (!r.success) {
                 if (r.code !== 'INCERTO') pedidoQr.current = null;
                 const { MENSAGEM_ERRO_QR } = await import('./qr-pix');
@@ -194,7 +200,7 @@ export function LancamentoModal({
             setQr(r.qr);
             setOpen(false);
         } catch {
-            setFeedback({ type: 'error', message: 'Sem conexão. Toque de novo para tentar.' });
+            if (pedidoQr.current === id) setFeedback({ type: 'error', message: 'Sem conexão. Toque de novo para tentar.' });
         } finally {
             setGerandoQr(false);
         }
