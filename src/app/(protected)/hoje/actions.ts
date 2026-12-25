@@ -32,6 +32,7 @@ type MutacaoErrorCode =
     | 'USUARIO_INATIVO'      // dbUser.ativo === false
     | 'RATE_LIMIT'           // Limite de requisições excedido
     | 'PARCELA_VINCULADA'    // Lançamento nasceu da confirmação de uma parcela: não pode ser editado
+    | 'PIX_VINCULADO'        // Nasceu de um Pix confirmado: só a descrição pode mudar
     | 'ERRO_INTERNO';        // Erro inesperado — logado, não exposto ao client
 
 class MutacaoError extends Error {
@@ -315,6 +316,13 @@ export async function editarLancamento(formData: FormData): Promise<MutacaoResul
                 select: { id: true },
             });
             if (vinculo) throw new MutacaoError('PARCELA_VINCULADA');
+
+            // 5c''. Pix confirmado: valor, tipo e pagamento vêm do provedor. Só a descrição pode mudar.
+            const pix = await tx.pixCobranca.findUnique({ where: { lancamento_id: lancamento.id }, select: { id: true } });
+            if (pix && (parsed.data.tipo !== lancamento.tipo || Number(parsed.data.valor) !== Number(lancamento.valor)
+                || finalMetodoPgto !== normalizeMetodoPgto(lancamento.metodo_pgto))) {
+                throw new MutacaoError('PIX_VINCULADO');
+            }
 
             // 5d. Update — apenas campos validados; loja/data_ref são preservados
             await tx.lancamento.update({

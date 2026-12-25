@@ -2,10 +2,11 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Loader2, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Plus, Loader2, ArrowDownLeft, ArrowUpRight, QrCode } from 'lucide-react';
 
 import {
     Dialog,
@@ -39,6 +40,8 @@ import {
 } from '@/lib/financeiro/metodos-pgto';
 
 import { createLancamento } from '@/app/(protected)/hoje/actions';
+import { gerarQrAction } from '@/app/(protected)/hoje/pix-actions';
+import type { QrTela } from '@/lib/pix/balcao';
 import { criarCompra, listarCartoes } from '@/app/(protected)/lancamentos/compras-actions';
 import { usePermissions } from '@/hooks/use-permissions';
 import { CATEGORIA_LABELS, CATEGORIAS_ENTRADA, CATEGORIAS_SAIDA } from '@/lib/financeiro/categorias';
@@ -53,6 +56,9 @@ import {
     previaParcelas,
     type CompraCartaoEstado,
 } from './compra-cartao-campos';
+
+// QR Pix do balcão: só carrega quando alguém cobra
+const QrPixTela = dynamic(() => import('./qr-pix').then((m) => m.QrPixTela), { ssr: false });
 
 // Opção extra da saída, só para ADMIN+: compra no cartão de crédito parcelada (vira previsões em A pagar)
 const METODO_CARTAO = 'CARTAO_CREDITO';
@@ -128,7 +134,7 @@ export function LancamentoModal({
         }
     }, [open, defaultLoja, form]);
 
-    const { isAdmin } = usePermissions();
+    const { isAdmin, pixBalcao } = usePermissions();
     const isEntrada = form.watch('tipo') === 'ENTRADA';
     const descricaoValue = form.watch('descricao') ?? '';
     const valorValue = form.watch('valor');
@@ -153,6 +159,46 @@ export function LancamentoModal({
     useEffect(() => {
         form.setValue('categoria', isEntrada ? 'CONSERTO' : 'DESPESA_FIXA');
     }, [isEntrada, form]);
+
+    // Entrada + PIX: cobrar com QR Code na hora. O lançamento entra sozinho quando o pagamento é confirmado.
+    const podeCobrarQr = pixBalcao && isEntrada && form.watch('metodo_pgto') === 'PIX';
+    const [qr, setQr] = useState<QrTela | null>(null);
+    const [gerandoQr, setGerandoQr] = useState(false);
+    // Mesmo pedido, mesmo ID: tocar de novo depois de uma demora não cria outra cobrança
+    const pedidoQr = useRef<{ chave: string; id: string } | null>(null);
+    const limparFormulario = () => form.reset({
+        tipo: 'ENTRADA', valor: '0,00', descricao: '', categoria: 'CONSERTO',
+        metodo_pgto: 'PIX', loja: defaultLoja ?? '', observacao: '',
+    });
+
+    const cobrarComQr = async (values: FormValues) => {
+        if (gerandoQr) return;
+        setFeedback(null);
+        const pedido = {
+            valorCentavos: reaisParaCentavos(parseBRLtoNumber(values.valor)) ?? 0,
+            descricao: values.descricao?.trim() ?? '',
+            categoria: values.categoria || null,
+        };
+        const chave = JSON.stringify(pedido);
+        if (pedidoQr.current?.chave !== chave) pedidoQr.current = { chave, id: crypto.randomUUID() };
+        setGerandoQr(true);
+        try {
+            const r = await gerarQrAction({ id: pedidoQr.current.id, ...pedido });
+            if (!r.success) {
+                if (r.code !== 'INCERTO') pedidoQr.current = null;
+                const { MENSAGEM_ERRO_QR } = await import('./qr-pix');
+                setFeedback({ type: 'error', message: MENSAGEM_ERRO_QR[r.code] });
+                return;
+            }
+            pedidoQr.current = null;
+            setQr(r.qr);
+            setOpen(false);
+        } catch {
+            setFeedback({ type: 'error', message: 'Sem conexão. Toque de novo para tentar.' });
+        } finally {
+            setGerandoQr(false);
+        }
+    };
 
     const handleValorChange = useCallback((e: React.ChangeEvent<HTMLInputElement>, onChange: (value: string) => void) => {
         const formatted = formatCurrency(e.target.value);
@@ -250,6 +296,7 @@ export function LancamentoModal({
     };
 
     return (
+        <>
         <Dialog
             open={open}
             onOpenChange={(nextOpen) => {
@@ -495,16 +542,30 @@ export function LancamentoModal({
                                 />
                             )}
 
+                            {podeCobrarQr && (
+                                <Button
+                                    type="button"
+                                    className="w-full mt-2 h-14 rounded-2xl text-base font-bold active:scale-95 transition-all"
+                                    disabled={gerandoQr || form.formState.isSubmitting}
+                                    onClick={form.handleSubmit(cobrarComQr)}
+                                >
+                                    {gerandoQr ? <Loader2 className="w-5 h-5 animate-spin" /> : <><QrCode className="w-5 h-5" /> Cobrar com QR Code</>}
+                                </Button>
+                            )}
+
                             {/* Submit */}
                             <Button
                                 type="submit"
-                                className="w-full mt-2 py-6 rounded-2xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 transition-all"
-                                disabled={form.formState.isSubmitting}
+                                variant={podeCobrarQr ? 'outline' : 'default'}
+                                className={`w-full py-6 rounded-2xl font-bold active:scale-95 transition-all ${podeCobrarQr ? 'bg-card' : 'mt-2 bg-primary hover:bg-primary/90 text-primary-foreground'}`}
+                                disabled={gerandoQr || form.formState.isSubmitting}
                             >
                                 {form.formState.isSubmitting ? (
                                     <Loader2 className="w-5 h-5 animate-spin" />
                                 ) : modoCartao ? (
                                     `Agendar ${compra.qtd} ${Number(compra.qtd) === 1 ? 'parcela' : 'parcelas'}`
+                                ) : podeCobrarQr ? (
+                                    'Já recebi, só registrar'
                                 ) : (
                                     'Confirmar Lançamento'
                                 )}
@@ -514,5 +575,21 @@ export function LancamentoModal({
                 </div>
             </DialogContent>
         </Dialog>
+        {qr && (
+            <QrPixTela
+                key={qr.id}
+                inicial={qr}
+                aoTrocar={setQr}
+                aoPagar={limparFormulario}
+                aoNova={() => { setQr(null); setOpen(true); }}
+                aoFechar={(motivo) => {
+                    setQr(null);
+                    // Cancelado ou vencido: volta com os dados para corrigir. Aberto: o aviso fica em Hoje.
+                    if (motivo === 'refazer') setOpen(true);
+                    else limparFormulario();
+                }}
+            />
+        )}
+        </>
     );
 }

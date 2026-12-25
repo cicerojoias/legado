@@ -47,7 +47,7 @@ export type PixDaLista = {
 const ENVIO_EM_CURSO_MS = 90_000
 
 type LinhaDoBanco = {
-  id: string; estado: string; detalhe: string | null; valor_centavos: number; servico: string | null; email_pagador: string
+  id: string; estado: string; detalhe: string | null; valor_centavos: number; servico: string | null; email_pagador: string | null
   codigo: string | null; created_at: Date; expira_em: Date | null; pago_em: Date | null; visto_em: Date | null
   enviando_desde: Date | null; codigo_mensagem_id: string | null; aviso_estado: string | null
   codigo_mensagem: { status: string } | null; aviso_mensagem: { status: string } | null

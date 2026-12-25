@@ -14,6 +14,8 @@ export interface Permissoes {
     isGerente: boolean;
     isAdmin: boolean;
     isSuperAdmin: boolean;
+    /** Pode gerar o QR Pix do balcão (chave `PIX_BALCAO_USUARIOS`). */
+    pixBalcao: boolean;
 }
 
 const SEM_PERMISSAO: Permissoes = {
@@ -24,6 +26,7 @@ const SEM_PERMISSAO: Permissoes = {
     isGerente: false,
     isAdmin: false,
     isSuperAdmin: false,
+    pixBalcao: false,
 };
 
 const PermissoesContext = createContext<Permissoes>(SEM_PERMISSAO);

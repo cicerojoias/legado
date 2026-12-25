@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import { prisma } from '@/lib/prisma';
+import { podeCobrarNoBalcao } from '@/lib/pix/balcao-core';
 import type { Permissoes } from '@/hooks/use-permissions';
 
 /**
@@ -28,5 +29,6 @@ export const getPermissoes = cache(async (): Promise<Permissoes> => {
         isGerente: role === 'GERENTE' || role === 'ADMIN' || role === 'SUPER_ADMIN',
         isAdmin: role === 'ADMIN' || role === 'SUPER_ADMIN',
         isSuperAdmin: role === 'SUPER_ADMIN',
+        pixBalcao: Boolean(role && userId && podeCobrarNoBalcao(userId)),
     };
 });

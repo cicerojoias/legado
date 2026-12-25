@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
  * porque server actions podem ser chamadas de qualquer tela.
  */
 const GERENTE_OU_MAIS: readonly Role[] = ['GERENTE', 'ADMIN', 'SUPER_ADMIN']
+const EQUIPE: readonly Role[] = ['OPERADOR', ...GERENTE_OU_MAIS]
 const ADMIN_OU_MAIS: readonly Role[] = ['ADMIN', 'SUPER_ADMIN']
 
 export type UsuarioInbox = { id: string; role: Role }
@@ -28,6 +29,11 @@ async function usuarioComPapel(permitidos: readonly Role[]): Promise<UsuarioInbo
 /** GERENTE, ADMIN ou SUPER_ADMIN ativo; senão null. */
 export function exigirGerente(): Promise<UsuarioInbox | null> {
   return usuarioComPapel(GERENTE_OU_MAIS)
+}
+
+/** Qualquer pessoa ativa da equipe, inclusive OPERADOR: QR do balcão. */
+export function exigirEquipe(): Promise<UsuarioInbox | null> {
+  return usuarioComPapel(EQUIPE)
 }
 
 /** ADMIN ou SUPER_ADMIN ativo; senão null. */

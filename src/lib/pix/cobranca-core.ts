@@ -4,6 +4,7 @@ import type { Destinatario } from '@/lib/whatsapp/contato'
 import { travarConversa } from '@/lib/whatsapp/conversa-lock'
 import { criarRascunhoHumano } from '@/lib/whatsapp/envio-automatico'
 import { comCodigoAceito, metaRecusou, rastreioDoPix } from './envio'
+import { lancarPixPago } from './lancamento'
 import { ErroMercadoPago, type OrderPix, type TaxaPix } from './mercado-pago'
 import { MODELO_CONFIRMACAO, textoDaConfirmacao, textoDoResumo, valorEmReais } from './textos'
 
@@ -12,6 +13,7 @@ import { MODELO_CONFIRMACAO, textoDaConfirmacao, textoDoResumo, valorEmReais } f
  * - a intenção é gravada antes de chamar o provedor, e toda repetição usa o mesmo `id`;
  * - só a consulta do pedido no provedor muda a situação. Aviso recebido, print ou mensagem do cliente não confirmam;
  * - pagamento e envio são separados: falha da Meta nunca altera a cobrança;
+ * - pago vira uma entrada em Hoje na mesma gravação, uma vez só (`lancamento_id` único);
  * - envio incerto e aviso ao cliente nunca se repetem sozinhos.
  */
 const MIN = 60_000
@@ -27,6 +29,8 @@ const ABERTAS = ['criando', 'pendente', 'revisar']
 
 export type DepsPix = {
   criarOrder: (c: { id: string; valorCentavos: number; email: string }) => Promise<OrderPix>
+  /** QR do balcão (balcao-core.ts). */
+  criarQr: (c: { id: string; valorCentavos: number }) => Promise<OrderPix>
   lerOrder: (orderId: string) => Promise<OrderPix>
   cancelarOrder: (orderId: string, cobrancaId: string) => Promise<void>
   lerTaxa: (referencia: string) => Promise<TaxaPix | null>
@@ -42,7 +46,7 @@ export function emissaoLiberada(conversationId: string, valor = process.env.PIX_
   return (itens.length === 1 && itens[0].toLowerCase() === 'todos') || itens.includes(conversationId)
 }
 
-const registrar = (tx: Prisma.TransactionClient, acao: string, c: { id: string; valor_centavos: number }, usuario_id: string | null, extra: object = {}) =>
+export const registrar = (tx: Prisma.TransactionClient, acao: string, c: { id: string; valor_centavos: number }, usuario_id: string | null, extra: object = {}) =>
   // Só ids, valor e situação: nada de e-mail, serviço, código ou nome.
   tx.log.create({ data: { acao, usuario_id, detalhe: JSON.stringify({ cobrancaId: c.id, valorCentavos: c.valor_centavos, ...extra }) } })
 
@@ -108,13 +112,23 @@ export async function criarCobranca(
     return { ok: true, cobranca }
   })
   if (!intencao.ok) return intencao
-  if (intencao.cobranca.estado === 'falhou') return { ok: false, motivo: 'recusada' }
-  if (intencao.cobranca.estado !== 'criando') return intencao
+  const r = await emitirNoProvedor(db, intencao.cobranca, () => deps.criarOrder({ id: p.id, valorCentavos: p.valorCentavos, email: p.email }), deps, agora)
+  if (r.ok && intencao.cobranca.estado === 'criando') await avisarTelas(db, p.conversationId)
+  return r
+}
+
+/** Chama o provedor para uma intenção já gravada. Vale para o WhatsApp e para o balcão. */
+export async function emitirNoProvedor(
+  db: PrismaClient, intencao: PixCobranca, criar: () => Promise<OrderPix>, deps: Pick<DepsPix, 'lerOrder' | 'lerTaxa'>, agora: Date,
+): Promise<Exclude<ResultadoCriar, { motivo: 'ja_aberta' }>> {
+  if (intencao.estado === 'falhou') return { ok: false, motivo: 'recusada' }
+  if (intencao.estado !== 'criando') return { ok: true, cobranca: intencao }
+  const p = { id: intencao.id, valorCentavos: intencao.valor_centavos }
 
   try {
     // Pedido já existe, mas veio sem código: repetir a emissão devolveria a mesma resposta vazia. Consulta.
-    if (intencao.cobranca.order_id) return await emPreparo(db, p.id, deps, agora)
-    const o = await deps.criarOrder({ id: p.id, valorCentavos: p.valorCentavos, email: p.email })
+    if (intencao.order_id) return await emPreparo(db, p.id, deps, agora)
+    const o = await criar()
     if (o.totalCentavos !== p.valorCentavos || o.referencia !== p.id) throw new ErroMercadoPago(422, 'resposta_divergente')
     if (!o.codigo || !o.expiraEm) {
       await db.pixCobranca.updateMany({ where: { id: p.id, estado: 'criando' }, data: { order_id: o.id, proxima_consulta_em: new Date(agora.getTime() + MIN) } })
@@ -124,7 +138,6 @@ export async function criarCobranca(
       where: { id: p.id, estado: 'criando' },
       data: { estado: 'pendente', order_id: o.id, codigo: o.codigo, expira_em: o.expiraEm, proxima_consulta_em: new Date(agora.getTime() + 2 * MIN) },
     })
-    await avisarTelas(db, p.conversationId)
     return { ok: true, cobranca: await db.pixCobranca.findUniqueOrThrow({ where: { id: p.id } }) }
   } catch (e) {
     if (!(e instanceof ErroMercadoPago)) throw e
@@ -140,7 +153,7 @@ export async function criarCobranca(
   }
 }
 
-async function emPreparo(db: PrismaClient, id: string, deps: Pick<DepsPix, 'lerOrder' | 'lerTaxa'>, agora: Date): Promise<ResultadoCriar> {
+async function emPreparo(db: PrismaClient, id: string, deps: Pick<DepsPix, 'lerOrder' | 'lerTaxa'>, agora: Date): Promise<Exclude<ResultadoCriar, { motivo: 'ja_aberta' }>> {
   const c = await reconciliar(db, id, deps, agora)
   if (c?.codigo) return { ok: true, cobranca: c }
   return { ok: false, motivo: c?.estado === 'criando' ? 'incerto' : 'recusada' }
@@ -189,7 +202,7 @@ function proximaConsulta(c: PixCobranca, estado: string, agora: Date, semTaxa: b
     const expira = c.expira_em.getTime()
     if (agora.getTime() >= expira) return em(agora.getTime() - expira < 24 * HORA ? 5 * MIN : HORA)
     const idade = agora.getTime() - c.created_at.getTime()
-    return new Date(Math.min(agora.getTime() + (idade < HORA ? 2 * MIN : idade < 24 * HORA ? 10 * MIN : 30 * MIN), expira + MIN))
+    return new Date(Math.min(agora.getTime() + (c.origem === 'balcao' ? MIN : idade < HORA ? 2 * MIN : idade < 24 * HORA ? 10 * MIN : 30 * MIN), expira + MIN))
   }
   // Uma conferência a mais depois de encerrar, para pagamento registrado no último instante.
   if ((estado === 'vencido' || estado === 'cancelado') && c.estado !== estado) return em(HORA)
@@ -229,19 +242,21 @@ export async function reconciliar(
     const incompleta = lido.estado === 'pendente' && (!codigo || !expira_em)
     const muda = c.estado !== lido.estado && !incompleta && podeMudar(c, lido.estado)
     const estado = muda ? lido.estado : c.estado
+    const pago_em = taxa?.aprovadoEm ?? agora
+    const lancamento_id = muda && estado === 'pago' ? await lancarPixPago(tx, c, pago_em, order.meio) : null
     const salva = await tx.pixCobranca.update({
       where: { id },
       data: {
         codigo, expira_em,
         ...(muda ? { estado, detalhe: lido.detalhe } : {}),
-        ...(muda && estado === 'pago' ? { pago_em: taxa?.aprovadoEm ?? agora, pago_centavos: order.pagoCentavos, visto_em: null, visto_por: null } : {}),
+        ...(muda && estado === 'pago' ? { pago_em, lancamento_id, pago_centavos: order.pagoCentavos, visto_em: null, visto_por: null } : {}),
         // Devolução ou divergência depois do "Entendi" precisa voltar a aparecer.
         ...(muda && estado === 'revisar' ? { visto_em: null, visto_por: null } : {}),
         ...(taxa && c.liquido_centavos === null ? { liquido_centavos: taxa.liquidoCentavos, taxa_centavos: taxa.taxaCentavos } : {}),
         proxima_consulta_em: proximaConsulta({ ...c, expira_em }, estado, agora, !taxa && c.liquido_centavos === null),
       },
     })
-    if (muda) await registrar(tx, `PIX_${estado.toUpperCase()}`, c, null, { de: c.estado, provedor: lido.detalhe })
+    if (muda) await registrar(tx, `PIX_${estado.toUpperCase()}`, c, null, { de: c.estado, provedor: lido.detalhe, ...(lancamento_id ? { lancamentoId: lancamento_id, meio: order.meio } : {}) })
     return { salva, mudou: muda }
   })
   if (mudou) await avisarTelas(db, salva.conversation_id)
@@ -297,6 +312,8 @@ export async function enviarCobranca(
       where: { id },
       include: { resumo_mensagem: true, codigo_mensagem: true, contact: { select: { phone: true, meta_user_id: true } } },
     })
+    const destino = atual.contact
+    if (!destino) return { ok: false, motivo: 'sem_conversa', cobranca: c }
     const jaTemCodigo = (await comCodigoAceito(db, [atual])).has(id)
     if (jaTemCodigo && !reenviar) return { ok: false, motivo: 'ja_enviada', cobranca: c }
     const faltaSoOCodigo = !reenviar && atual.resumo_mensagem !== null && ehEnvioAceito(atual.resumo_mensagem)
@@ -307,7 +324,7 @@ export async function enviarCobranca(
       { automatica: 'pix_codigo', campo: 'codigo_mensagem_id', soSeAceita: jaTemCodigo, texto: c.codigo },
     ]
     for (const parte of partes) {
-      const r = await enviarParte(db, { conversationId, cobrancaId: id, usuarioId, destino: atual.contact, ...parte }, deps.enviarTexto)
+      const r = await enviarParte(db, { conversationId, cobrancaId: id, usuarioId, destino, ...parte }, deps.enviarTexto)
       if (r !== 'ok') return { ok: false, motivo: r, cobranca: await db.pixCobranca.findUnique({ where: { id } }) }
     }
     return { ok: true, cobranca: await db.pixCobranca.findUniqueOrThrow({ where: { id } }) }
@@ -413,7 +430,7 @@ export async function dispensarCobranca(db: PrismaClient, id: string, usuarioId:
 export async function avisarCliente(
   db: PrismaClient, id: string, deps: Pick<DepsPix, 'enviarTexto' | 'enviarModelo' | 'modeloLiberado'>, agora = new Date(),
 ): Promise<'enviado' | 'falhou' | 'fora_da_janela' | 'nada'> {
-  const { count } = await db.pixCobranca.updateMany({ where: { id, estado: 'pago', aviso_estado: null }, data: { aviso_estado: 'enviando' } })
+  const { count } = await db.pixCobranca.updateMany({ where: { id, origem: 'whatsapp', estado: 'pago', aviso_estado: null }, data: { aviso_estado: 'enviando' } })
   if (count === 0) return 'nada'
   const fechar = async (aviso_estado: 'enviado' | 'falhou' | 'fora_da_janela') => {
     await db.pixCobranca.update({ where: { id }, data: { aviso_estado } })
@@ -421,7 +438,8 @@ export async function avisarCliente(
   }
   const c = await db.pixCobranca.findUniqueOrThrow({ where: { id }, include: { contact: { select: { phone: true, meta_user_id: true } } } })
   const conversationId = c.conversation_id
-  if (!conversationId) return fechar('fora_da_janela')
+  const destino = c.contact
+  if (!conversationId || !destino) return fechar('fora_da_janela')
   const aberta = await janelaAberta(db, conversationId, agora)
   if (!aberta && !deps.modeloLiberado) return fechar('fora_da_janela')
 
@@ -441,8 +459,8 @@ export async function avisarCliente(
   let waMessageId: string
   try {
     waMessageId = aberta
-      ? await deps.enviarTexto(c.contact, texto, rastreioDoPix(mensagem.id))
-      : await deps.enviarModelo(c.contact, MODELO_CONFIRMACAO.nome, MODELO_CONFIRMACAO.idioma, [valorEmReais(c.valor_centavos)], rastreioDoPix(mensagem.id))
+      ? await deps.enviarTexto(destino, texto, rastreioDoPix(mensagem.id))
+      : await deps.enviarModelo(destino, MODELO_CONFIRMACAO.nome, MODELO_CONFIRMACAO.idioma, [valorEmReais(c.valor_centavos)], rastreioDoPix(mensagem.id))
     if (!waMessageId) throw new Error('Meta não devolveu o ID')
   } catch (e) {
     console.error('[pix] aviso ao cliente falhou', { cobrancaId: id, erro: e instanceof Error ? e.message.slice(0, 200) : 'erro' })
@@ -481,7 +499,7 @@ export async function processarCobrancas(db: PrismaClient, agora: Date, deps: De
   // A função caiu no meio do aviso: pode ter saído, então não repete.
   await db.pixCobranca.updateMany({ where: { aviso_estado: 'enviando', updated_at: { lt: new Date(agora.getTime() - AVISO_PRESO_MS) } }, data: { aviso_estado: 'falhou' } })
   const semAviso = await db.pixCobranca.findMany({
-    where: { estado: 'pago', aviso_estado: null, updated_at: { gt: new Date(agora.getTime() - 24 * HORA) } }, take: 10, select: { id: true },
+    where: { origem: 'whatsapp', estado: 'pago', aviso_estado: null, updated_at: { gt: new Date(agora.getTime() - 24 * HORA) } }, take: 10, select: { id: true },
   })
   for (const { id } of semAviso) if ((await avisarCliente(db, id, deps, agora)) === 'enviado') r.avisos++
   return r

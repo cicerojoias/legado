@@ -9,6 +9,9 @@ const BASE = 'https://api.mercadopago.com'
 const TEMPO_LIMITE_MS = 10_000
 /** Prazo pedido ao provedor. O vencimento mostrado é sempre o que ele devolve. */
 const PRAZO = 'PT72H'
+const PRAZO_QR_MIN = 15
+/** Caixa que já existe na conta. */
+const CAIXA_QR = 'default'
 
 export class ErroMercadoPago extends Error {
   /** `status` nulo = sem resposta (queda ou demora). */
@@ -34,6 +37,8 @@ export type OrderPix = {
   pagoCentavos: number | null
   codigo: string | null
   expiraEm: Date | null
+  /** Como foi pago: `bank_transfer` (Pix), `account_money`, `credit_card`... Quem lê o QR pelo app do Mercado Pago pode não usar Pix. */
+  meio: string | null
 }
 
 export type TaxaPix = { liquidoCentavos: number; taxaCentavos: number; aprovadoEm: Date | null }
@@ -77,10 +82,21 @@ const data = (v: unknown): Date | null => {
   return d && !Number.isNaN(d.getTime()) ? d : null
 }
 
+/** O QR traz a duração do prazo ("PT15M"), não a data. */
+function fimDoPrazo(criado: unknown, duracao: unknown): Date | null {
+  const inicio = data(criado)
+  const m = typeof duracao === 'string' ? /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(duracao) : null
+  if (!inicio || !m) return null
+  const [d, h, min, s] = m.slice(1).map((n) => Number(n ?? 0))
+  const ms = (((d * 24 + h) * 60 + min) * 60 + s) * 1000
+  return ms > 0 ? new Date(inicio.getTime() + ms) : null
+}
+
 function lerFormato(bruto: unknown): OrderPix {
   const o = bruto as {
     id?: string; external_reference?: string; status?: string; status_detail?: string; currency?: string; total_amount?: string
-    transactions?: { payments?: { status?: string; status_detail?: string; paid_amount?: string; date_of_expiration?: string; payment_method?: { qr_code?: string } }[] }
+    created_date?: string; expiration_time?: string; type_response?: { qr_data?: string }
+    transactions?: { payments?: { status?: string; status_detail?: string; paid_amount?: string; date_of_expiration?: string; payment_method?: { qr_code?: string; type?: string } }[] }
   }
   if (!o?.id || !o.status) throw new ErroMercadoPago(null, 'formato_inesperado')
   const p = o.transactions?.payments?.[0]
@@ -94,8 +110,9 @@ function lerFormato(bruto: unknown): OrderPix {
     moeda: o.currency ?? null,
     totalCentavos: centavos(o.total_amount),
     pagoCentavos: centavos(p?.paid_amount),
-    codigo: p?.payment_method?.qr_code ?? null,
-    expiraEm: data(p?.date_of_expiration),
+    codigo: p?.payment_method?.qr_code ?? o.type_response?.qr_data ?? null,
+    expiraEm: data(p?.date_of_expiration) ?? fimDoPrazo(o.created_date, o.expiration_time),
+    meio: p?.payment_method?.type ?? null,
   }
 }
 
@@ -112,6 +129,24 @@ export async function criarOrderPix(c: { id: string; valorCentavos: number; emai
       total_amount: valor,
       payer: { email: c.email },
       transactions: { payments: [{ amount: valor, payment_method: { id: 'pix', type: 'bank_transfer' }, expiration_time: PRAZO }] },
+    },
+  }))
+}
+
+/** QR dinâmico do balcão: um código por cobrança, sem e-mail do cliente. Mesmo corpo dos dois testes pagos em 23/12/2026. */
+export async function criarOrderQr(c: { id: string; valorCentavos: number }): Promise<OrderPix> {
+  const valor = (c.valorCentavos / 100).toFixed(2)
+  return lerFormato(await chamar('/v1/orders', {
+    method: 'POST',
+    chave: c.id,
+    corpo: {
+      type: 'qr',
+      external_reference: c.id,
+      total_amount: valor,
+      description: 'Cicero Joias',
+      expiration_time: `PT${PRAZO_QR_MIN}M`,
+      config: { qr: { external_pos_id: CAIXA_QR, mode: 'dynamic' } },
+      transactions: { payments: [{ amount: valor }] },
     },
   }))
 }

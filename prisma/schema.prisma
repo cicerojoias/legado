@@ -88,6 +88,7 @@ model Lancamento {
   usuario_id     String
   usuario        User           @relation(fields: [usuario_id], references: [id])
   parcela_compra ParcelaCompra? // preenchido quando o lançamento nasceu da confirmação de uma parcela
+  pix_cobranca   PixCobranca? // preenchido quando nasceu de um Pix confirmado
 
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
@@ -615,14 +616,17 @@ model WaFicha {
 // Presa ao contato: limpar ou excluir a conversa não apaga o histórico de dinheiro.
 model PixCobranca {
   id              String          @id @default(uuid())
-  contact_id      String
-  contact         WaContact       @relation(fields: [contact_id], references: [id], onDelete: Restrict)
+  // whatsapp | balcao (QR na loja: sem cliente e sem e-mail; o banco exige os dois só no whatsapp)
+  origem          String          @default("whatsapp")
+  contact_id      String?
+  contact         WaContact?      @relation(fields: [contact_id], references: [id], onDelete: Restrict)
   conversation_id String?
   conversation    WaConversation? @relation(fields: [conversation_id], references: [id], onDelete: SetNull)
 
   valor_centavos Int
   servico        String? @db.VarChar(80)
-  email_pagador  String
+  email_pagador  String?
+  descricao      String? @db.VarChar(240) // balcão: descrição do lançamento
 
   // criando | pendente | pago | vencido | cancelado | falhou | revisar (só o provedor confirma pago/vencido/cancelado)
   estado    String    @default("criando")
@@ -648,6 +652,10 @@ model PixCobranca {
   aviso_estado      String?
   aviso_mensagem_id String?
   aviso_mensagem    WaMessage? @relation("pix_aviso", fields: [aviso_mensagem_id], references: [id], onDelete: SetNull)
+
+  // Entrada criada sozinha na confirmação. Única: nunca lança duas vezes, nem se a equipe excluir o lançamento.
+  lancamento_id String?     @unique
+  lancamento    Lancamento? @relation(fields: [lancamento_id], references: [id], onDelete: SetNull)
 
   proxima_consulta_em DateTime? // nulo = nada a consultar
 

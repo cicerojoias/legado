@@ -81,6 +81,7 @@ export async function buscarPixDaLista(db: PrismaClient, conversas: { id: string
   })
   const porContato = new Map<string, PixDaLista>()
   for (const l of linhas) {
+    if (!l.contact_id) continue
     const p = porContato.get(l.contact_id) ?? { recebidoCentavos: null, abertas: [] }
     porContato.set(l.contact_id, p)
     if (l.estado === 'pago') p.recebidoCentavos ??= l.valor_centavos

@@ -9,6 +9,7 @@ import { HojeContent } from '@/components/financeiro/hoje-content';
 import { LancamentoListSkeleton } from '@/components/financeiro/lancamento-list-skeleton';
 import { AvisoVencimentos } from '@/components/financeiro/aviso-vencimentos';
 import { AvisoDiaLoja } from '@/components/financeiro/aviso-dia-loja';
+import { AvisoPixBalcao } from '@/components/financeiro/aviso-pix-balcao';
 import { Loja } from '@prisma/client';
 
 // Use 'force-dynamic' to ensure fresh data, but Suspense + prefetch handles UX
@@ -64,6 +65,11 @@ export default async function HojePage({
                     <DateNavigation currentDate={dateStr} />
                 </Suspense>
             </div>
+
+            {/* QR Pix do balcão ainda aberto ou a conferir: toda a equipe, fora do Suspense da lista */}
+            <Suspense fallback={null}>
+                <AvisoPixBalcao />
+            </Suspense>
 
             {/* Aviso de parcelas no cartão (só ADMIN+); fora do Suspense da lista para não piscar ao trocar de dia */}
             {(dbUser.role === 'ADMIN' || dbUser.role === 'SUPER_ADMIN') && (

@@ -103,7 +103,7 @@ export async function cancelarPixAction(conversationId: string, cobrancaId: stri
 export async function verificarPixAction(conversationId: string, cobrancaId: string): Promise<ResultadoPix> {
   return comCobranca('verificar', 20, conversationId, cobrancaId, async (usuarioId, c) => {
     // Emissão sem resposta não tem pedido para consultar: repetir com o mesmo ID traz a mesma cobrança, sem criar outra.
-    if (c.estado === 'criando' && !c.order_id) {
+    if (c.estado === 'criando' && !c.order_id && c.email_pagador) {
       const r = await emitir({
         id: c.id, conversationId: c.conversation_id ?? conversationId, valorCentavos: c.valor_centavos, servico: c.servico,
         email: c.email_pagador, salvarNaFicha: false, outraMesmoAssim: true,

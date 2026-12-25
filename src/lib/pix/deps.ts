@@ -1,10 +1,11 @@
 import { sendTemplateMessage, sendTextMessage } from '@/lib/whatsapp/meta-client'
 import type { DepsPix } from './cobranca-core'
-import { cancelarOrder, criarOrderPix, lerOrder, lerTaxa } from './mercado-pago'
+import { cancelarOrder, criarOrderPix, criarOrderQr, lerOrder, lerTaxa } from './mercado-pago'
 
 /** Ligações reais da cobrança. Os testes usam simuladas. */
 export const depsPix = (): DepsPix => ({
   criarOrder: criarOrderPix,
+  criarQr: criarOrderQr,
   lerOrder,
   cancelarOrder,
   lerTaxa,
