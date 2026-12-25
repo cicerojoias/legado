@@ -104,8 +104,8 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 
 **Construído em 25/12/2026 (v0.21.52), só neste computador.** Nada publicado, nenhum Pix real, banco de produção intacto.
 - Banco: `prisma/sql/pix-balcao.sql`, ensaiado numa cópia local do backup de 24/12 (aplicar, recusar linhas erradas, desfazer idêntico, reaplicar; sem diferença para o `schema.prisma`). **O SQL vem antes do código:** sem ele, a v0.21.52 quebra também o Pix do WhatsApp. A v0.21.51 funciona com ou sem o SQL.
-- Testes: 16 casos novos e 43 antigos de servidor; tela do QR em 320, 390 (como OPERADOR) e computador; telas do WhatsApp em 320, 390 e 430 px, falhas simuladas (29) e tudo desligado (12). As larguras juntas disputam a mesma cobrança; repetir sozinha a que falhar em "aviso em Hoje" ou "duas mensagens".
-- Corrigido no caminho: a página recarregava ao voltar a internet (padrão do PWA) e fechava o QR; aviso de outro pagamento podia cobrir o QR aberto.
+- Testes: 16 casos novos e 43 antigos de servidor; tela do QR em 320, 390 (como OPERADOR) e computador; telas do WhatsApp em 320, 390 e 430 px, falhas simuladas (29) e tudo desligado (12). `ROTEIRO=faixa` testa o QR aberto pela faixa de Hoje (não rodar 320 e 390 juntas: mesmo usuário, limite de 15 cobranças por minuto).
+- Corrigido no caminho: a página recarregava ao voltar a internet (padrão do PWA) e fechava o QR; aviso de outro pagamento podia cobrir o QR aberto; aberto pela faixa de Hoje, o QR pago sumia sem mostrar "Pagamento confirmado", porque a tela morava dentro de um item da lista que o servidor retira.
 - Prazo: passados 15 min, o app cancela o pedido no provedor. O resultado vira definitivo e o código antigo não pode mais ser pago.
 - Pix de WhatsApp já pago antes da publicação não ganha lançamento: só entra o confirmado depois dela.
 
