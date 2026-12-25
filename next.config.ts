@@ -2,6 +2,8 @@ import withSerwistInit from "@serwist/next";
 import type { NextConfig } from "next";
 
 const withSerwist = withSerwistInit({
+  // O padrão recarrega a página quando a internet volta: fecharia o QR na frente do cliente e apagaria o que está sendo digitado.
+  reloadOnOnline: false,
   swSrc: "src/app/sw.ts",
   swDest: "public/sw.js",
   disable: process.env.NODE_ENV !== "production",
