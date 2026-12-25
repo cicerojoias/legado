@@ -98,7 +98,8 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 - **Confirmado, onde fica:** dentro de "Registrar", em Entrada + PIX, com dois botões: "Cobrar com QR Code" (principal) e "Já recebi, só registrar". Motivo: o formulário já tem valor, descrição e categoria, e um lugar só reduz registro em dobro. Descartados: botão próprio em Hoje (formulário repetido) e item na barra de baixo (já tem 5).
 - **Confirmado, lançamento automático no QR do balcão e no Pix do WhatsApp.** A equipe não anota à mão os Pix do WhatsApp. Só entra depois da confirmação do provedor, uma vez por cobrança, mesmo com a tela fechada, no nome de quem gerou.
 - **Informado ao Richard, sem objeção:** devolução avisa, mas não apaga o lançamento sozinha.
-- **Em aberto:** quem usa o QR; aprovação da tela.
+- **Confirmado, quem usa:** toda a equipe, inclusive OPERADOR, para cobrar e cancelar. Exige autorização própria (papel e `ativo` lidos do banco) e rota fora de `/api/whatsapp`, que barra o operador. O Pix do WhatsApp segue GERENTE+. Descartados: só GERENTE+ e cancelamento só por GERENTE+ (travam o balcão).
+- **Em aberto:** aprovação da tela.
 - **Prévia tocável (proposta, não aprovada):** https://claude.ai/artifact/7TXL4s4dCCvCrRyHBQGo4w, só com dados fictícios. Fonte em Documentos/Cícero Joias/Design/Rascunhos/Pix/QR-balcao. Reutilizar a mesma página nos ajustes. Validade proposta: 15 min.
 
 **Achados (código e documentação oficial lidos em 25/12/2026):**
