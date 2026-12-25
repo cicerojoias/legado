@@ -11,7 +11,7 @@ import type { z } from 'zod'
 /** Leituras e ficha para as telas. Tudo sai do contato, não da conversa: o histórico sobrevive à exclusão dela. */
 
 const MENSAGEM = { select: { direction: true, type: true, wa_message_id: true, status: true } } satisfies Prisma.PixCobranca$codigo_mensagemArgs
-const MENSAGENS = { codigo_mensagem: MENSAGEM, aviso_mensagem: MENSAGEM }
+const LIGADOS = { codigo_mensagem: MENSAGEM, aviso_mensagem: MENSAGEM, lancamento: { select: { deletado_at: true } } }
 const HISTORICO_MAX = 200
 const ABERTAS = ['criando', 'pendente', 'revisar']
 
@@ -25,7 +25,7 @@ export async function pixDaConversa(db: PrismaClient, conversationId: string, ag
     select: { contact: { select: {
       nome_personalizado: true,
       ficha: { select: { email: true, resumo: true } },
-      cobrancas: { orderBy: { created_at: 'desc' }, take: HISTORICO_MAX, include: MENSAGENS },
+      cobrancas: { orderBy: { created_at: 'desc' }, take: HISTORICO_MAX, include: LIGADOS },
     } } },
   })
   if (!conversa) return null
@@ -51,7 +51,7 @@ export async function cobrancaDoCliente(db: PrismaClient, conversationId: string
 }
 
 export async function lerParaTela(db: PrismaClient, ids: string[], agora = new Date()): Promise<CobrancaTela[]> {
-  const linhas = await db.pixCobranca.findMany({ where: { id: { in: ids } }, orderBy: { created_at: 'desc' }, include: MENSAGENS })
+  const linhas = await db.pixCobranca.findMany({ where: { id: { in: ids } }, orderBy: { created_at: 'desc' }, include: LIGADOS })
   const aceitas = await comCodigoAceito(db, linhas)
   return linhas.map((c) => paraTela(c, aceitas.has(c.id), agora))
 }

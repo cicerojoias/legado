@@ -91,6 +91,7 @@ function Faixa({ c }: { c: CobrancaTela }) {
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
             {c.estado !== 'pendente' && <span data-valor className="shrink-0 font-semibold tabular-nums text-foreground">R$ {valorEmReais(c.valorCentavos)}</span>}
             {detalhe && <span className="min-w-0 truncate">{detalhe}</span>}
+            {c.estado === 'recebido' && c.lancado && <span data-lancado className="shrink-0 font-medium text-foreground">Já em Hoje</span>}
             {c.estado === 'recebido' && <span className="shrink-0 font-medium text-primary underline underline-offset-2">Ver detalhes</span>}
           </span>
         </span>

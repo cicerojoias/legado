@@ -258,6 +258,7 @@ function DetalheCobranca({ c, janelaFechada }: { c: CobrancaTela; janelaFechada:
           <div key={a} className="flex justify-between gap-4 px-3.5 py-3"><dt className="shrink-0 text-muted-foreground">{a}</dt><dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">{b}</dd></div>
         ))}
       </dl>
+      {c.estado === 'recebido' && c.lancado && <p data-lancado className="mt-3 text-center text-sm font-medium text-[#206743]">Já registrado em Hoje. Não precisa anotar.</p>}
       {!c.envioFalhou && EXPLICACAO[c.estado] && <p className="mt-3 text-center text-xs text-muted-foreground">{EXPLICACAO[c.estado]}</p>}
     </Folha>
   )

@@ -30,6 +30,8 @@ export type CobrancaTela = {
   enviando: boolean
   /** "Recebemos seu pagamento" ao cliente. */
   aviso: 'enviado' | 'nao_enviado' | 'incerto' | null
+  /** A entrada criada sozinha está em Hoje (falso se a equipe a excluiu). */
+  lancado: boolean
 }
 
 export type FichaTela = { nomePersonalizado: string | null; email: string | null; resumo: string | null }
@@ -51,6 +53,7 @@ type LinhaDoBanco = {
   codigo: string | null; created_at: Date; expira_em: Date | null; pago_em: Date | null; visto_em: Date | null
   enviando_desde: Date | null; codigo_mensagem_id: string | null; aviso_estado: string | null
   codigo_mensagem: { status: string } | null; aviso_mensagem: { status: string } | null
+  lancamento: { deletado_at: Date | null } | null
 }
 
 export function estadoDeTela(c: Pick<LinhaDoBanco, 'estado' | 'expira_em'>, codigoAceito: boolean, agora: Date, envioIncerto = false): EstadoTela {
@@ -88,6 +91,7 @@ export function paraTela(c: LinhaDoBanco, codigoAceito: boolean, agora: Date): C
     envioFalhou: estado === 'nao_enviado' && c.codigo_mensagem_id !== null && !enviando,
     enviando,
     aviso: estado === 'recebido' ? avisoAoCliente(c) : null,
+    lancado: c.lancamento !== null && c.lancamento.deletado_at === null,
   }
 }
 
