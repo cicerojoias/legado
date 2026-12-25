@@ -99,6 +99,7 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 - **Confirmado, lançamento automático no QR do balcão e no Pix do WhatsApp.** A equipe não anota à mão os Pix do WhatsApp. Só entra depois da confirmação do provedor, uma vez por cobrança, mesmo com a tela fechada, no nome de quem gerou.
 - **Informado ao Richard, sem objeção:** devolução avisa, mas não apaga o lançamento sozinha.
 - **Em aberto:** quem usa o QR; aprovação da tela.
+- **Prévia tocável (proposta, não aprovada):** https://claude.ai/artifact/7TXL4s4dCCvCrRyHBQGo4w, só com dados fictícios. Fonte em Documentos/Cícero Joias/Design/Rascunhos/Pix/QR-balcao. Reutilizar a mesma página nos ajustes. Validade proposta: 15 min.
 
 **Achados (código e documentação oficial lidos em 25/12/2026):**
 - **Banco precisa mudar.** `pix_cobrancas` exige `contact_id` e `email_pagador`, que o balcão não tem. Proposta: mesma tabela, com coluna `origem`, os dois campos opcionais só no balcão e, se virar lançamento, `lancamento_id` único. Escrever um SQL só, depois das três decisões. O desfazer precisa tratar as linhas de balcão.
