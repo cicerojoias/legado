@@ -92,7 +92,7 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 
 **Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` e `restauro_pix_final` (cópias da produção, com dados de clientes), `pix_sql_final` (só estrutura), os `pixreg_*` (repetição dos testes antigos, descartáveis) e `pix_tela` (dados fictícios do teste de tela). Em 25/12/2026: `balcao_ensaio` (cópia de `restauro_pix_final`, com dados de clientes), `restauro_balcao` (cópia da produção de 25/12, com dados de clientes) e `pix_balcao_teste` (dados fictícios, usado por `scripts/test-pix-balcao.ts`). Apagar só com ok.
 
-## QR do balcão (25/12/2026: construído na v0.21.52, não publicado)
+## QR do balcão (25/12/2026: v0.21.52 publicada, QR desligado)
 
 **Decisões do Richard (25/12/2026):**
 - **Confirmado, onde fica:** dentro de "Registrar", em Entrada + PIX, com dois botões: "Cobrar com QR Code" (principal) e "Já recebi, só registrar". Motivo: o formulário já tem valor, descrição e categoria, e um lugar só reduz registro em dobro. Descartados: botão próprio em Hoje (formulário repetido) e item na barra de baixo (já tem 5).
@@ -111,7 +111,8 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 
 **Backup novo feito e restaurado (25/12/2026, 15h07):** `cicero-joias-public-20261225-antes-pix-balcao.dump` (1.591.497 bytes), em Documentos/Cícero Joias/Backups. Contagens da produção iguais antes e depois do backup e na cópia local `restauro_balcao` (28 tabelas, restauração sem erro, RLS 28/28). `prisma/sql/pix-balcao.sql` ensaiado nessa cópia: aplicar, desfazer (esquema e cobranças idênticos) e reaplicar; linhas erradas recusadas; sem diferença para o `schema.prisma`. A cópia tem dados de clientes: apagar só com ok. Nesse backup há 2 cobranças, ambas do piloto do Richard: 1 paga (R$ 1,00 em 24/12) e 1 cancelada. Nenhum Pix de cliente pago até ali; repetir a consulta antes de publicar.
 **SQL aplicado em produção pelo Richard (25/12/2026), conferência 6 de 6.** Repetida por leitura às 16h57: cobranças intactas (as 2 do piloto) e só movimento normal do WhatsApp desde o backup (1 contato e conversa, 3 mensagens, 5 leituras, 1 sugestão). `PIX_BALCAO_USUARIOS` não existe na Vercel: a publicação sai com o QR desligado.
-**Falta, cada um com ok próprio:** (1) publicar com o QR desligado; (2) `PIX_BALCAO_USUARIOS` só com o id do Richard e piloto real: um QR pago, dois QR abertos juntos, cancelar; (3) `todos`; (4) mensagem da equipe.
+**v0.21.52 publicada em 25/12/2026, 17h55, com o QR desligado** (`afcde2f`). Login e `sw.js` abrem, páginas e APIs protegidas mandam para o login, avisos sem assinatura recusados (401), tarefa de 1 min rodando e nenhum erro nos logs. Telas com login não foram abertas em produção. Nenhum Pix de cliente pago antes da publicação.
+**Falta, cada um com ok próprio:** (1) `PIX_BALCAO_USUARIOS` só com o id do Richard e piloto real: um QR pago, dois QR abertos juntos, cancelar; (2) `todos`; (3) mensagem da equipe.
 
 **Achados (código e documentação oficial lidos em 25/12/2026):**
 - **Banco precisava mudar.** `pix_cobrancas` exigia `contact_id` e `email_pagador`, que o balcão não tem. Proposta: mesma tabela, com coluna `origem`, os dois campos opcionais só no balcão e, se virar lançamento, `lancamento_id` único. Escrever um SQL só, depois das três decisões. O desfazer precisa tratar as linhas de balcão.
