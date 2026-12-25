@@ -90,7 +90,7 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 
 **Teste de prazo proposto, sem ok ainda:** um único Pix real de R$ 1 com prazo curto (30 min ou 1 h) e o e-mail do Richard como pagador, para ele tentar pagar depois de vencer. Não emitir sem o sim dele.
 
-**Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` e `restauro_pix_final` (cópias da produção, com dados de clientes), `pix_sql_final` (só estrutura), os `pixreg_*` (repetição dos testes antigos, descartáveis) e `pix_tela` (dados fictícios do teste de tela). Em 25/12/2026: `balcao_ensaio` (cópia de `restauro_pix_final`, com dados de clientes) e `pix_balcao_teste` (dados fictícios, usado por `scripts/test-pix-balcao.ts`). Apagar só com ok.
+**Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` e `restauro_pix_final` (cópias da produção, com dados de clientes), `pix_sql_final` (só estrutura), os `pixreg_*` (repetição dos testes antigos, descartáveis) e `pix_tela` (dados fictícios do teste de tela). Em 25/12/2026: `balcao_ensaio` (cópia de `restauro_pix_final`, com dados de clientes), `restauro_balcao` (cópia da produção de 25/12, com dados de clientes) e `pix_balcao_teste` (dados fictícios, usado por `scripts/test-pix-balcao.ts`). Apagar só com ok.
 
 ## QR do balcão (25/12/2026: construído na v0.21.52, não publicado)
 
@@ -109,7 +109,7 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 - Prazo: passados 15 min, o app cancela o pedido no provedor. O resultado vira definitivo e o código antigo não pode mais ser pago.
 - Pix de WhatsApp já pago antes da publicação não ganha lançamento: só entra o confirmado depois dela.
 
-**Autorizado pelo Richard em 25/12/2026, ainda não feito:** backup novo de produção (`scripts/backup-producao.sh`) com restauração testada numa cópia local e contagens iguais.
+**Backup novo feito e restaurado (25/12/2026, 15h07):** `cicero-joias-public-20261225-antes-pix-balcao.dump` (1.591.497 bytes), em Documentos/Cícero Joias/Backups. Contagens da produção iguais antes e depois do backup e na cópia local `restauro_balcao` (28 tabelas, restauração sem erro, RLS 28/28). `prisma/sql/pix-balcao.sql` ensaiado nessa cópia: aplicar, desfazer (esquema e cobranças idênticos) e reaplicar; linhas erradas recusadas; sem diferença para o `schema.prisma`. A cópia tem dados de clientes: apagar só com ok. Nesse backup há 2 cobranças, ambas do piloto do Richard: 1 paga (R$ 1,00 em 24/12) e 1 cancelada. Nenhum Pix de cliente pago até ali; repetir a consulta antes de publicar.
 **Falta, cada um com ok próprio:** (1) SQL em produção, rodado por ele, com o texto inteiro no chat; (2) publicar com o QR desligado; (3) `PIX_BALCAO_USUARIOS` só com o id do Richard e piloto real: um QR pago, dois QR abertos juntos, cancelar; (4) `todos`; (5) mensagem da equipe.
 
 **Achados (código e documentação oficial lidos em 25/12/2026):**
