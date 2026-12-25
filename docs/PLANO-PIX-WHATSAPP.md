@@ -94,7 +94,11 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 
 ## QR do balcão (planejamento, 25/12/2026)
 
-**Decisões do Richard:** em aberto, uma por vez: onde fica o botão, quem usa, se o pagamento vira lançamento. Depois, aprovar a tela antes de construir.
+**Decisões do Richard (25/12/2026):**
+- **Confirmado, onde fica:** dentro de "Registrar", em Entrada + PIX, com dois botões: "Cobrar com QR Code" (principal) e "Já recebi, só registrar". Motivo: o formulário já tem valor, descrição e categoria, e um lugar só reduz registro em dobro. Descartados: botão próprio em Hoje (formulário repetido) e item na barra de baixo (já tem 5).
+- **Confirmado, lançamento automático no QR do balcão e no Pix do WhatsApp.** A equipe não anota à mão os Pix do WhatsApp. Só entra depois da confirmação do provedor, uma vez por cobrança, mesmo com a tela fechada, no nome de quem gerou.
+- **Informado ao Richard, sem objeção:** devolução avisa, mas não apaga o lançamento sozinha.
+- **Em aberto:** quem usa o QR; aprovação da tela.
 
 **Achados (código e documentação oficial lidos em 25/12/2026):**
 - **Banco precisa mudar.** `pix_cobrancas` exige `contact_id` e `email_pagador`, que o balcão não tem. Proposta: mesma tabela, com coluna `origem`, os dois campos opcionais só no balcão e, se virar lançamento, `lancamento_id` único. Escrever um SQL só, depois das três decisões. O desfazer precisa tratar as linhas de balcão.
