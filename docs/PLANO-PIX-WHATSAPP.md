@@ -59,7 +59,7 @@ O atendente gera o Pix com o valor na conversa e vê a confirmação, sem o Cíc
 3. Testar um Pix vencido e uma devolução de verdade. No app a validade é fixa em 72 h.
 4. Confirmação ao cliente depois das 24 h: `PIX_AVISO_FORA_24H=1`, modelo já aprovado, pode ter custo.
 5. Apagar os bancos locais de teste (os `restauro_*` têm dados de clientes).
-6. **QR do balcão: próximo passo, antes de tudo acima (decisão do Richard, 25/12/2026; construído, não publicado).** A pessoa da loja digita o valor, o app mostra o QR code na tela para o cliente ler na hora e avisa quando o pagamento cair. Base: Orders `type: qr`, `mode: dynamic`, já paga em 23/12 (R$ 1,39 e R$ 5,00, sem tarifa listada). Falta decidir onde fica a tela, quem usa e se o pagamento vira lançamento. Achados e decisões em "QR do balcão".
+6. **QR do balcão: próximo passo, antes de tudo acima (decisão do Richard, 25/12/2026; construído, não publicado).** A pessoa da loja digita o valor, o app mostra o QR code na tela para o cliente ler na hora e avisa quando o pagamento cair. Base: Orders `type: qr`, `mode: dynamic`, já paga em 23/12 (R$ 1,39 e R$ 5,00, sem tarifa listada). Decisões, testes e a ordem para publicar em "QR do balcão".
 7. **Mensagem para o grupo da equipe:** só depois do QR do balcão, uma só com as duas funções, curta e sem passo a passo (pedido do Richard). Pontos: clipe > Cobrar Pix; só entregar com "Pagamento confirmado", print não vale; código vale 72 h; erro no banco do cliente pode ser Pix vencido ou cancelado, conferir e gerar outro.
 
 **Confirmado em 24/12/2026 — prazo do e-mail.** O e-mail da ficha fica guardado até alguém apagar, sem limpeza automática. Motivo do Richard: é a base de um mini CRM e pode servir para campanhas. Limites: apagar na ficha não apaga o `email_pagador` das cobranças já feitas, que fica no histórico de cada Pix. O texto aprovado pede o e-mail só para gerar o Pix, então ter o endereço guardado não vale como aceite para campanha. Nunca usar em campanha o e-mail de quem pagou no lugar do cliente. Sem campanha planejada: o Richard decidiu não registrar aceite na ficha agora. Se um dia houver campanha, pedir o aceite antes.
@@ -90,9 +90,9 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 
 **Teste de prazo proposto, sem ok ainda:** um único Pix real de R$ 1 com prazo curto (30 min ou 1 h) e o e-mail do Richard como pagador, para ele tentar pagar depois de vencer. Não emitir sem o sim dele.
 
-**Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` e `restauro_pix_final` (cópias da produção, com dados de clientes), `pix_sql_final` (só estrutura), os `pixreg_*` (repetição dos testes antigos, descartáveis) e `pix_tela` (dados fictícios do teste de tela). Apagar só com ok.
+**Banco local de teste:** PostgreSQL em `C:/Users/joalh/tools/pgdata-cicero-teste`, porta 55433, parado ao fim da sessão. Ligar com `C:/Users/joalh/tools/pgsql17-full/bin/pg_ctl.exe -D <pasta> -o "-p 55433" -w start`. Criados em 24/12/2026: `pix_teste` (só estrutura, usado por `scripts/test-pix.ts`), `restauro_pix` e `restauro_pix_final` (cópias da produção, com dados de clientes), `pix_sql_final` (só estrutura), os `pixreg_*` (repetição dos testes antigos, descartáveis) e `pix_tela` (dados fictícios do teste de tela). Em 25/12/2026: `balcao_ensaio` (cópia de `restauro_pix_final`, com dados de clientes) e `pix_balcao_teste` (dados fictícios, usado por `scripts/test-pix-balcao.ts`). Apagar só com ok.
 
-## QR do balcão (planejamento, 25/12/2026)
+## QR do balcão (25/12/2026: construído na v0.21.52, não publicado)
 
 **Decisões do Richard (25/12/2026):**
 - **Confirmado, onde fica:** dentro de "Registrar", em Entrada + PIX, com dois botões: "Cobrar com QR Code" (principal) e "Já recebi, só registrar". Motivo: o formulário já tem valor, descrição e categoria, e um lugar só reduz registro em dobro. Descartados: botão próprio em Hoje (formulário repetido) e item na barra de baixo (já tem 5).
@@ -109,7 +109,8 @@ Para a opinião sobre notas na ficha: abaixo de 360 px o contador some do cabeç
 - Prazo: passados 15 min, o app cancela o pedido no provedor. O resultado vira definitivo e o código antigo não pode mais ser pago.
 - Pix de WhatsApp já pago antes da publicação não ganha lançamento: só entra o confirmado depois dela.
 
-**Falta, cada um com ok próprio:** (1) backup verificado e SQL em produção; (2) publicar com o QR desligado; (3) `PIX_BALCAO_USUARIOS` só com o id do Richard e piloto real: um QR pago, dois QR abertos juntos, cancelar; (4) `todos`; (5) mensagem da equipe.
+**Autorizado pelo Richard em 25/12/2026, ainda não feito:** backup novo de produção (`scripts/backup-producao.sh`) com restauração testada numa cópia local e contagens iguais.
+**Falta, cada um com ok próprio:** (1) SQL em produção, rodado por ele, com o texto inteiro no chat; (2) publicar com o QR desligado; (3) `PIX_BALCAO_USUARIOS` só com o id do Richard e piloto real: um QR pago, dois QR abertos juntos, cancelar; (4) `todos`; (5) mensagem da equipe.
 
 **Achados (código e documentação oficial lidos em 25/12/2026):**
 - **Banco precisava mudar.** `pix_cobrancas` exigia `contact_id` e `email_pagador`, que o balcão não tem. Proposta: mesma tabela, com coluna `origem`, os dois campos opcionais só no balcão e, se virar lançamento, `lancamento_id` único. Escrever um SQL só, depois das três decisões. O desfazer precisa tratar as linhas de balcão.
